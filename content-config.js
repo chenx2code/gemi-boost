@@ -99,6 +99,16 @@ GemiBoost.Config = {
       'button.stop-generating-button',
       'mat-icon[data-mat-icon-name*="stop" i]',
       'mat-icon[fonticon*="stop" i]'
+    ].join(', '),
+    INLINE_EDIT_CONTROL: [
+      'textarea',
+      'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"])',
+      '[contenteditable="true"]',
+      '[contenteditable=""]',
+      '[contenteditable="plaintext-only"]',
+      '[role="textbox"]',
+      'rich-textarea',
+      '.ql-editor'
     ].join(', ')
   },
 

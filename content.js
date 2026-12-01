@@ -11,6 +11,9 @@ GemiBoost.App = {
   lastSignature: '',
   initAttempts: 0,
   _metadataUpdateTimer: null,
+  _lastStableItems: null,
+  _lastDomTurnCount: 0,
+  _pendingEdit: null,
 
   // Initialize extension on page load
   init: function () {
@@ -31,6 +34,14 @@ GemiBoost.App = {
           }
         }, 80);
       });
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('focusin', (e) => {
+        const promptEl = this._findPromptForFocusTarget(e.target);
+        if (promptEl && GemiBoost.Extractor?.isTurnEditing?.(promptEl)) {
+          this.capturePendingEdit(promptEl);
+        }
+      }, { passive: true });
     }
     this.tryInjectUI();
   },
@@ -163,6 +174,9 @@ GemiBoost.App = {
       this.cachedChatData = null;
       this.lastSignature = '';
       this.lastQueryCount = 0;
+      this._lastStableItems = null;
+      this._lastDomTurnCount = 0;
+      this._pendingEdit = null;
 
       GemiBoost.Sync.triggerSync({
         onBatchLoaded: () => {
@@ -170,15 +184,18 @@ GemiBoost.App = {
         },
         onComplete: (fullItems) => {
           const chatId = GemiBoost.Utils.getChatId();
-          if (chatId && fullItems && fullItems.length > 0 && GemiBoost.Storage) {
+          const hasEditing = Array.isArray(fullItems) && fullItems.some((it) => it.isEditing);
+          if (chatId && fullItems && fullItems.length > 0 && !hasEditing && GemiBoost.Storage) {
             GemiBoost.Storage.saveChatCache(chatId, fullItems, true);
           }
-          this.cachedChatData = {
-            version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
-            items: fullItems,
-            isFullySynced: true,
-            updatedAt: Date.now()
-          };
+          if (!hasEditing) {
+            this.cachedChatData = {
+              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
+              items: fullItems,
+              isFullySynced: true,
+              updatedAt: Date.now()
+            };
+          }
           this.updateCatalog();
         },
         onAborted: () => {
@@ -194,8 +211,9 @@ GemiBoost.App = {
           const domItems = GemiBoost.Extractor ? GemiBoost.Extractor.extractFromDOM() : [];
           const chatId = GemiBoost.Utils.getChatId();
           const finalTurnCount = domItems.filter((it) => it.isTurnRoot !== false).length;
+          const hasEditing = domItems.some((it) => it.isEditing);
 
-          if (check.markSynced && chatId && domItems.length > 0) {
+          if (check.markSynced && chatId && domItems.length > 0 && !hasEditing) {
             this.cachedChatData = {
               version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
               items: domItems,
@@ -252,20 +270,260 @@ GemiBoost.App = {
     }
   },
 
+  // Resolve the user-query element for a focused node (including guarded sibling-editor wrappers)
+  _findPromptForFocusTarget: function (target) {
+    const selectors = GemiBoost.Config?.SELECTORS || {};
+    const userQuerySelector = selectors.USER_QUERY;
+    if (!target || !userQuerySelector) return null;
+
+    const direct = target.closest?.(userQuerySelector);
+    if (direct) return direct;
+
+    const modelResponseSelector = selectors.MODEL_RESPONSE || 'model-response';
+    if (target.closest?.(modelResponseSelector)) return null;
+
+    const stopContainers = 'infinite-scroller, bard-sidenav-container, main, body, html';
+    let ancestor = target.parentElement;
+    while (ancestor) {
+      if (ancestor.matches?.(stopContainers) || ancestor.querySelector?.('infinite-scroller, bard-sidenav-container')) {
+        break;
+      }
+      if (ancestor.querySelector?.(modelResponseSelector)) break;
+      const queries = ancestor.querySelectorAll?.(userQuerySelector);
+      if (!queries || queries.length > 1) break;
+      if (queries.length === 1) {
+        return queries[0];
+      }
+      ancestor = ancestor.parentElement;
+    }
+
+    return null;
+  },
+
+  // Compute viewport scroll boundary and generation flags for cache merge decisions
+  _getScrollContext: function () {
+    const scroller = GemiBoost.Utils?.getChatScrollContainer?.();
+    const hasTopSpinner = Boolean(scroller && GemiBoost.Sync?.hasTopLoadingIndicator?.(scroller));
+    const isAtTop =
+      !scroller ||
+      scroller.scrollHeight <= scroller.clientHeight + 50 ||
+      ((scroller.scrollTop || 0) <= 50 && !hasTopSpinner);
+    const isAtBottom =
+      !scroller ||
+      (scroller.scrollHeight - (scroller.scrollTop || 0) - scroller.clientHeight <= 150);
+    const stopSelector = GemiBoost.Config?.SELECTORS?.STOP_BUTTON;
+    const isGenerating = Boolean(stopSelector && document.querySelector(stopSelector));
+    return { isAtTop, isAtBottom, isGenerating };
+  },
+
+  // Align non-editing DOM text anchors against cached turn roots to resolve editCacheTurnIdx
+  _resolveCacheIndexFromAnchors: function (anchors, baseTurns, editDomTurnIdx, preferredIdx, isAtTop) {
+    if (!anchors || anchors.length === 0 || !baseTurns || baseTurns.length === 0) return null;
+    const primary = anchors[anchors.length - 1];
+    let bestCacheIdx = null;
+    let bestScore = -1;
+
+    for (let c = 0; c < baseTurns.length; c++) {
+      if (baseTurns[c].rawText !== primary.text) continue;
+      const candidateEditIdx = c + (editDomTurnIdx - primary.domIdx);
+      if (candidateEditIdx < 0 || candidateEditIdx >= baseTurns.length) continue;
+
+      const offset = c - primary.domIdx;
+      let score = 0;
+      for (const anchor of anchors) {
+        const ci = anchor.domIdx + offset;
+        if (ci >= 0 && ci < baseTurns.length && baseTurns[ci].rawText === anchor.text) {
+          score++;
+        }
+      }
+
+      const isTiePreferred =
+        score === bestScore &&
+        ((preferredIdx !== null && candidateEditIdx === preferredIdx) ||
+          (preferredIdx === null && !isAtTop && candidateEditIdx > bestCacheIdx));
+      if (score > bestScore || isTiePreferred) {
+        bestScore = score;
+        bestCacheIdx = candidateEditIdx;
+      }
+    }
+
+    return bestCacheIdx;
+  },
+
+  // Snapshot the active inline-editing turn and its cache/DOM position before text mutations settle
+  capturePendingEdit: function (editingPromptEl) {
+    const chatId = GemiBoost.Utils?.getChatId?.();
+    if (!chatId || !editingPromptEl) return;
+
+    const userQuerySelector = GemiBoost.Config?.SELECTORS?.USER_QUERY;
+    if (!userQuerySelector) return;
+
+    const livePrompts = Array.from(document.querySelectorAll(userQuerySelector));
+    const editDomTurnIdx = livePrompts.indexOf(editingPromptEl);
+    if (editDomTurnIdx === -1) return;
+
+    // Avoid overwriting an already-captured edit context for the same chat and DOM turn
+    if (
+      this._pendingEdit &&
+      this._pendingEdit.chatId === chatId &&
+      this._pendingEdit.editDomTurnIdx === editDomTurnIdx
+    ) {
+      return;
+    }
+
+    const rawBaseline = this.cachedChatData?.items?.length ? this.cachedChatData.items : null;
+    const baselineItems = rawBaseline || this._lastStableItems || [];
+    const baseTurns = baselineItems.filter((it) => it.isTurnRoot !== false);
+
+    let editCacheTurnIdx = null;
+    if (baseTurns.length > 0) {
+      const rawIdxAttr = editingPromptEl.dataset?.gbQueryIndex;
+      const parsedAttr = (rawIdxAttr !== undefined && rawIdxAttr !== '') ? Number(rawIdxAttr) : NaN;
+      const hasValidParsed = Number.isInteger(parsedAttr) && parsedAttr >= 0 && parsedAttr < baseTurns.length;
+      const { isAtTop } = this._getScrollContext();
+
+      const getText = (el) => (GemiBoost.Utils?.getCleanPromptText ? GemiBoost.Utils.getCleanPromptText(el) : '');
+      const isEditingFn = (el) => Boolean(GemiBoost.Extractor?.isTurnEditing?.(el));
+
+      const collectAnchors = (start, end) => {
+        const anchors = [];
+        for (let pi = start; pi < end; pi++) {
+          const el = livePrompts[pi];
+          if (!isEditingFn(el)) {
+            const text = getText(el);
+            if (text) anchors.push({ domIdx: pi, text });
+          }
+        }
+        return anchors;
+      };
+
+      if (editDomTurnIdx > 0) {
+        const precedingAnchors = collectAnchors(0, editDomTurnIdx);
+        if (precedingAnchors.length > 0) {
+          const lastPre = precedingAnchors[precedingAnchors.length - 1];
+          const expectedPreCacheIdx = parsedAttr - (editDomTurnIdx - lastPre.domIdx);
+          const parsedMatchesPre =
+            hasValidParsed &&
+            expectedPreCacheIdx >= 0 &&
+            expectedPreCacheIdx < baseTurns.length &&
+            baseTurns[expectedPreCacheIdx].rawText === lastPre.text;
+
+          const alignedIdx = this._resolveCacheIndexFromAnchors(
+            precedingAnchors,
+            baseTurns,
+            editDomTurnIdx,
+            parsedMatchesPre ? parsedAttr : null,
+            isAtTop
+          );
+          if (alignedIdx !== null) {
+            editCacheTurnIdx = alignedIdx;
+          } else if (hasValidParsed) {
+            editCacheTurnIdx = parsedAttr;
+          }
+        } else if (hasValidParsed) {
+          editCacheTurnIdx = parsedAttr;
+        }
+      } else {
+        // editDomTurnIdx === 0: trust positive stamped index or top-of-chat, otherwise check trailing anchors
+        if (hasValidParsed && (parsedAttr > 0 || isAtTop)) {
+          editCacheTurnIdx = parsedAttr;
+        } else {
+          const trailingAnchors = collectAnchors(1, livePrompts.length);
+          const alignedIdx = this._resolveCacheIndexFromAnchors(
+            trailingAnchors,
+            baseTurns,
+            0,
+            null,
+            isAtTop
+          );
+          if (alignedIdx !== null) {
+            editCacheTurnIdx = alignedIdx;
+          } else if (hasValidParsed) {
+            editCacheTurnIdx = parsedAttr;
+          } else if (isAtTop) {
+            editCacheTurnIdx = 0;
+          }
+        }
+      }
+    }
+
+    const hadTrailingTurnsInDom = editDomTurnIdx < Math.max(livePrompts.length, this._lastDomTurnCount || 0) - 1;
+    this._pendingEdit = {
+      chatId,
+      editDomTurnIdx,
+      editCacheTurnIdx,
+      hadTrailingTurnsInDom
+    };
+  },
+
   // Update TOC list by extracting DOM, merging with cache, and re-rendering
   updateCatalog: function () {
     const list = document.getElementById(GemiBoost.Config.DOM_IDS.LIST);
     if (!list) return;
 
+    const chatId = GemiBoost.Utils?.getChatId?.();
+    const userQuerySelector = GemiBoost.Config.SELECTORS.USER_QUERY;
+
+    // Detect active edit and capture context before extractFromDOM() overwrites canonical dataset.gbQueryIndex
+    let hasPreEditing = false;
+    if (userQuerySelector && GemiBoost.Extractor?.isTurnEditing) {
+      const prePrompts = document.querySelectorAll(userQuerySelector);
+      for (const promptEl of prePrompts) {
+        if (GemiBoost.Extractor.isTurnEditing(promptEl)) {
+          hasPreEditing = true;
+          this.capturePendingEdit(promptEl);
+          break;
+        }
+      }
+    }
+
+    // Freeze existing TOC, cache, and stamped dataset.gbQueryIndex while typing inside an inline prompt editor
+    if (hasPreEditing && this.lastSignature) {
+      return;
+    }
+
     const domItems = GemiBoost.Extractor.extractFromDOM();
-    const mergeResult = GemiBoost.Storage.mergeWithCache(domItems, this.cachedChatData);
+    const hasEditingTurn = domItems.some((it) => it.isEditing);
+
+    if (hasEditingTurn) {
+      if ((!this._pendingEdit || this._pendingEdit.chatId !== chatId) && userQuerySelector) {
+        const liveEditingPrompts = Array.from(document.querySelectorAll(userQuerySelector));
+        const editingEl = liveEditingPrompts.find((el) => GemiBoost.Extractor?.isTurnEditing?.(el));
+        if (editingEl) {
+          this.capturePendingEdit(editingEl);
+        }
+      }
+
+      // Freeze existing TOC and cache while the user types inside an inline prompt editor
+      if (this.lastSignature) {
+        return;
+      }
+
+      // First render while already mid-edit (e.g. drawer just opened): render stable fallback without caching
+      const fallbackItems =
+        (this.cachedChatData?.items?.length ? this.cachedChatData.items : null) ||
+        this._lastStableItems ||
+        domItems.filter((it) => !it.isEditing);
+      GemiBoost.UI.renderList(fallbackItems, (item) => {
+        GemiBoost.UI.navigateToItem(item, () => this.updateCatalog());
+      });
+      return;
+    }
+
+    const pendingEdit = (this._pendingEdit && this._pendingEdit.chatId === chatId) ? this._pendingEdit : null;
+    this._pendingEdit = null;
+
+    const options = {
+      ...this._getScrollContext(),
+      pendingEdit
+    };
+    const mergeResult = GemiBoost.Storage.mergeWithCache(domItems, this.cachedChatData, options);
 
     let savedInThisPass = false;
     if (mergeResult.isCorrupted) {
       this.cachedChatData = null;
     } else if (mergeResult.hasChanges && this.cachedChatData) {
       this.cachedChatData.items = mergeResult.updatedList;
-      const chatId = GemiBoost.Utils.getChatId();
       if (chatId) {
         GemiBoost.Storage.saveChatCache(chatId, mergeResult.updatedList, true);
         savedInThisPass = true;
@@ -275,7 +533,7 @@ GemiBoost.App = {
     const finalItems = mergeResult.items;
 
     // Synchronize canonical queryIndex back onto live DOM nodes monotonically to handle repeated/empty prompts
-    const livePrompts = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
+    const livePrompts = Array.from(document.querySelectorAll(userQuerySelector));
     const turnRoots = finalItems.filter((it) => it.isTurnRoot !== false);
     if (livePrompts.length > 0 && turnRoots.length > 0) {
       let rootCursor = 0;
@@ -353,6 +611,8 @@ GemiBoost.App = {
     }
 
     if (finalItems.length === 0) {
+      this._lastStableItems = [];
+      this._lastDomTurnCount = 0;
       if (this.lastQueryCount === 0 && this.lastSignature === 'empty') return;
       this.lastQueryCount = 0;
       this.lastSignature = 'empty';
@@ -361,8 +621,11 @@ GemiBoost.App = {
     }
 
     const signature = finalItems
-      .map((it) => `${it.queryIndex}:${it.type}:${it.isTurnRoot !== false ? 1 : 0}:${it.subIndex ?? ''}:${it.display}`)
+      .map((it) => `${it.queryIndex}:${it.type}:${it.isTurnRoot !== false ? 1 : 0}:${it.subIndex ?? ''}:${it.display}:${it.rawText || ''}`)
       .join('|');
+    this._lastStableItems = finalItems;
+    this._lastDomTurnCount = livePrompts.length;
+
     if (signature === this.lastSignature && finalItems.length === this.lastQueryCount) {
       return;
     }
@@ -371,7 +634,6 @@ GemiBoost.App = {
     this.lastQueryCount = finalItems.length;
 
     // Persist cache updates only once per pass if this chat was already fully synced
-    const chatId = GemiBoost.Utils.getChatId();
     if (!savedInThisPass && chatId && this.cachedChatData?.isFullySynced && !GemiBoost.Sync.isCurrentlySyncing()) {
       GemiBoost.Storage.saveChatCache(chatId, finalItems, true);
     }
@@ -415,6 +677,9 @@ GemiBoost.App = {
         this.lastSignature = '';
         this.lastQueryCount = 0;
         this.cachedChatData = null;
+        this._lastStableItems = null;
+        this._lastDomTurnCount = 0;
+        this._pendingEdit = null;
 
         if (this.isCatalogOpen) {
           const container = document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER);
@@ -476,6 +741,9 @@ GemiBoost.App = {
         }
         if (mutation.type === 'attributes') {
           shouldCheckNotification = true;
+          if (mutation.attributeName === 'contenteditable' || mutation.attributeName === 'hidden') {
+            shouldUpdate = true;
+          }
         }
       }
       if (shouldUpdate) {
@@ -490,7 +758,7 @@ GemiBoost.App = {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['aria-label', 'data-testid', 'data-test-id']
+      attributeFilter: ['aria-label', 'data-testid', 'data-test-id', 'contenteditable', 'hidden']
     });
   }
 };
