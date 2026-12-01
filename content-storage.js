@@ -152,7 +152,7 @@ GemiBoost.Storage = {
   },
 
   // Merge live DOM items with cached items to maintain proper chronological order
-  mergeWithCache: function (domItems, cachedData) {
+  mergeWithCache: function (domItems, cachedData, options = {}) {
     const cachedItems = cachedData?.items || [];
     const isFullySynced = !!cachedData?.isFullySynced;
 
@@ -163,38 +163,158 @@ GemiBoost.Storage = {
       return { items: cachedItems, hasChanges: false, isCorrupted: false };
     }
 
+    const opts = options || {};
+
     // Sequential forward alignment tolerating repeated prompts (e.g. "Continue", empty image turns)
     const isMatch = (a, b) =>
       a.type === b.type &&
       a.rawText === b.rawText &&
       (a.subIndex === b.subIndex || (a.subIndex === undefined && b.subIndex === undefined));
 
-    const matchDomToCache = (domList, cacheList) => {
+    const stripKnownPrefix = (name, typeTag) => {
+      if (!name || !typeTag) return name;
+      const prefix = typeTag + ' ';
+      if (name.toUpperCase().startsWith(prefix.toUpperCase())) {
+        return name.slice(prefix.length).trim();
+      }
+      return name;
+    };
+
+    // Determine whether a matched cached attachment can be upgraded in-place by a fuller live DOM filename
+    const getAttachmentUpgradeInfo = (c, d) => {
+      const shouldUpgradeImage =
+        c.type === 'image' &&
+        d.type === 'image' &&
+        !!c.isDefaultName &&
+        !d.isDefaultName;
+
+      const isQuotePair =
+        c.fileCategory === 'quote' ||
+        d.fileCategory === 'quote' ||
+        c.fileType === 'Quote' ||
+        d.fileType === 'Quote';
+
+      let shouldUpgradeFile = false;
+      if (!isQuotePair && c.type === 'file' && d.type === 'file' && c.fileName && d.fileName && d.fileName !== c.fileName) {
+        const cLower = c.fileName.toLowerCase();
+        const dLower = d.fileName.toLowerCase();
+        const cHasExt = /\.[a-zA-Z0-9]{1,10}$/.test(c.fileName);
+        const dHasExt = /\.[a-zA-Z0-9]{1,10}$/.test(d.fileName);
+        const cCleanLower = stripKnownPrefix(c.fileName, c.fileType).toLowerCase();
+        const cTruncPrefix = cLower.replace(/[.\u2026]+$/, '');
+        const dBaseLower = dLower.replace(/\.[^.]+$/, '');
+
+        if (!cHasExt && dHasExt) {
+          shouldUpgradeFile =
+            dLower.startsWith(cLower + '.') ||
+            dLower.startsWith(cCleanLower + '.') ||
+            ((c.fileName.endsWith('...') || c.fileName.endsWith('…')) && cTruncPrefix.length >= 3 && dBaseLower.startsWith(cTruncPrefix));
+        } else if (!cHasExt && !dHasExt && cCleanLower !== cLower && dLower === cCleanLower) {
+          shouldUpgradeFile = true;
+        }
+      }
+
+      return { shouldUpgradeImage, shouldUpgradeFile };
+    };
+
+    // Partition flat item list into per-turn slices bounded by turn root items
+    const groupIntoTurns = (list) => {
+      if (!list || list.length === 0) return [];
+      const turns = [];
+      let start = 0;
+      for (let i = 1; i < list.length; i++) {
+        if (list[i].isTurnRoot !== false) {
+          turns.push({
+            turnIndex: turns.length,
+            start,
+            end: i,
+            root: list[start],
+            items: list.slice(start, i)
+          });
+          start = i;
+        }
+      }
+      turns.push({
+        turnIndex: turns.length,
+        start,
+        end: list.length,
+        root: list[start],
+        items: list.slice(start)
+      });
+      return turns;
+    };
+
+    const areTurnItemsEqual = (aItems, bItems) => {
+      if (!aItems || !bItems || aItems.length !== bItems.length) return false;
+      for (let i = 0; i < aItems.length; i++) {
+        const a = aItems[i];
+        const b = bItems[i];
+        if (!isMatch(a, b)) return false;
+        if (a.type === 'file' || a.type === 'image') {
+          const { shouldUpgradeImage, shouldUpgradeFile } = getAttachmentUpgradeInfo(a, b);
+          if (!shouldUpgradeImage && !shouldUpgradeFile) {
+            if (
+              (a.fileCategory || '') !== (b.fileCategory || '') ||
+              (a.fileType || '') !== (b.fileType || '') ||
+              (a.fileName || '') !== (b.fileName || '') ||
+              !!a.isDefaultName !== !!b.isDefaultName
+            ) {
+              return false;
+            }
+          }
+        }
+      }
+      return true;
+    };
+
+    const matchDomToCache = (domList, cacheList, anchor = null) => {
       const mapping = new Array(domList.length).fill(-1);
       if (domList.length === 0 || cacheList.length === 0) return { mapping, isCorrupted: false };
 
       // Check forward monotonic alignment across possible starting offsets in cache
       const firstDom = domList[0];
       const startCandidates = [];
+      const seenStarts = new Set();
+      const pushCandidate = (startDomIdx, startCacheIdx) => {
+        const key = `${startDomIdx}:${startCacheIdx}`;
+        if (!seenStarts.has(key)) {
+          seenStarts.add(key);
+          startCandidates.push({ startDomIdx, startCacheIdx });
+        }
+      };
+
+      // Prioritize turn-level anchor when available so repeated turns align with bestOffset on ties
+      if (
+        anchor &&
+        anchor.startDomIdx >= 0 &&
+        anchor.startDomIdx < domList.length &&
+        anchor.startCacheIdx >= 0 &&
+        anchor.startCacheIdx < cacheList.length
+      ) {
+        pushCandidate(anchor.startDomIdx, anchor.startCacheIdx);
+      }
+
+      let foundFirstDomMatch = false;
       for (let ci = 0; ci < cacheList.length; ci++) {
         if (isMatch(cacheList[ci], firstDom)) {
-          startCandidates.push(ci);
+          pushCandidate(0, ci);
+          foundFirstDomMatch = true;
         }
       }
-      if (startCandidates.length === 0) {
-        startCandidates.push(0);
+      if (!foundFirstDomMatch) {
+        pushCandidate(0, 0);
       }
 
       let bestMapping = null;
       let bestMatchCount = -1;
       let anyValidOrder = false;
 
-      for (const startIdx of startCandidates) {
+      for (const cand of startCandidates) {
         const candidateMap = new Array(domList.length).fill(-1);
-        let cursor = startIdx;
+        let cursor = cand.startCacheIdx;
         let matchCount = 0;
 
-        for (let di = 0; di < domList.length; di++) {
+        for (let di = cand.startDomIdx; di < domList.length; di++) {
           const d = domList[di];
           let found = -1;
           for (let ci = cursor; ci < cacheList.length; ci++) {
@@ -273,42 +393,206 @@ GemiBoost.Storage = {
       return { mapping: bestMapping || mapping, isCorrupted: false };
     };
 
-    const initialAlignment = matchDomToCache(domItems, cachedItems);
-    if (initialAlignment.isCorrupted) {
-      console.warn('[GemiBoost] Detected out-of-order cached items. Resetting cache to restore DOM order.');
-      const chatId = GemiBoost.Utils.getChatId();
-      if (chatId) this.clearChatCache(chatId);
-      return { items: domItems, hasChanges: false, isCorrupted: true };
-    }
-
     // Only merge with cached items if the cache is marked as fully synced
     if (isFullySynced) {
+      const cacheTurns = groupIntoTurns(cachedItems);
+      const domTurns = groupIntoTurns(domItems);
+      const M = cacheTurns.length;
+      const N = domTurns.length;
+
+      // Collect distinct contiguous turn-offset candidates (offset = cacheTurnIdx - domTurnIdx)
+      const candidateOffsets = new Set();
+      for (let c = 0; c < M; c++) {
+        for (let t = 0; t < N; t++) {
+          if (isMatch(cacheTurns[c].root, domTurns[t].root)) {
+            candidateOffsets.add(c - t);
+          }
+        }
+      }
+
+      const pendingEdit = opts.pendingEdit || null;
+      const isAtTop = !!opts.isAtTop;
+
+      const scoreOffset = (offset) => {
+        let matchedCount = 0;
+        let maxContiguousRun = 0;
+        let currentRun = 0;
+
+        for (let t = 0; t < N; t++) {
+          const c = offset + t;
+          if (c >= 0 && c < M && isMatch(cacheTurns[c].root, domTurns[t].root)) {
+            matchedCount++;
+            currentRun++;
+            if (currentRun > maxContiguousRun) {
+              maxContiguousRun = currentRun;
+            }
+          } else {
+            currentRun = 0;
+          }
+        }
+
+        const matchesPendingEdit =
+          pendingEdit?.editCacheTurnIdx != null &&
+          pendingEdit?.editDomTurnIdx != null &&
+          offset + pendingEdit.editDomTurnIdx === pendingEdit.editCacheTurnIdx;
+
+        return { offset, matchedCount, maxContiguousRun, matchesPendingEdit };
+      };
+
+      const isBetterScore = (cand, best) => {
+        if (!best) return true;
+        if (cand.matchedCount !== best.matchedCount) {
+          return cand.matchedCount > best.matchedCount;
+        }
+        if (cand.maxContiguousRun !== best.maxContiguousRun) {
+          return cand.maxContiguousRun > best.maxContiguousRun;
+        }
+        if (cand.matchesPendingEdit !== best.matchesPendingEdit) {
+          return cand.matchesPendingEdit;
+        }
+        if (isAtTop) {
+          const candAbs = Math.abs(cand.offset);
+          const bestAbs = Math.abs(best.offset);
+          if (candAbs !== bestAbs) {
+            return candAbs < bestAbs;
+          }
+          if ((cand.offset >= 0) !== (best.offset >= 0)) {
+            return cand.offset >= 0;
+          }
+          return cand.offset > best.offset;
+        }
+        return cand.offset > best.offset;
+      };
+
+      let bestScore = null;
+      for (const offset of candidateOffsets) {
+        const candScore = scoreOffset(offset);
+        if (isBetterScore(candScore, bestScore)) {
+          bestScore = candScore;
+        }
+      }
+      const bestOffset = bestScore ? bestScore.offset : null;
+
+      let truncateAtCacheItemIdx = null;
+      let forceReturnDom = false;
+      let alignmentAnchor = null;
+      let forceAppendDomStart = null;
+
+      if (bestOffset !== null) {
+        const turnMap = new Array(N).fill(-1);
+        let firstMatchedDomT = -1;
+        let lastMatchedDomT = -1;
+        for (let t = 0; t < N; t++) {
+          const c = bestOffset + t;
+          if (c >= 0 && c < M && isMatch(cacheTurns[c].root, domTurns[t].root)) {
+            turnMap[t] = c;
+            if (firstMatchedDomT === -1) firstMatchedDomT = t;
+            lastMatchedDomT = t;
+          }
+        }
+        const lastMatchedCacheT = lastMatchedDomT !== -1 ? turnMap[lastMatchedDomT] : -1;
+        if (firstMatchedDomT !== -1) {
+          alignmentAnchor = {
+            startDomIdx: domTurns[firstMatchedDomT].start,
+            startCacheIdx: cacheTurns[turnMap[firstMatchedDomT]].start
+          };
+        }
+
+        // Rule A: Matched prefix followed by a divergent tail indicates branch replacement/truncation
+        if (lastMatchedDomT !== -1 && lastMatchedDomT < N - 1 && lastMatchedCacheT < M - 1) {
+          truncateAtCacheItemIdx = cacheTurns[lastMatchedCacheT + 1].start;
+        }
+
+        // Rule B: Pending inline edit target checks (handles edited attachments and identical-text reruns)
+        if (pendingEdit?.editCacheTurnIdx != null) {
+          const eIdx = pendingEdit.editCacheTurnIdx;
+          if (typeof eIdx === 'number' && eIdx >= 0 && eIdx < M) {
+            const dIdx = eIdx - bestOffset;
+            if (dIdx >= 0 && dIdx < N) {
+              if (turnMap[dIdx] === -1 || !areTurnItemsEqual(cacheTurns[eIdx].items, domTurns[dIdx].items)) {
+                truncateAtCacheItemIdx = Math.min(truncateAtCacheItemIdx ?? Infinity, cacheTurns[eIdx].start);
+              } else if (
+                eIdx < M - 1 &&
+                dIdx === N - 1 &&
+                (opts.isGenerating || (pendingEdit.hadTrailingTurnsInDom && opts.isAtBottom))
+              ) {
+                truncateAtCacheItemIdx = Math.min(truncateAtCacheItemIdx ?? Infinity, cacheTurns[eIdx + 1].start);
+              }
+            } else if (
+              typeof pendingEdit.editDomTurnIdx === 'number' &&
+              pendingEdit.editDomTurnIdx >= 0 &&
+              pendingEdit.editDomTurnIdx < N &&
+              bestScore.matchedCount === 1 &&
+              turnMap[pendingEdit.editDomTurnIdx] !== -1 &&
+              turnMap[pendingEdit.editDomTurnIdx] !== eIdx &&
+              !(isAtTop && turnMap[pendingEdit.editDomTurnIdx] === 0 && eIdx > 0)
+            ) {
+              // Single-turn duplicate-prompt collision shifted bestOffset away from the edited turn
+              truncateAtCacheItemIdx = Math.min(truncateAtCacheItemIdx ?? Infinity, cacheTurns[eIdx].start);
+              forceAppendDomStart = domTurns[pendingEdit.editDomTurnIdx].start;
+            }
+          }
+        }
+      } else {
+        // Zero matching turn roots between DOM and cache
+        if (
+          pendingEdit?.editCacheTurnIdx != null &&
+          typeof pendingEdit.editCacheTurnIdx === 'number' &&
+          pendingEdit.editCacheTurnIdx >= 0 &&
+          pendingEdit.editCacheTurnIdx < M
+        ) {
+          truncateAtCacheItemIdx = cacheTurns[pendingEdit.editCacheTurnIdx].start;
+        } else if (isAtTop) {
+          // Turn #1 itself was edited or replaced while viewport is at the top
+          forceReturnDom = true;
+        }
+      }
+
+      if (forceReturnDom) {
+        return {
+          items: this.normalizeItems(domItems),
+          hasChanges: true,
+          updatedList: this.normalizeItems(domItems),
+          isCorrupted: false
+        };
+      }
+
+      const workingCachedItems = truncateAtCacheItemIdx != null
+        ? cachedItems.slice(0, truncateAtCacheItemIdx)
+        : cachedItems;
+
+      if (truncateAtCacheItemIdx != null && workingCachedItems.length === 0) {
+        return {
+          items: this.normalizeItems(domItems),
+          hasChanges: true,
+          updatedList: this.normalizeItems(domItems),
+          isCorrupted: false
+        };
+      }
+
+      // Align live DOM items against working cache after any branch truncation
+      const domAlignSlice = forceAppendDomStart != null ? domItems.slice(0, forceAppendDomStart) : domItems;
+      const alignment = matchDomToCache(domAlignSlice, workingCachedItems, alignmentAnchor);
+      if (alignment.isCorrupted) {
+        console.warn('[GemiBoost] Detected out-of-order cached items. Resetting cache to restore DOM order.');
+        const chatId = GemiBoost.Utils.getChatId();
+        if (chatId) this.clearChatCache(chatId);
+        return { items: domItems, hasChanges: false, isCorrupted: true };
+      }
+
       let firstDomMatch = -1;
       let lastDomMatch = -1;
-      const domToCacheIdx = initialAlignment.mapping;
+      const domToCacheIdx = alignment.mapping;
 
-      for (let i = 0; i < domItems.length; i++) {
+      for (let i = 0; i < domToCacheIdx.length; i++) {
         if (domToCacheIdx[i] !== -1) {
           if (firstDomMatch === -1) firstDomMatch = i;
           lastDomMatch = i;
         }
       }
 
-      // Group live DOM items into per-turn slices [start, end)
-      const domTurns = [];
-      let turnStart = 0;
-      for (let di = 1; di < domItems.length; di++) {
-        if (domItems[di].isTurnRoot !== false) {
-          domTurns.push({ start: turnStart, end: di });
-          turnStart = di;
-        }
-      }
-      if (domItems.length > 0) {
-        domTurns.push({ start: turnStart, end: domItems.length });
-      }
-
-      let updated = [...cachedItems];
-      let hasChanges = false;
+      let updated = [...workingCachedItems];
+      let hasChanges = truncateAtCacheItemIdx != null;
       let prependedCount = 0;
       const domToUpdatedIdx = new Array(domItems.length).fill(-1);
 
@@ -323,7 +607,7 @@ GemiBoost.Storage = {
         hasChanges = true;
       }
 
-      for (let di = 0; di < domItems.length; di++) {
+      for (let di = 0; di < domToCacheIdx.length; di++) {
         if (domToCacheIdx[di] !== -1) {
           domToUpdatedIdx[di] = domToCacheIdx[di] + prependedCount;
         }
@@ -437,8 +721,11 @@ GemiBoost.Storage = {
         const usedCacheIdx = new Set();
         const newItems = [];
         const newDomIndices = [];
+        const appendOnlyFrom = forceAppendDomStart != null ? forceAppendDomStart : domItems.length;
         domItems.forEach((d, di) => {
-          const found = cachedItems.findIndex((c, idx) => !usedCacheIdx.has(idx) && isMatch(c, d));
+          const found = di < appendOnlyFrom
+            ? workingCachedItems.findIndex((c, idx) => !usedCacheIdx.has(idx) && isMatch(c, d))
+            : -1;
           if (found !== -1) {
             usedCacheIdx.add(found);
             domToUpdatedIdx[di] = found + prependedCount;
@@ -458,15 +745,6 @@ GemiBoost.Storage = {
       }
 
       // Upgrade matched image and file items when live DOM resolves a fuller filename
-      const stripKnownPrefix = (name, typeTag) => {
-        if (!name || !typeTag) return name;
-        const prefix = typeTag + ' ';
-        if (name.toUpperCase().startsWith(prefix.toUpperCase())) {
-          return name.slice(prefix.length).trim();
-        }
-        return name;
-      };
-
       const matchedCacheIndicesForDom = new Set();
       for (let di = 0; di < domItems.length; di++) {
         const d = domItems[di];
@@ -474,37 +752,7 @@ GemiBoost.Storage = {
         if (idx !== -1 && idx < updated.length) {
           matchedCacheIndicesForDom.add(idx);
           const c = updated[idx];
-          const shouldUpgradeImage =
-            c.type === 'image' &&
-            d.type === 'image' &&
-            c.isDefaultName &&
-            !d.isDefaultName;
-
-          const isQuotePair =
-            c.fileCategory === 'quote' ||
-            d.fileCategory === 'quote' ||
-            c.fileType === 'Quote' ||
-            d.fileType === 'Quote';
-
-          let shouldUpgradeFile = false;
-          if (!isQuotePair && c.type === 'file' && d.type === 'file' && c.fileName && d.fileName && d.fileName !== c.fileName) {
-            const cLower = c.fileName.toLowerCase();
-            const dLower = d.fileName.toLowerCase();
-            const cHasExt = /\.[a-zA-Z0-9]{1,10}$/.test(c.fileName);
-            const dHasExt = /\.[a-zA-Z0-9]{1,10}$/.test(d.fileName);
-            const cCleanLower = stripKnownPrefix(c.fileName, c.fileType).toLowerCase();
-            const cTruncPrefix = cLower.replace(/[.\u2026]+$/, '');
-            const dBaseLower = dLower.replace(/\.[^.]+$/, '');
-
-            if (!cHasExt && dHasExt) {
-              shouldUpgradeFile =
-                dLower.startsWith(cLower + '.') ||
-                dLower.startsWith(cCleanLower + '.') ||
-                ((c.fileName.endsWith('...') || c.fileName.endsWith('…')) && cTruncPrefix.length >= 3 && dBaseLower.startsWith(cTruncPrefix));
-            } else if (!cHasExt && !dHasExt && cCleanLower !== cLower && dLower === cCleanLower) {
-              shouldUpgradeFile = true;
-            }
-          }
+          const { shouldUpgradeImage, shouldUpgradeFile } = getAttachmentUpgradeInfo(c, d);
 
           if (shouldUpgradeImage || shouldUpgradeFile) {
             updated[idx] = {

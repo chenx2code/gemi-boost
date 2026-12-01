@@ -705,6 +705,60 @@ GemiBoost.Extractor = {
     });
   },
 
+  // Detect whether a user-query DOM node is currently in inline-edit mode
+  isTurnEditing: function (promptEl) {
+    if (!promptEl) return false;
+
+    const selectors = GemiBoost.Config?.SELECTORS || {};
+    const editSelector = selectors.INLINE_EDIT_CONTROL || [
+      'textarea',
+      'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"])',
+      '[contenteditable="true"]',
+      '[contenteditable=""]',
+      '[contenteditable="plaintext-only"]',
+      '[role="textbox"]',
+      'rich-textarea',
+      '.ql-editor'
+    ].join(', ');
+    const userQuerySel = selectors.USER_QUERY || 'user-query';
+    const modelResponseSel = selectors.MODEL_RESPONSE || 'model-response';
+
+    if (
+      promptEl.matches?.(editSelector) ||
+      (promptEl.isContentEditable && promptEl.getAttribute?.('contenteditable') !== 'false')
+    ) {
+      return true;
+    }
+
+    if (Boolean(promptEl.querySelector?.(editSelector))) {
+      return true;
+    }
+
+    if (typeof document !== 'undefined' && document.activeElement && promptEl.contains?.(document.activeElement)) {
+      const active = document.activeElement;
+      if (
+        active.matches?.(editSelector) ||
+        (active.isContentEditable && active.getAttribute?.('contenteditable') !== 'false')
+      ) {
+        return true;
+      }
+    }
+
+    // Check immediate turn wrapper only when it owns a single user-query and no model-response
+    const parent = promptEl.parentElement;
+    if (
+      parent &&
+      !parent.matches?.('infinite-scroller, bard-sidenav-container, main, body, html') &&
+      parent.querySelectorAll?.(userQuerySel)?.length === 1 &&
+      !parent.querySelector?.(modelResponseSel) &&
+      parent.querySelector?.(editSelector)
+    ) {
+      return true;
+    }
+
+    return false;
+  },
+
   // Extract structured prompt data items from the current live DOM for TOC navigation
   extractFromDOM: function () {
     const userPrompts = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
@@ -715,6 +769,7 @@ GemiBoost.Extractor = {
     userPrompts.forEach((promptEl, index) => {
       // Stamp deterministic index onto DOM node for O(1) query identification
       promptEl.dataset.gbQueryIndex = String(index);
+      const isEditing = this.isTurnEditing(promptEl);
 
       // 1. Text extraction using textContent to prevent empty string from off-screen / content-visibility
       const rawText = this.getCleanPromptText(promptEl);
@@ -787,7 +842,8 @@ GemiBoost.Extractor = {
           title: text,
           className: 'gemiboost-toc-item',
           queryIndex: index,
-          rawText: rawText
+          rawText: rawText,
+          ...(isEditing ? { isEditing: true } : {})
         });
 
         // Attachments become subsequent rows in the same turn
@@ -807,7 +863,8 @@ GemiBoost.Extractor = {
             className: 'gemiboost-toc-item gemiboost-toc-attachment',
             queryIndex: index,
             subIndex: imgIdx,
-            rawText: rawText
+            rawText: rawText,
+            ...(isEditing ? { isEditing: true } : {})
           });
         });
 
@@ -824,7 +881,8 @@ GemiBoost.Extractor = {
             className: 'gemiboost-toc-item gemiboost-toc-attachment',
             queryIndex: index,
             subIndex: fInfo.subIndex,
-            rawText: rawText
+            rawText: rawText,
+            ...(isEditing ? { isEditing: true } : {})
           });
         });
       } else if (hasImages) {
@@ -847,7 +905,8 @@ GemiBoost.Extractor = {
               : 'gemiboost-toc-item gemiboost-toc-attachment',
             queryIndex: index,
             subIndex: imgIdx,
-            rawText: rawText
+            rawText: rawText,
+            ...(isEditing ? { isEditing: true } : {})
           });
         });
 
@@ -864,7 +923,8 @@ GemiBoost.Extractor = {
             className: 'gemiboost-toc-item gemiboost-toc-attachment',
             queryIndex: index,
             subIndex: fInfo.subIndex,
-            rawText: rawText
+            rawText: rawText,
+            ...(isEditing ? { isEditing: true } : {})
           });
         });
       } else if (hasFiles) {
@@ -884,7 +944,8 @@ GemiBoost.Extractor = {
               : 'gemiboost-toc-item gemiboost-toc-attachment',
             queryIndex: index,
             subIndex: fInfo.subIndex,
-            rawText: rawText
+            rawText: rawText,
+            ...(isEditing ? { isEditing: true } : {})
           });
         });
       } else {
@@ -896,7 +957,8 @@ GemiBoost.Extractor = {
           title: '',
           className: 'gemiboost-toc-item',
           queryIndex: index,
-          rawText: ''
+          rawText: '',
+          ...(isEditing ? { isEditing: true } : {})
         });
       }
     });

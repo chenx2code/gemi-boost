@@ -116,11 +116,11 @@ GemiBoost.Exporter = {
       const markChatSynced = () => {
         if (!chatId || !GemiBoost.Extractor || !GemiBoost.Storage) return;
         const domItems = GemiBoost.Extractor.extractFromDOM();
-        if (domItems && domItems.length > 0) {
+        if (domItems && domItems.length > 0 && !domItems.some((it) => it.isEditing)) {
           GemiBoost.Storage.saveChatCache(chatId, domItems, true);
           if (GemiBoost.App) {
             GemiBoost.App.cachedChatData = {
-              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 4,
+              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
               isFullySynced: true,
               items: domItems
             };
@@ -154,11 +154,11 @@ GemiBoost.Exporter = {
             updateSyncUI(count);
           },
           onComplete: (fullItems) => {
-            if (chatId && fullItems && fullItems.length > 0 && GemiBoost.Storage) {
+            if (chatId && fullItems && fullItems.length > 0 && !fullItems.some((it) => it.isEditing) && GemiBoost.Storage) {
               GemiBoost.Storage.saveChatCache(chatId, fullItems, true);
               if (GemiBoost.App) {
                 GemiBoost.App.cachedChatData = {
-                  version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 4,
+                  version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
                   isFullySynced: true,
                   items: fullItems
                 };
