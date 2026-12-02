@@ -7,6 +7,7 @@ GemiBoost.Sync = {
   isSyncing: false,
   abortController: null,
   activeChatId: null,
+  activeAccountScope: null,
   activeSilentUI: false,
   _activeSyncPromise: null,
   _resolveActiveSync: null,
@@ -31,9 +32,12 @@ GemiBoost.Sync = {
     const candidates = scroller.querySelectorAll(selector);
     if (!candidates || candidates.length === 0) return false;
 
-    const scrollerTop = typeof scroller.getBoundingClientRect === 'function'
-      ? scroller.getBoundingClientRect().top
-      : 0;
+    const isRootScroller =
+      typeof document !== 'undefined' &&
+      (scroller === document.documentElement || scroller === document.body);
+    const scrollerTop = isRootScroller
+      ? 0
+      : (typeof scroller.getBoundingClientRect === 'function' ? scroller.getBoundingClientRect().top : 0);
     const firstQuery = document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
     const firstQueryTop = firstQuery && typeof firstQuery.getBoundingClientRect === 'function'
       ? firstQuery.getBoundingClientRect().top
@@ -129,6 +133,7 @@ GemiBoost.Sync = {
     this.isSyncing = false;
     this.abortController = null;
     this.activeChatId = null;
+    this.activeAccountScope = null;
 
     if (this._resolveActiveSync) {
       this._resolveActiveSync({ status: 'aborted', items: null });
@@ -154,134 +159,145 @@ GemiBoost.Sync = {
     }
 
     const chatId = GemiBoost.Utils.getChatId();
+    const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
     const scroller = GemiBoost.Utils.getChatScrollContainer();
-    if (!scroller || !chatId) return;
+    if (!scroller || !chatId) {
+      if (onAborted) onAborted();
+      return;
+    }
 
     this.isSyncing = true;
     this.activeChatId = chatId;
+    this.activeAccountScope = accountScope;
     this.activeSilentUI = !!silentUI;
     this.abortController = new AbortController();
-    const signal = this.abortController.signal;
+    const controller = this.abortController;
+    const signal = controller.signal;
     this._activeSyncPromise = new Promise((resolve) => {
       this._resolveActiveSync = resolve;
     });
+    const syncPromise = this._activeSyncPromise;
 
-    // Reset persistent cache for this chat before force-sync
-    GemiBoost.Storage.clearChatCache(chatId);
-
-    if (!silentUI && GemiBoost.UI) {
-      const loadingTip = GemiBoost.I18n?.t('syncLoading', null, 'Syncing full history... (click to cancel)') || 'Syncing full history... (click to cancel)';
-      GemiBoost.UI.setSyncButtonState('syncing', loadingTip);
-    }
-
-    let initialQueries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
-    let prevCount = initialQueries.length;
-    let prevFirstEl = initialQueries[0] || null;
-    let prevFirstSig = GemiBoost.Utils.getFirstQuerySignature
-      ? GemiBoost.Utils.getFirstQuerySignature(prevFirstEl)
-      : GemiBoost.Utils.getFirstQueryText();
-    let batchesLoaded = 0;
-    let sawActiveLoadSignal = false;
-    let lastActivityTime = Date.now();
-    let isCheckingEarlierNotified = false;
-    let quietProbeCount = 0;
-
-    // Wake up the sleep loop immediately upon DOM batch arrival, RPC completion, or abort
     let wakeWaiter = null;
-    const notifyWake = () => {
-      if (wakeWaiter) {
-        const fn = wakeWaiter;
-        wakeWaiter = null;
-        fn();
-      }
-    };
-
-    const waitNextPulse = (delayMs) => {
-      if (signal.aborted) return Promise.resolve();
-      return new Promise((resolve) => {
-        let settled = false;
-        let timer = null;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          if (timer !== null) clearTimeout(timer);
-          if (wakeWaiter === finish) wakeWaiter = null;
-          signal.removeEventListener('abort', finish);
-          resolve();
-        };
-        wakeWaiter = finish;
-        signal.addEventListener('abort', finish, { once: true });
-        timer = setTimeout(finish, delayMs);
-      });
-    };
-
-    const unsubRpc = GemiBoost.Extractor && GemiBoost.Extractor.onRpcActivityChange
-      ? GemiBoost.Extractor.onRpcActivityChange((rpcState) => {
-          if (signal.aborted) return;
-          if (rpcState.inFlightCount > 0) {
-            sawActiveLoadSignal = true;
-            lastActivityTime = Date.now();
-            quietProbeCount = 0;
-          } else {
-            lastActivityTime = Date.now();
-            notifyWake();
-          }
-        })
-      : () => {};
-
-    // Continuous MutationObserver to detect newly prepended user queries
-    const obs = new MutationObserver(() => {
-      if (signal.aborted) {
-        obs.disconnect();
-        return;
-      }
-
-      const currQueries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
-      const currCount = currQueries.length;
-      const currFirstEl = currQueries[0] || null;
-      const currFirstSig = GemiBoost.Utils.getFirstQuerySignature
-        ? GemiBoost.Utils.getFirstQuerySignature(currFirstEl)
-        : GemiBoost.Utils.getFirstQueryText();
-
-      // Only genuine new user queries / changed first query count as history loading progress
-      if (currCount > prevCount || currFirstEl !== prevFirstEl || (currFirstSig && currFirstSig !== prevFirstSig)) {
-        batchesLoaded++;
-        quietProbeCount = 0;
-        lastActivityTime = Date.now();
-        isCheckingEarlierNotified = false;
-        prevCount = currCount;
-        prevFirstEl = currFirstEl;
-        prevFirstSig = currFirstSig;
-
-        if (onBatchLoaded) onBatchLoaded(currCount);
-
-        if (currFirstEl) {
-          currFirstEl.scrollIntoView({ block: 'start' });
-        }
-
-        if (!silentUI && GemiBoost.UI) {
-          const progressTip = GemiBoost.I18n?.t(
-            'syncProgress',
-            [String(currCount)],
-            'Syncing history... ($1 loaded, click to stop)'
-          ) || `Syncing history... (${currCount} loaded, click to stop)`;
-          GemiBoost.UI.setSyncButtonState('syncing', progressTip);
-        }
-        notifyWake();
-      }
-    });
-
-    obs.observe(scroller, { childList: true, subtree: true });
-
-    const timing = GemiBoost.Config.TIMING;
-    const maxDurationMs = timing.SYNC_MAX_DURATION_MS || 120000;
-    const basePulseMs = timing.SYNC_PULSE_INTERVAL_MS || 120;
-    const maxPulseMs = timing.SYNC_PULSE_MAX_INTERVAL_MS || 350;
-    const quietInitialMs = timing.SYNC_QUIET_INITIAL_TIMEOUT_MS || 650;
-    const quietAfterBatchMs = timing.SYNC_QUIET_AFTER_BATCH_MS || 900;
-    const startTime = Date.now();
+    let unsubRpc = () => {};
+    let obs = null;
+    let syncFailed = false;
 
     try {
+      // Reset persistent cache for this chat before force-sync
+      GemiBoost.Storage.clearChatCache(chatId, undefined, accountScope);
+
+      if (!silentUI && GemiBoost.UI) {
+        const loadingTip = GemiBoost.I18n?.t('syncLoading', null, 'Syncing full history... (click to cancel)') || 'Syncing full history... (click to cancel)';
+        GemiBoost.UI.setSyncButtonState('syncing', loadingTip);
+      }
+
+      const initialQueries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
+      let prevCount = initialQueries.length;
+      let prevFirstEl = initialQueries[0] || null;
+      let prevFirstSig = GemiBoost.Utils.getFirstQuerySignature
+        ? GemiBoost.Utils.getFirstQuerySignature(prevFirstEl)
+        : GemiBoost.Utils.getFirstQueryText();
+      let batchesLoaded = 0;
+      let sawActiveLoadSignal = false;
+      let lastActivityTime = Date.now();
+      let isCheckingEarlierNotified = false;
+      let quietProbeCount = 0;
+
+      // Wake up the sleep loop immediately upon DOM batch arrival, RPC completion, or abort
+      const notifyWake = () => {
+        if (wakeWaiter) {
+          const fn = wakeWaiter;
+          wakeWaiter = null;
+          fn();
+        }
+      };
+
+      const waitNextPulse = (delayMs) => {
+        if (signal.aborted) return Promise.resolve();
+        return new Promise((resolve) => {
+          let settled = false;
+          let timer = null;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (timer !== null) clearTimeout(timer);
+            if (wakeWaiter === finish) wakeWaiter = null;
+            signal.removeEventListener('abort', finish);
+            resolve();
+          };
+          wakeWaiter = finish;
+          signal.addEventListener('abort', finish, { once: true });
+          timer = setTimeout(finish, delayMs);
+        });
+      };
+
+      unsubRpc = GemiBoost.Extractor && GemiBoost.Extractor.onRpcActivityChange
+        ? GemiBoost.Extractor.onRpcActivityChange((rpcState) => {
+            if (signal.aborted) return;
+            if (rpcState.inFlightCount > 0) {
+              sawActiveLoadSignal = true;
+              lastActivityTime = Date.now();
+              quietProbeCount = 0;
+            } else {
+              lastActivityTime = Date.now();
+              notifyWake();
+            }
+          })
+        : () => {};
+
+      // Continuous MutationObserver to detect newly prepended user queries
+      obs = new MutationObserver(() => {
+        if (signal.aborted) {
+          obs.disconnect();
+          return;
+        }
+
+        const currQueries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
+        const currCount = currQueries.length;
+        const currFirstEl = currQueries[0] || null;
+        const currFirstSig = GemiBoost.Utils.getFirstQuerySignature
+          ? GemiBoost.Utils.getFirstQuerySignature(currFirstEl)
+          : GemiBoost.Utils.getFirstQueryText();
+
+        // Only genuine new user queries / changed first query count as history loading progress
+        if (currCount > prevCount || currFirstEl !== prevFirstEl || (currFirstSig && currFirstSig !== prevFirstSig)) {
+          batchesLoaded++;
+          quietProbeCount = 0;
+          lastActivityTime = Date.now();
+          isCheckingEarlierNotified = false;
+          prevCount = currCount;
+          prevFirstEl = currFirstEl;
+          prevFirstSig = currFirstSig;
+
+          if (onBatchLoaded) onBatchLoaded(currCount);
+
+          if (currFirstEl) {
+            currFirstEl.scrollIntoView({ block: 'start' });
+          }
+
+          if (!silentUI && GemiBoost.UI) {
+            const progressTip = GemiBoost.I18n?.t(
+              'syncProgress',
+              [String(currCount)],
+              'Syncing history... ($1 loaded, click to stop)'
+            ) || `Syncing history... (${currCount} loaded, click to stop)`;
+            GemiBoost.UI.setSyncButtonState('syncing', progressTip);
+          }
+          notifyWake();
+        }
+      });
+
+      obs.observe(scroller, { childList: true, subtree: true });
+
+      const timing = GemiBoost.Config.TIMING;
+      const maxDurationMs = timing.SYNC_MAX_DURATION_MS || 120000;
+      const basePulseMs = timing.SYNC_PULSE_INTERVAL_MS || 120;
+      const maxPulseMs = timing.SYNC_PULSE_MAX_INTERVAL_MS || 350;
+      const quietInitialMs = timing.SYNC_QUIET_INITIAL_TIMEOUT_MS || 650;
+      const quietAfterBatchMs = timing.SYNC_QUIET_AFTER_BATCH_MS || 900;
+      const startTime = Date.now();
+
       while (!signal.aborted && Date.now() - startTime < maxDurationMs) {
         // 1. Keep view pinned to the earliest loaded prompt and probe top scroll boundary across frames
         const firstQuery = document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
@@ -294,7 +310,7 @@ GemiBoost.Sync = {
         } else if (scroller.scrollHeight > scroller.clientHeight) {
           scroller.scrollTop = 24;
           const nudgeTop = () => {
-            if (!signal.aborted && this.isSyncing) {
+            if (!signal.aborted && this.abortController === controller && this.isSyncing) {
               scroller.scrollTop = 0;
             }
           };
@@ -346,59 +362,76 @@ GemiBoost.Sync = {
           : Math.min(maxPulseMs, basePulseMs + quietProbeCount * 50);
         await waitNextPulse(adaptiveDelayMs);
       }
+    } catch (err) {
+      syncFailed = true;
+      throw err;
     } finally {
       unsubRpc();
-      obs.disconnect();
+      if (obs) obs.disconnect();
       wakeWaiter = null;
-      this.isSyncing = false;
-      this.abortController = null;
-      this.activeChatId = null;
-      this.activeSilentUI = false;
-    }
-
-    if (signal.aborted) {
-      if (this._resolveActiveSync) {
+      // Guard state cleanup by controller identity so an aborted run never clobbers a newer sync
+      if (this.abortController === controller) {
+        this.isSyncing = false;
+        this.abortController = null;
+        this.activeChatId = null;
+        this.activeAccountScope = null;
+        this.activeSilentUI = false;
+      }
+      if ((syncFailed || signal.aborted) && this._activeSyncPromise === syncPromise && this._resolveActiveSync) {
         this._resolveActiveSync({ status: 'aborted', items: null });
         this._resolveActiveSync = null;
         this._activeSyncPromise = null;
       }
+    }
+
+    if (signal.aborted) {
       if (onAborted) onAborted();
       return;
     }
 
-    // Restore reading anchor on background export sync, or scroll smoothly to Turn #1 on manual refresh
-    if (restoreScrollAnchor) {
-      GemiBoost.Utils.restoreScrollAnchor(scroller, restoreScrollAnchor);
-    } else {
-      const finalFirstQuery = document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
-      if (finalFirstQuery) {
-        finalFirstQuery.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    let fullDomItems = null;
+    try {
+      // Restore reading anchor on background export sync, or scroll smoothly to Turn #1 on manual refresh
+      if (restoreScrollAnchor) {
+        GemiBoost.Utils.restoreScrollAnchor(scroller, restoreScrollAnchor);
       } else {
-        scroller.scrollTop = 0;
+        const finalFirstQuery = document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
+        if (finalFirstQuery) {
+          finalFirstQuery.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          scroller.scrollTop = 0;
+        }
       }
+
+      // Extract complete list directly from live DOM in top-to-bottom order
+      fullDomItems = GemiBoost.Extractor.extractFromDOM();
+      const finalTurnCount = fullDomItems.filter((it) => it.isTurnRoot !== false).length;
+
+      if (!silentUI && GemiBoost.UI) {
+        const completedTip = GemiBoost.I18n?.t(
+          'syncCompleted',
+          [String(finalTurnCount)],
+          'Synced all $1 prompts'
+        ) || `Synced all ${finalTurnCount} prompts`;
+        GemiBoost.UI.setSyncButtonState('synced', completedTip);
+        if (GemiBoost.UI.scheduleButtonReset) {
+          GemiBoost.UI.scheduleButtonReset('sync', GemiBoost.Config.TIMING.SYNC_ICON_FEEDBACK_MS);
+        } else {
+          setTimeout(() => {
+            GemiBoost.UI.setSyncButtonState('idle');
+          }, GemiBoost.Config.TIMING.SYNC_ICON_FEEDBACK_MS);
+        }
+      }
+    } catch (err) {
+      if (this._activeSyncPromise === syncPromise && this._resolveActiveSync) {
+        this._resolveActiveSync({ status: 'aborted', items: null });
+        this._resolveActiveSync = null;
+        this._activeSyncPromise = null;
+      }
+      throw err;
     }
 
-    // Extract complete list directly from live DOM in top-to-bottom order
-    const fullDomItems = GemiBoost.Extractor.extractFromDOM();
-    const finalTurnCount = fullDomItems.filter((it) => it.isTurnRoot !== false).length;
-
-    if (!silentUI && GemiBoost.UI) {
-      const completedTip = GemiBoost.I18n?.t(
-        'syncCompleted',
-        [String(finalTurnCount)],
-        'Synced all $1 prompts'
-      ) || `Synced all ${finalTurnCount} prompts`;
-      GemiBoost.UI.setSyncButtonState('synced', completedTip);
-      if (GemiBoost.UI.scheduleButtonReset) {
-        GemiBoost.UI.scheduleButtonReset('sync', GemiBoost.Config.TIMING.SYNC_ICON_FEEDBACK_MS);
-      } else {
-        setTimeout(() => {
-          GemiBoost.UI.setSyncButtonState('idle');
-        }, GemiBoost.Config.TIMING.SYNC_ICON_FEEDBACK_MS);
-      }
-    }
-
-    if (this._resolveActiveSync) {
+    if (this._activeSyncPromise === syncPromise && this._resolveActiveSync) {
       this._resolveActiveSync({ status: 'completed', items: fullDomItems });
       this._resolveActiveSync = null;
       this._activeSyncPromise = null;

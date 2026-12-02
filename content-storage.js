@@ -13,16 +13,34 @@ GemiBoost.Storage = {
     }
   },
 
+  // Build per-account isolated storage key for a chat ID
+  getChatCacheKey: function (chatId, accountScope) {
+    if (!chatId) return '';
+    const rawScope = accountScope !== undefined
+      ? accountScope
+      : (GemiBoost.Utils?.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default');
+    const scope = typeof rawScope === 'string' ? rawScope.trim() : '';
+    if (!scope || scope === 'default') {
+      return `gemiboost_chat_${chatId}`;
+    }
+    return `gemiboost_chat_${scope}_${chatId}`;
+  },
+
   // Load cached chat TOC from chrome.storage.local or localStorage
-  loadChatCache: function (chatId, callback) {
+  loadChatCache: function (chatId, callback, accountScope) {
     if (!chatId) return callback(null);
-    const key = `gemiboost_chat_${chatId}`;
+    const rawScope = accountScope !== undefined
+      ? accountScope
+      : (GemiBoost.Utils?.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default');
+    const resolvedScope = (typeof rawScope === 'string' ? rawScope.trim() : '') || 'default';
+    const key = this.getChatCacheKey(chatId, resolvedScope);
+    if (!key) return callback(null);
 
     const handleResult = (cached) => {
       if (cached) {
         if (cached.version !== GemiBoost.Config.CACHE_VERSION) {
-          // Invalidate legacy or unversioned cache
-          this.clearChatCache(chatId);
+          // Invalidate legacy or unversioned cache under the captured scope
+          this.clearChatCache(chatId, undefined, resolvedScope);
           return callback(null);
         }
         if (Array.isArray(cached.items)) {
@@ -84,10 +102,11 @@ GemiBoost.Storage = {
   },
 
   // Save chat TOC data to persistent storage
-  saveChatCache: function (chatId, items, isFullySynced = false) {
+  saveChatCache: function (chatId, items, isFullySynced = false, accountScope) {
     if (!chatId || !items || items.length === 0) return;
     const normalized = this.normalizeItems(items);
-    const key = `gemiboost_chat_${chatId}`;
+    const key = this.getChatCacheKey(chatId, accountScope);
+    if (!key) return;
     const data = {
       version: GemiBoost.Config.CACHE_VERSION,
       items: normalized.map((it) => ({
@@ -126,12 +145,16 @@ GemiBoost.Storage = {
   },
 
   // Remove cache for a specific chat ID
-  clearChatCache: function (chatId, callback) {
+  clearChatCache: function (chatId, callback, accountScope) {
     if (!chatId) {
       if (callback) callback();
       return;
     }
-    const key = `gemiboost_chat_${chatId}`;
+    const key = this.getChatCacheKey(chatId, accountScope);
+    if (!key) {
+      if (callback) callback();
+      return;
+    }
     if (this.isContextValid()) {
       try {
         chrome.storage.local.remove([key], () => {
@@ -576,7 +599,8 @@ GemiBoost.Storage = {
       if (alignment.isCorrupted) {
         console.warn('[GemiBoost] Detected out-of-order cached items. Resetting cache to restore DOM order.');
         const chatId = GemiBoost.Utils.getChatId();
-        if (chatId) this.clearChatCache(chatId);
+        const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : undefined;
+        if (chatId) this.clearChatCache(chatId, undefined, accountScope);
         return { items: domItems, hasChanges: false, isCorrupted: true };
       }
 
@@ -803,7 +827,14 @@ GemiBoost.Storage = {
         storage.get([key, 'includeLink', 'includeAccount', 'includeThinking', 'includePromptNumber', 'enableNotifications', 'obsidianFolder', 'obsidianVault', 'obsidianSilent', 'obsidianPromptFolder', 'obsidianFolderHistory'], (res) => {
           if (!res) return callback(defaults);
           if (res[key] && typeof res[key] === 'object') {
-            return callback({ ...defaults, ...res[key] });
+            const merged = { ...defaults, ...res[key] };
+            if (!Array.isArray(res[key].obsidianFolderHistory) && Array.isArray(res.obsidianFolderHistory)) {
+              merged.obsidianFolderHistory = res.obsidianFolderHistory;
+            }
+            if (res[key].obsidianSilent === undefined && res.obsidianSilent !== undefined) {
+              merged.obsidianSilent = !!res.obsidianSilent;
+            }
+            return callback(merged);
           }
           const settings = {
             includeLink: res.includeLink !== undefined ? !!res.includeLink : defaults.includeLink,

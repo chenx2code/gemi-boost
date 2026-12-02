@@ -1,6 +1,6 @@
 // content-interceptor.js
 // Runs in the page MAIN world at document_start to passively capture image URL-to-filename mappings
-// from Gemini's batchexecute / StreamGenerate responses and local File object URLs.
+// from Gemini's batchexecute / StreamGenerate responses, local File object URLs, and WIZ_global_data account email.
 
 (() => {
   if (window.__gemiBoostInterceptorInstalled) return;
@@ -11,7 +11,62 @@
   const lookupMap = new Map();
   const normalizedRefCount = new Map();
   const IMAGE_EXT_RE = /\.(?:png|jpe?g|gif|webp|bmp|svg|ico|tiff?|heic|heif|avif|jfif|dng|raw|psd)$/i;
+  const ACCOUNT_EMAIL_RE = /^([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$/;
   const OPAQUE_ID_RE = /^(?:rc|c|r)_[a-zA-Z0-9_-]{4,}$/;
+
+  function getUrlAccountIndex(pathname, search) {
+    try {
+      const p = typeof pathname === 'string' ? pathname : '';
+      const pathMatch = p.match(/^\/u\/(\d+)(?:\/|$)/);
+      if (pathMatch) {
+        return pathMatch[1];
+      }
+      const s = typeof search === 'string' ? search : '';
+      if (s) {
+        const authuser = new URLSearchParams(s).get('authuser');
+        if (authuser && /^\d+$/.test(authuser.trim())) {
+          return authuser.trim();
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  const initialAccountIndex = getUrlAccountIndex(
+    typeof window.location !== 'undefined' ? window.location.pathname : '',
+    typeof window.location !== 'undefined' ? window.location.search : ''
+  );
+  let lastEmittedPageAccount = '';
+
+  function getWizAccountEmail() {
+    try {
+      const wiz = window.WIZ_global_data;
+      const raw = wiz && typeof wiz.oPEP7c === 'string' ? wiz.oPEP7c.trim() : '';
+      if (!raw || IMAGE_EXT_RE.test(raw)) return '';
+      const match = raw.match(ACCOUNT_EMAIL_RE);
+      return match ? match[1] : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function emitPageAccount(force = false) {
+    const email = getWizAccountEmail();
+    if (!email) return;
+    if (!force && email === lastEmittedPageAccount) return;
+    lastEmittedPageAccount = email;
+    try {
+      window.postMessage(
+        {
+          source: 'gemiboost-main',
+          type: 'PAGE_ACCOUNT',
+          email,
+          accountIndex: initialAccountIndex
+        },
+        window.location.origin
+      );
+    } catch (e) {}
+  }
 
   function isPlaceholderText(trimmedLower) {
     return (
@@ -407,11 +462,25 @@
     };
   }
 
-  // Replay accumulated entries and RPC activity state when ISOLATED world initializes
+  // Emit WIZ_global_data account email once parsed and replay on ISOLATED world request
+  emitPageAccount(false);
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('DOMContentLoaded', () => emitPageAccount(false), { once: true });
+  }
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('load', () => emitPageAccount(false), { once: true });
+  }
+
+  // Replay accumulated entries, RPC activity state, and active account email when ISOLATED world initializes
   window.addEventListener('message', (event) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data;
     if (!data || data.source !== 'gemiboost-isolated') return;
+
+    if (data.type === 'REQUEST_PAGE_ACCOUNT') {
+      emitPageAccount(true);
+      return;
+    }
 
     if (data.type === 'REQUEST_RPC_ACTIVITY') {
       emitRpcActivity(inFlightBatchexecuteCount > 0 ? 'start' : 'idle');

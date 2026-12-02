@@ -16,6 +16,7 @@ GemiBoost.Exporter = {
     if (this.isExporting) return;
 
     const chatId = GemiBoost.Utils.getChatId();
+    const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
     if (!chatId) {
       console.warn('[GemiBoost] Not on an active chat page.');
       return;
@@ -28,6 +29,9 @@ GemiBoost.Exporter = {
     }
 
     try {
+      if (GemiBoost.Extractor && !GemiBoost.Extractor._pageAccountInfo && GemiBoost.Extractor.requestPageAccount) {
+        GemiBoost.Extractor.requestPageAccount();
+      }
       // 1. Ensure conversation is fully loaded from top to bottom (or wait seamlessly if sync active)
       const isReady = await this.ensureFullHistoryLoaded('markdown');
       if (!isReady) {
@@ -44,6 +48,13 @@ GemiBoost.Exporter = {
 
       // Load user export preferences (from popup switches)
       const settings = await this.loadExportSettings();
+      const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+      if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
+        if (GemiBoost.UI) {
+          GemiBoost.UI.setExportButtonState('idle');
+        }
+        return;
+      }
 
       // 2. Extract conversation turns from live DOM (delegated to Extractor)
       const conversationData = this.extractConversationData(settings);
@@ -114,21 +125,48 @@ GemiBoost.Exporter = {
         }
       };
 
-      // If another sync is already in progress, wait for it seamlessly rather than getting stuck
-      if (GemiBoost.Sync && GemiBoost.Sync.isCurrentlySyncing()) {
+      const chatId = GemiBoost.Utils.getChatId();
+      const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+      if (!chatId) {
+        return resolve(false);
+      }
+
+      const waitForRunningSync = () => {
+        if (!GemiBoost.Sync || !GemiBoost.Sync.isCurrentlySyncing()) {
+          return false;
+        }
+        const syncChatId = GemiBoost.Sync.activeChatId;
+        const syncScope = GemiBoost.Sync.activeAccountScope;
+        if ((syncChatId && syncChatId !== chatId) || (syncScope && syncScope !== accountScope)) {
+          resolve(false);
+          return true;
+        }
         updateSyncUI();
         GemiBoost.Sync.waitForActiveSync().then((outcome) => {
-          resolve(!(outcome && outcome.status === 'aborted'));
+          if (outcome && outcome.status === 'aborted') {
+            return resolve(false);
+          }
+          const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+          if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
+            return resolve(false);
+          }
+          resolve(true);
         });
+        return true;
+      };
+
+      // If another sync is already in progress, wait for it seamlessly rather than getting stuck
+      if (waitForRunningSync()) {
         return;
       }
 
-      const chatId = GemiBoost.Utils.getChatId();
       const markChatSynced = () => {
         if (!chatId || !GemiBoost.Extractor || !GemiBoost.Storage) return;
+        const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+        if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) return;
         const domItems = GemiBoost.Extractor.extractFromDOM();
         if (domItems && domItems.length > 0 && !domItems.some((it) => it.isEditing)) {
-          GemiBoost.Storage.saveChatCache(chatId, domItems, true);
+          GemiBoost.Storage.saveChatCache(chatId, domItems, true, accountScope);
           if (GemiBoost.App) {
             GemiBoost.App.cachedChatData = {
               version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
@@ -140,6 +178,11 @@ GemiBoost.Exporter = {
       };
 
       const checkWithCache = (cached) => {
+        // Re-check in case a sync started while loadChatCache() was pending asynchronously
+        if (waitForRunningSync()) {
+          return;
+        }
+
         if (GemiBoost.Sync && GemiBoost.Sync.checkAlreadySynced) {
           const check = GemiBoost.Sync.checkAlreadySynced(cached);
           if (check.canSkip) {
@@ -162,11 +205,24 @@ GemiBoost.Exporter = {
           silentUI: true,
           restoreScrollAnchor: scrollAnchor,
           onBatchLoaded: (count) => {
-            updateSyncUI(count);
+            const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+            if (GemiBoost.Utils.getChatId() === chatId && curScope === accountScope) {
+              updateSyncUI(count);
+            }
           },
           onComplete: (fullItems) => {
-            if (chatId && fullItems && fullItems.length > 0 && !fullItems.some((it) => it.isEditing) && GemiBoost.Storage) {
-              GemiBoost.Storage.saveChatCache(chatId, fullItems, true);
+            const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+            if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
+              return resolve(false);
+            }
+            if (
+              chatId &&
+              fullItems &&
+              fullItems.length > 0 &&
+              !fullItems.some((it) => it.isEditing) &&
+              GemiBoost.Storage
+            ) {
+              GemiBoost.Storage.saveChatCache(chatId, fullItems, true, accountScope);
               if (GemiBoost.App) {
                 GemiBoost.App.cachedChatData = {
                   version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
@@ -185,8 +241,12 @@ GemiBoost.Exporter = {
 
       if (GemiBoost.Storage && GemiBoost.Storage.loadChatCache && chatId) {
         GemiBoost.Storage.loadChatCache(chatId, (cached) => {
+          const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+          if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
+            return resolve(false);
+          }
           checkWithCache(cached || GemiBoost.App?.cachedChatData || null);
-        });
+        }, accountScope);
       } else {
         checkWithCache(GemiBoost.App?.cachedChatData || null);
       }
@@ -450,6 +510,7 @@ GemiBoost.Exporter = {
     if (this.isExporting) return;
 
     const chatId = GemiBoost.Utils.getChatId();
+    const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
     if (!chatId) {
       console.warn('[GemiBoost] Not on an active chat page.');
       return;
@@ -465,6 +526,9 @@ GemiBoost.Exporter = {
     }
 
     try {
+      if (GemiBoost.Extractor && !GemiBoost.Extractor._pageAccountInfo && GemiBoost.Extractor.requestPageAccount) {
+        GemiBoost.Extractor.requestPageAccount();
+      }
       // 1. Ensure conversation is fully loaded from top to bottom (or wait seamlessly if sync active)
       const isReady = await this.ensureFullHistoryLoaded('obsidian');
       if (!isReady) {
@@ -480,6 +544,13 @@ GemiBoost.Exporter = {
 
       // Load user export preferences (from popup switches and settings)
       const settings = await this.loadExportSettings();
+      const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+      if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
+        if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+          GemiBoost.UI.setObsidianButtonState('idle');
+        }
+        return;
+      }
 
       // 2. Extract conversation turns from live DOM (delegated to Extractor)
       const conversationData = this.extractConversationData(settings);
