@@ -98,10 +98,7 @@ GemiBoost.Markdown = {
       if (context.isInsideThinking) {
         return this.serializeChildren(el, context);
       }
-      const isChinese = context.isChinese !== undefined
-        ? context.isChinese
-        : ((typeof document !== 'undefined' && document.documentElement?.lang?.toLowerCase().startsWith('zh')) || false);
-      const label = isChinese ? '思考过程' : 'Thought Process';
+      const label = GemiBoost.I18n?.t('thoughtProcess', null, 'Thought Process') || 'Thought Process';
       const thinkingContent = this.serializeChildren(el, { ...context, isInsideThinking: true }).trim();
       if (!thinkingContent) return '';
       const quoted = thinkingContent

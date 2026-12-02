@@ -170,7 +170,8 @@ GemiBoost.Sync = {
     GemiBoost.Storage.clearChatCache(chatId);
 
     if (!silentUI && GemiBoost.UI) {
-      GemiBoost.UI.setSyncButtonState('syncing', '正在加载全部历史记录... (再次点击可取消)');
+      const loadingTip = GemiBoost.I18n?.t('syncLoading', null, 'Loading full history... (click to cancel)') || 'Loading full history... (click to cancel)';
+      GemiBoost.UI.setSyncButtonState('syncing', loadingTip);
     }
 
     let initialQueries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
@@ -259,7 +260,12 @@ GemiBoost.Sync = {
         }
 
         if (!silentUI && GemiBoost.UI) {
-          GemiBoost.UI.setSyncButtonState('syncing', `正在同步... (已加载 ${currCount} 条，点击可停止)`);
+          const progressTip = GemiBoost.I18n?.t(
+            'syncProgress',
+            [String(currCount)],
+            'Syncing... ($1 loaded, click to stop)'
+          ) || `Syncing... (${currCount} loaded, click to stop)`;
+          GemiBoost.UI.setSyncButtonState('syncing', progressTip);
         }
         notifyWake();
       }
@@ -321,7 +327,12 @@ GemiBoost.Sync = {
 
         if (!silentUI && elapsedSinceActivity > 400 && !isCheckingEarlierNotified && GemiBoost.UI) {
           isCheckingEarlierNotified = true;
-          GemiBoost.UI.setSyncButtonState('syncing', `正在同步... (已加载 ${prevCount} 条，正在确认顶部...)`);
+          const checkingTip = GemiBoost.I18n?.t(
+            'syncCheckingTop',
+            [String(prevCount)],
+            'Syncing... ($1 loaded, verifying top...)'
+          ) || `Syncing... (${prevCount} loaded, verifying top...)`;
+          GemiBoost.UI.setSyncButtonState('syncing', checkingTip);
         }
 
         // 3. Adaptive early exit once RPC & DOM settle quietly
@@ -372,7 +383,12 @@ GemiBoost.Sync = {
     const finalTurnCount = fullDomItems.filter((it) => it.isTurnRoot !== false).length;
 
     if (!silentUI && GemiBoost.UI) {
-      GemiBoost.UI.setSyncButtonState('synced', `已完整同步全部 ${finalTurnCount} 条历史提问`);
+      const completedTip = GemiBoost.I18n?.t(
+        'syncCompleted',
+        [String(finalTurnCount)],
+        'Synced all $1 history prompts'
+      ) || `Synced all ${finalTurnCount} history prompts`;
+      GemiBoost.UI.setSyncButtonState('synced', completedTip);
       if (GemiBoost.UI.scheduleButtonReset) {
         GemiBoost.UI.scheduleButtonReset('sync', GemiBoost.Config.TIMING.SYNC_ICON_FEEDBACK_MS);
       } else {

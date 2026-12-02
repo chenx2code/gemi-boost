@@ -14,130 +14,31 @@ const DEFAULT_SETTINGS = CONFIG_SETTINGS?.DEFAULTS || {
   obsidianPromptFolder: true
 };
 
-// UI localization strings
-const I18N_STRINGS = {
-  zh: {
-    sectionTitle: '导出偏好',
-    linkTitle: '对话链接',
-    linkDesc: '导出 Markdown 时附带原始对话链接',
-    accountTitle: '账号邮箱',
-    accountDesc: '导出 Markdown 时附带当前账号信息',
-    thinkingTitle: '思考过程',
-    thinkingDesc: '导出 Task 模式或推理模型的思考链',
-    promptNumberTitle: '提问序号',
-    promptNumberDesc: '在导出的每个提问标题前添加轮次序号（如：## 1.）',
-    notificationSectionTitle: '通知提醒',
-    notificationsTitle: '桌面通知',
-    notificationsDesc: '生成完毕时发送通知（仅后台标签触发）',
-    obsidianSectionTitle: 'Obsidian 设置',
-    obsidianPromptFolderTitle: '每次导出时选择文件夹',
-    obsidianPromptFolderDesc: '点击导出时在页面中弹窗选择保存路径',
-    obsidianFolderTitle: '默认存放文件夹',
-    obsidianFolderDesc: '关闭上述选项时自动保存至此路径',
-    obsidianVaultTitle: '指定 Vault 库名',
-    obsidianVaultDesc: '留空则写入当前正在打开的库',
-    autoSaveText: '更改已自动保存',
-    savedFeedback: '设置已保存',
-    repoLinkTitle: 'GitHub — 查看开源项目仓库'
-  },
-  en: {
-    sectionTitle: 'Export Preferences',
-    linkTitle: 'Conversation link',
-    linkDesc: 'Add original chat link to Markdown export',
-    accountTitle: 'Account email',
-    accountDesc: 'Add Google account email to Markdown header',
-    thinkingTitle: 'Thinking process',
-    thinkingDesc: 'Export Task and reasoning thoughts',
-    promptNumberTitle: 'Prompt numbers',
-    promptNumberDesc: 'Add sequence numbers (e.g. ## 1.) to prompt headings',
-    notificationSectionTitle: 'Notifications',
-    notificationsTitle: 'Desktop notifications',
-    notificationsDesc: 'Notify when generation is complete (background only)',
-    obsidianSectionTitle: 'Obsidian Settings',
-    obsidianPromptFolderTitle: 'Ask folder before export',
-    obsidianPromptFolderDesc: 'Prompt to choose a destination folder on each export',
-    obsidianFolderTitle: 'Default target folder',
-    obsidianFolderDesc: 'Used when the switch above is disabled',
-    obsidianVaultTitle: 'Vault name',
-    obsidianVaultDesc: 'Leave blank for active vault',
-    autoSaveText: 'Changes saved automatically',
-    savedFeedback: 'Settings saved',
-    repoLinkTitle: 'GitHub — View open-source repository'
-  }
-};
-
 document.addEventListener('DOMContentLoaded', () => {
+  const t = (key, fallback) =>
+    window.GemiBoost?.I18n?.t ? window.GemiBoost.I18n.t(key, null, fallback) : fallback;
+
   const linkToggle = document.getElementById('includeLink');
   const accountToggle = document.getElementById('includeAccount');
   const thinkingToggle = document.getElementById('includeThinking');
   const promptNumberToggle = document.getElementById('includePromptNumber');
   const notificationsToggle = document.getElementById('enableNotifications');
   const versionChip = document.getElementById('versionChip');
-  const sectionTitle = document.getElementById('sectionTitle');
-  const linkTitle = document.getElementById('linkTitle');
-  const linkDesc = document.getElementById('linkDesc');
-  const accountTitle = document.getElementById('accountTitle');
-  const accountDesc = document.getElementById('accountDesc');
-  const thinkingTitle = document.getElementById('thinkingTitle');
-  const thinkingDesc = document.getElementById('thinkingDesc');
-  const promptNumberTitle = document.getElementById('promptNumberTitle');
-  const promptNumberDesc = document.getElementById('promptNumberDesc');
-  const notificationSectionTitle = document.getElementById('notificationSectionTitle');
-  const notificationsTitle = document.getElementById('notificationsTitle');
-  const notificationsDesc = document.getElementById('notificationsDesc');
-  const obsidianSectionTitle = document.getElementById('obsidianSectionTitle');
   const obsidianPromptFolder = document.getElementById('obsidianPromptFolder');
-  const obsidianPromptFolderTitle = document.getElementById('obsidianPromptFolderTitle');
-  const obsidianPromptFolderDesc = document.getElementById('obsidianPromptFolderDesc');
   const obsidianFolderRow = document.getElementById('obsidianFolderRow');
   const obsidianFolder = document.getElementById('obsidianFolder');
-  const obsidianFolderTitle = document.getElementById('obsidianFolderTitle');
-  const obsidianFolderDesc = document.getElementById('obsidianFolderDesc');
   const obsidianVault = document.getElementById('obsidianVault');
-  const obsidianVaultTitle = document.getElementById('obsidianVaultTitle');
-  const obsidianVaultDesc = document.getElementById('obsidianVaultDesc');
   const statusIndicator = document.getElementById('statusIndicator');
   const statusText = document.getElementById('statusText');
   const repoLink = document.getElementById('repoLink');
 
-  // Detect language and apply localization
-  let isChinese = false;
-  try {
-    if (typeof navigator !== 'undefined' && navigator.language) {
-      isChinese = navigator.language.toLowerCase().startsWith('zh');
-    }
-    if (!isChinese && typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.i18n?.getUILanguage) {
-      isChinese = chrome.i18n.getUILanguage().toLowerCase().startsWith('zh');
-    }
-  } catch (e) {
-    isChinese = (typeof navigator !== 'undefined' && navigator.language && navigator.language.toLowerCase().startsWith('zh')) || false;
+  // Apply Chrome _locales localization to declarative popup elements
+  if (window.GemiBoost?.I18n?.applyToDocument) {
+    window.GemiBoost.I18n.applyToDocument(document);
   }
-  const strings = isChinese ? I18N_STRINGS.zh : I18N_STRINGS.en;
-
-  if (sectionTitle) sectionTitle.textContent = strings.sectionTitle;
-  if (linkTitle) linkTitle.textContent = strings.linkTitle;
-  if (linkDesc) linkDesc.textContent = strings.linkDesc;
-  if (accountTitle) accountTitle.textContent = strings.accountTitle;
-  if (accountDesc) accountDesc.textContent = strings.accountDesc;
-  if (thinkingTitle) thinkingTitle.textContent = strings.thinkingTitle;
-  if (thinkingDesc) thinkingDesc.textContent = strings.thinkingDesc;
-  if (promptNumberTitle) promptNumberTitle.textContent = strings.promptNumberTitle;
-  if (promptNumberDesc) promptNumberDesc.textContent = strings.promptNumberDesc;
-  if (notificationSectionTitle) notificationSectionTitle.textContent = strings.notificationSectionTitle;
-  if (notificationsTitle) notificationsTitle.textContent = strings.notificationsTitle;
-  if (notificationsDesc) notificationsDesc.textContent = strings.notificationsDesc;
-  if (obsidianSectionTitle) obsidianSectionTitle.textContent = strings.obsidianSectionTitle;
-  if (obsidianPromptFolderTitle) obsidianPromptFolderTitle.textContent = strings.obsidianPromptFolderTitle;
-  if (obsidianPromptFolderDesc) obsidianPromptFolderDesc.textContent = strings.obsidianPromptFolderDesc;
-  if (obsidianFolderTitle) obsidianFolderTitle.textContent = strings.obsidianFolderTitle;
-  if (obsidianFolderDesc) obsidianFolderDesc.textContent = strings.obsidianFolderDesc;
-  if (obsidianVaultTitle) obsidianVaultTitle.textContent = strings.obsidianVaultTitle;
-  if (obsidianVaultDesc) obsidianVaultDesc.textContent = strings.obsidianVaultDesc;
-  if (statusText) statusText.textContent = strings.autoSaveText;
-  if (repoLink) {
-    repoLink.title = strings.repoLinkTitle;
-    repoLink.setAttribute('aria-label', strings.repoLinkTitle);
-  }
+  const autoSaveText = t('autoSaveText', 'Changes saved automatically');
+  const savedFeedbackText = t('savedFeedback', 'Settings saved');
+  if (statusText) statusText.textContent = autoSaveText;
 
   // Retrieve version and homepage URL dynamically from extension manifest
   try {
@@ -220,12 +121,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const showSavedFeedback = () => {
     if (!statusIndicator || !statusText) return;
     statusIndicator.classList.add('saved');
-    statusText.textContent = strings.savedFeedback;
+    statusText.textContent = savedFeedbackText;
 
     if (feedbackTimer) clearTimeout(feedbackTimer);
     feedbackTimer = setTimeout(() => {
       statusIndicator.classList.remove('saved');
-      statusText.textContent = strings.autoSaveText;
+      statusText.textContent = autoSaveText;
     }, 1500);
   };
 

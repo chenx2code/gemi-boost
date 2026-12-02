@@ -1,0 +1,376 @@
+{
+  "extensionName": {
+    "message": "GemiBoost - Table of Contents for Gemini",
+    "description": "Extension display name."
+  },
+  "extensionShortName": {
+    "message": "GemiBoost",
+    "description": "Short extension name for narrow UI surfaces."
+  },
+  "extensionActionTitle": {
+    "message": "GemiBoost Settings",
+    "description": "Hover tooltip on the browser toolbar icon."
+  },
+  "extensionDescription": {
+    "message": "A powerful table of contents and chat navigator for Google Gemini Web.",
+    "description": "Extension summary description."
+  },
+  "popupTitle": {
+    "message": "GemiBoost Settings",
+    "description": "Document title of the extension popup."
+  },
+  "exportSectionTitle": {
+    "message": "Export Preferences",
+    "description": "Section header for Markdown export preferences."
+  },
+  "settingLinkTitle": {
+    "message": "Conversation link",
+    "description": "Setting title for including the original conversation URL."
+  },
+  "settingLinkDesc": {
+    "message": "Add original chat link to Markdown export",
+    "description": "Setting description for including the original conversation URL."
+  },
+  "settingAccountTitle": {
+    "message": "Account email",
+    "description": "Setting title for including the Google account email."
+  },
+  "settingAccountDesc": {
+    "message": "Add Google account email to Markdown header",
+    "description": "Setting description for including the Google account email."
+  },
+  "settingThinkingTitle": {
+    "message": "Thinking process",
+    "description": "Setting title for exporting thinking/reasoning steps."
+  },
+  "settingThinkingDesc": {
+    "message": "Export Task and reasoning thoughts",
+    "description": "Setting description for exporting thinking/reasoning steps."
+  },
+  "settingPromptNumberTitle": {
+    "message": "Prompt numbers",
+    "description": "Setting title for numbering prompt headings in Markdown export."
+  },
+  "settingPromptNumberDesc": {
+    "message": "Add sequence numbers (e.g. ## 1.) to prompt headings",
+    "description": "Setting description for numbering prompt headings in Markdown export."
+  },
+  "notificationSectionTitle": {
+    "message": "Notifications",
+    "description": "Section header for desktop notification settings."
+  },
+  "settingNotificationsTitle": {
+    "message": "Desktop notifications",
+    "description": "Setting title for background desktop notifications."
+  },
+  "settingNotificationsDesc": {
+    "message": "Notify when generation is complete (background only)",
+    "description": "Setting description for background desktop notifications."
+  },
+  "obsidianSectionTitle": {
+    "message": "Obsidian Settings",
+    "description": "Section header for Obsidian export preferences."
+  },
+  "obsidianPromptFolderTitle": {
+    "message": "Ask folder before export",
+    "description": "Setting title for prompting destination folder before Obsidian export."
+  },
+  "obsidianPromptFolderDesc": {
+    "message": "Prompt to choose a destination folder on each export",
+    "description": "Setting description for prompting destination folder before Obsidian export."
+  },
+  "obsidianFolderTitle": {
+    "message": "Default target folder",
+    "description": "Setting title for default Obsidian destination folder."
+  },
+  "obsidianFolderDesc": {
+    "message": "Used when the switch above is disabled",
+    "description": "Setting description for default Obsidian destination folder."
+  },
+  "obsidianVaultTitle": {
+    "message": "Vault name",
+    "description": "Setting title for target Obsidian vault name."
+  },
+  "obsidianVaultDesc": {
+    "message": "Leave blank for active vault",
+    "description": "Setting description for target Obsidian vault name."
+  },
+  "obsidianVaultPlaceholder": {
+    "message": "Default",
+    "description": "Placeholder text for optional Obsidian vault name input."
+  },
+  "autoSaveText": {
+    "message": "Changes saved automatically",
+    "description": "Popup footer status indicating automatic saving."
+  },
+  "savedFeedback": {
+    "message": "Settings saved",
+    "description": "Popup footer status shown briefly after settings change."
+  },
+  "repoLinkTitle": {
+    "message": "GitHub — View open-source repository",
+    "description": "Tooltip and accessible label for the GitHub repository link."
+  },
+  "tocTitle": {
+    "message": "Table of Contents",
+    "description": "Title of the Table of Contents sidebar drawer."
+  },
+  "tocBadgeCount": {
+    "message": "$COUNT$",
+    "description": "Turn count badge text displayed in the TOC header.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "tocEmptyTitle": {
+    "message": "No conversation yet",
+    "description": "Empty state heading when no turns exist in the TOC."
+  },
+  "tocEmptyDesc": {
+    "message": "Prompts will appear here automatically",
+    "description": "Empty state description in the TOC."
+  },
+  "syncIdle": {
+    "message": "Refresh & sync full history",
+    "description": "Idle tooltip for the full-history sync button."
+  },
+  "syncLoading": {
+    "message": "Loading full history... (click to cancel)",
+    "description": "Active tooltip while full-history sync starts."
+  },
+  "syncProgress": {
+    "message": "Syncing... ($COUNT$ loaded, click to stop)",
+    "description": "Progress tooltip showing loaded prompt count during history sync.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "15"
+      }
+    }
+  },
+  "syncCheckingTop": {
+    "message": "Syncing... ($COUNT$ loaded, verifying top...)",
+    "description": "Progress tooltip while verifying the top of conversation history.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "15"
+      }
+    }
+  },
+  "syncSuccess": {
+    "message": "Full history synced",
+    "description": "Default completion tooltip for the sync button."
+  },
+  "syncCompleted": {
+    "message": "Synced all $COUNT$ history prompts",
+    "description": "Completion tooltip showing total synced prompt count.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "24"
+      }
+    }
+  },
+  "exportIdle": {
+    "message": "Export conversation to Markdown (.md)",
+    "description": "Idle tooltip for the Markdown export button."
+  },
+  "exportSyncing": {
+    "message": "Syncing history for export...",
+    "description": "Tooltip while syncing history prior to Markdown export."
+  },
+  "exportSyncProgress": {
+    "message": "Loading history ($COUNT$ loaded)...",
+    "description": "Tooltip showing loaded turn count while syncing for export.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "exportPreparing": {
+    "message": "Preparing full conversation export...",
+    "description": "Tooltip when starting Markdown export."
+  },
+  "exportAssembling": {
+    "message": "Assembling conversation content...",
+    "description": "Tooltip while building Markdown document."
+  },
+  "exportLoading": {
+    "message": "Exporting Markdown file...",
+    "description": "Default loading tooltip for the Markdown export button."
+  },
+  "exportSuccess": {
+    "message": "Export complete!",
+    "description": "Default success tooltip for the Markdown export button."
+  },
+  "exportSuccessDetail": {
+    "message": "Exported $COUNT$ turns to $FILENAME$",
+    "description": "Success tooltip showing exported turn count and target filename.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      },
+      "filename": {
+        "content": "$2",
+        "example": "Gemini_Chat.md"
+      }
+    }
+  },
+  "obsidianIdle": {
+    "message": "Export conversation to Obsidian",
+    "description": "Idle tooltip for the Obsidian export button."
+  },
+  "obsidianSyncing": {
+    "message": "Syncing history for Obsidian...",
+    "description": "Tooltip while syncing history prior to Obsidian export."
+  },
+  "obsidianLoading": {
+    "message": "Exporting to Obsidian...",
+    "description": "Loading tooltip during Obsidian export."
+  },
+  "obsidianSuccess": {
+    "message": "Exported to Obsidian!",
+    "description": "Default success tooltip after Obsidian export."
+  },
+  "obsidianSuccessWithPath": {
+    "message": "Exported to Obsidian ($PATH$)",
+    "description": "Success tooltip displaying the exported note path in Obsidian.",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Gemini/My Note"
+      }
+    }
+  },
+  "obsidianModalTitle": {
+    "message": "Export to Obsidian",
+    "description": "Heading of the Obsidian export confirmation modal."
+  },
+  "obsidianModalFolderLabel": {
+    "message": "Target Folder",
+    "description": "Label for the destination folder input in the Obsidian modal."
+  },
+  "obsidianModalFolderPlaceholder": {
+    "message": "e.g. Gemini or Work/AI",
+    "description": "Placeholder example for the destination folder input."
+  },
+  "obsidianModalTitleLabel": {
+    "message": "Note Title",
+    "description": "Label for the note title input in the Obsidian modal."
+  },
+  "obsidianModalRecentLabel": {
+    "message": "Recent folders:",
+    "description": "Label prefix for recent folder history chips."
+  },
+  "obsidianModalSetDefault": {
+    "message": "Set as default folder and do not ask again",
+    "description": "Checkbox label to remember the selected folder as default."
+  },
+  "cancelBtn": {
+    "message": "Cancel",
+    "description": "Cancel button text in modal dialogs."
+  },
+  "confirmExportBtn": {
+    "message": "Export",
+    "description": "Confirm button text in the Obsidian export modal."
+  },
+  "closeTitle": {
+    "message": "Close Table of Contents",
+    "description": "Tooltip and accessible label for the close drawer button."
+  },
+  "toggleTitle": {
+    "message": "Toggle Table of Contents",
+    "description": "Tooltip and accessible label for the top-bar TOC toggle button."
+  },
+  "imageLabel": {
+    "message": "Image",
+    "description": "Default label for an unnamed uploaded image."
+  },
+  "imageLabelNumbered": {
+    "message": "Image $INDEX$",
+    "description": "Numbered label when multiple unnamed images appear in one turn.",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "fileLabel": {
+    "message": "File",
+    "description": "Default label for a file attachment."
+  },
+  "folderLabel": {
+    "message": "Folder",
+    "description": "Default label for a folder attachment."
+  },
+  "quoteLabel": {
+    "message": "Quote",
+    "description": "Label for a quoted text attachment."
+  },
+  "emptyItemLabel": {
+    "message": "[Empty]",
+    "description": "Fallback TOC label when a user turn has neither text nor attachments."
+  },
+  "audioFileLabel": {
+    "message": "Audio File",
+    "description": "Default label for an unnamed audio attachment."
+  },
+  "videoFileLabel": {
+    "message": "Video File",
+    "description": "Default label for an unnamed video attachment."
+  },
+  "notificationTitle": {
+    "message": "Generation Complete",
+    "description": "Desktop notification title when Gemini finishes generating."
+  },
+  "notificationMessage": {
+    "message": "Google Gemini has finished generating a response.",
+    "description": "Desktop notification body when Gemini finishes generating."
+  },
+  "accountInfo": {
+    "message": "Account",
+    "description": "Metadata label for the Google account email in exported Markdown."
+  },
+  "originalChatLink": {
+    "message": "Original Chat Link",
+    "description": "Metadata label for the original conversation URL in exported Markdown."
+  },
+  "promptLabel": {
+    "message": "User Prompt",
+    "description": "Quoted prompt label in exported Markdown when numbering is disabled."
+  },
+  "promptLabelNumbered": {
+    "message": "User Prompt #$NUM$",
+    "description": "Quoted prompt label with turn number in exported Markdown.",
+    "placeholders": {
+      "num": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "untitledPrompt": {
+    "message": "Untitled Prompt",
+    "description": "Fallback heading when a turn has no text or attachments."
+  },
+  "emptyResponse": {
+    "message": "*(No response)*",
+    "description": "Placeholder text when a model response is empty."
+  },
+  "thoughtProcess": {
+    "message": "Thought Process",
+    "description": "Blockquote heading for exported thinking/reasoning sections."
+  },
+  "defaultConversationTitle": {
+    "message": "Untitled Conversation",
+    "description": "Fallback conversation title and export filename when no title is available."
+  }
+}

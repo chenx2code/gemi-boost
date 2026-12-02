@@ -1,21 +1,36 @@
 // background.js
 // Handles desktop notifications and tab activation for GemiBoost
 
+if (typeof importScripts === 'function' && !globalThis.GemiBoost?.I18n) {
+  try {
+    importScripts('i18n.js');
+  } catch (e) {
+    console.warn('[GemiBoost] Failed to import i18n.js in background service worker:', e);
+  }
+}
+
+function getBgMessage(key, fallback) {
+  if (globalThis.GemiBoost?.I18n?.t) {
+    return globalThis.GemiBoost.I18n.t(key, null, fallback);
+  }
+  try {
+    if (typeof chrome !== 'undefined' && chrome.i18n?.getMessage) {
+      const msg = chrome.i18n.getMessage(key);
+      if (msg) return msg;
+    }
+  } catch (e) {}
+  return fallback;
+}
+
 const notificationTabs = new Map();
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.type === 'GENERATION_COMPLETE') {
-    let isChinese = false;
-    try {
-      if (typeof chrome !== 'undefined' && chrome.i18n?.getUILanguage) {
-        isChinese = chrome.i18n.getUILanguage().toLowerCase().startsWith('zh');
-      }
-    } catch (e) {}
-
-    const title = isChinese ? '生成完成' : 'Generation Complete';
-    let messageBody = isChinese
-      ? 'Google Gemini 已经完成回复生成。'
-      : 'Google Gemini has finished generating a response.';
+    const title = getBgMessage('notificationTitle', 'Generation Complete');
+    let messageBody = getBgMessage(
+      'notificationMessage',
+      'Google Gemini has finished generating a response.'
+    );
 
     if (request.chatTitle) {
       messageBody = `[${request.chatTitle}]\n${messageBody}`;
