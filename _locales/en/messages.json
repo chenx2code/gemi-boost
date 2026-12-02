@@ -39,14 +39,6 @@
     "message": "Add Google account email to Markdown header",
     "description": "Setting description for including the Google account email."
   },
-  "settingThinkingTitle": {
-    "message": "Thought process",
-    "description": "Setting title for exporting thinking and reasoning steps."
-  },
-  "settingThinkingDesc": {
-    "message": "Include model thinking and reasoning steps",
-    "description": "Setting description for exporting thinking and reasoning steps."
-  },
   "settingPromptNumberTitle": {
     "message": "Prompt numbers",
     "description": "Setting title for numbering prompt headings in Markdown export."

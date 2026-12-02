@@ -6,7 +6,6 @@ const STORAGE_KEY = CONFIG_SETTINGS?.STORAGE_KEY || 'gemiboost_export_settings';
 const DEFAULT_SETTINGS = CONFIG_SETTINGS?.DEFAULTS || {
   includeLink: false,
   includeAccount: false,
-  includeThinking: false,
   includePromptNumber: true,
   enableNotifications: true,
   obsidianFolder: 'Gemini',
@@ -22,7 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const linkToggle = document.getElementById('includeLink');
   const accountToggle = document.getElementById('includeAccount');
-  const thinkingToggle = document.getElementById('includeThinking');
   const promptNumberToggle = document.getElementById('includePromptNumber');
   const notificationsToggle = document.getElementById('enableNotifications');
   const versionChip = document.getElementById('versionChip');
@@ -73,7 +71,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const canSet = (k) => !skipKeys || !skipKeys.has(k);
     if (linkToggle && canSet('includeLink')) linkToggle.checked = !!settings.includeLink;
     if (accountToggle && canSet('includeAccount')) accountToggle.checked = !!settings.includeAccount;
-    if (thinkingToggle && canSet('includeThinking')) thinkingToggle.checked = !!settings.includeThinking;
     if (promptNumberToggle && canSet('includePromptNumber')) promptNumberToggle.checked = !!settings.includePromptNumber;
     if (notificationsToggle && canSet('enableNotifications')) {
       notificationsToggle.checked = settings.enableNotifications !== undefined ? !!settings.enableNotifications : true;
@@ -126,7 +123,6 @@ document.addEventListener('DOMContentLoaded', () => {
       settings = {
         includeLink: res.includeLink !== undefined ? !!res.includeLink : DEFAULT_SETTINGS.includeLink,
         includeAccount: res.includeAccount !== undefined ? !!res.includeAccount : DEFAULT_SETTINGS.includeAccount,
-        includeThinking: res.includeThinking !== undefined ? !!res.includeThinking : DEFAULT_SETTINGS.includeThinking,
         includePromptNumber: res.includePromptNumber !== undefined ? !!res.includePromptNumber : DEFAULT_SETTINGS.includePromptNumber,
         enableNotifications: res.enableNotifications !== undefined ? !!res.enableNotifications : DEFAULT_SETTINGS.enableNotifications,
         obsidianFolder: res.obsidianFolder !== undefined ? String(res.obsidianFolder) : DEFAULT_SETTINGS.obsidianFolder,
@@ -144,7 +140,6 @@ document.addEventListener('DOMContentLoaded', () => {
     STORAGE_KEY,
     'includeLink',
     'includeAccount',
-    'includeThinking',
     'includePromptNumber',
     'enableNotifications',
     'obsidianFolder',
@@ -225,7 +220,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const collectCurrentSettings = () => ({
       includeLink: linkToggle ? linkToggle.checked : false,
       includeAccount: accountToggle ? accountToggle.checked : false,
-      includeThinking: thinkingToggle ? thinkingToggle.checked : false,
       includePromptNumber: promptNumberToggle ? promptNumberToggle.checked : (DEFAULT_SETTINGS.includePromptNumber ?? true),
       enableNotifications: notificationsToggle ? notificationsToggle.checked : true,
       obsidianPromptFolder: obsidianPromptFolder ? obsidianPromptFolder.checked : true,
@@ -270,7 +264,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (linkToggle) linkToggle.addEventListener('change', (e) => saveSettings(e || 'includeLink'));
   if (accountToggle) accountToggle.addEventListener('change', (e) => saveSettings(e || 'includeAccount'));
-  if (thinkingToggle) thinkingToggle.addEventListener('change', (e) => saveSettings(e || 'includeThinking'));
   if (promptNumberToggle) promptNumberToggle.addEventListener('change', (e) => saveSettings(e || 'includePromptNumber'));
   if (notificationsToggle) notificationsToggle.addEventListener('change', (e) => saveSettings(e || 'enableNotifications'));
   if (obsidianPromptFolder) {

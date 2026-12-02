@@ -824,10 +824,11 @@ GemiBoost.Storage = {
     if (this.isContextValid()) {
       try {
         const storage = chrome.storage.local || chrome.storage.sync;
-        storage.get([key, 'includeLink', 'includeAccount', 'includeThinking', 'includePromptNumber', 'enableNotifications', 'obsidianFolder', 'obsidianVault', 'obsidianSilent', 'obsidianPromptFolder', 'obsidianFolderHistory'], (res) => {
+        storage.get([key, 'includeLink', 'includeAccount', 'includePromptNumber', 'enableNotifications', 'obsidianFolder', 'obsidianVault', 'obsidianSilent', 'obsidianPromptFolder', 'obsidianFolderHistory'], (res) => {
           if (!res) return callback(defaults);
           if (res[key] && typeof res[key] === 'object') {
             const merged = { ...defaults, ...res[key] };
+            delete merged.includeThinking;
             if (!Array.isArray(res[key].obsidianFolderHistory) && Array.isArray(res.obsidianFolderHistory)) {
               merged.obsidianFolderHistory = res.obsidianFolderHistory;
             }
@@ -839,7 +840,6 @@ GemiBoost.Storage = {
           const settings = {
             includeLink: res.includeLink !== undefined ? !!res.includeLink : defaults.includeLink,
             includeAccount: res.includeAccount !== undefined ? !!res.includeAccount : defaults.includeAccount,
-            includeThinking: res.includeThinking !== undefined ? !!res.includeThinking : defaults.includeThinking,
             includePromptNumber: res.includePromptNumber !== undefined ? !!res.includePromptNumber : defaults.includePromptNumber,
             enableNotifications: res.enableNotifications !== undefined ? !!res.enableNotifications : defaults.enableNotifications,
             obsidianFolder: res.obsidianFolder !== undefined ? String(res.obsidianFolder) : defaults.obsidianFolder,
@@ -853,7 +853,13 @@ GemiBoost.Storage = {
       } catch (e) {
         try {
           const raw = localStorage.getItem(key);
-          callback(raw ? { ...defaults, ...JSON.parse(raw) } : defaults);
+          if (raw) {
+            const parsed = { ...defaults, ...JSON.parse(raw) };
+            delete parsed.includeThinking;
+            callback(parsed);
+          } else {
+            callback(defaults);
+          }
         } catch (err) {
           callback(defaults);
         }
@@ -861,7 +867,13 @@ GemiBoost.Storage = {
     } else {
       try {
         const raw = localStorage.getItem(key);
-        callback(raw ? { ...defaults, ...JSON.parse(raw) } : defaults);
+        if (raw) {
+          const parsed = { ...defaults, ...JSON.parse(raw) };
+          delete parsed.includeThinking;
+          callback(parsed);
+        } else {
+          callback(defaults);
+        }
       } catch (e) {
         callback(defaults);
       }
@@ -874,7 +886,6 @@ GemiBoost.Storage = {
     const toSave = {
       includeLink: !!settings.includeLink,
       includeAccount: !!settings.includeAccount,
-      includeThinking: !!settings.includeThinking,
       includePromptNumber: settings.includePromptNumber !== undefined ? !!settings.includePromptNumber : true,
       enableNotifications: settings.enableNotifications !== undefined ? !!settings.enableNotifications : true,
       obsidianFolder: settings.obsidianFolder !== undefined ? String(settings.obsidianFolder) : 'Gemini',
