@@ -4,13 +4,23 @@
 window.GemiBoost = window.GemiBoost || {};
 
 GemiBoost.Utils = {
-  // Debounce function to limit execution frequency
+  // Debounce function to limit execution frequency (with optional .cancel() helper)
   debounce: function (func, wait) {
-    let timeout;
-    return function (...args) {
+    let timeout = null;
+    const debounced = function (...args) {
       clearTimeout(timeout);
-      timeout = setTimeout(() => func.apply(this, args), wait);
+      timeout = setTimeout(() => {
+        timeout = null;
+        func.apply(this, args);
+      }, wait);
     };
+    debounced.cancel = function () {
+      if (timeout !== null) {
+        clearTimeout(timeout);
+        timeout = null;
+      }
+    };
+    return debounced;
   },
 
   // Promise-based sleep delay with optional AbortSignal cancellation
@@ -35,15 +45,108 @@ GemiBoost.Utils = {
     });
   },
 
-  // Extract chat ID from current URL pathname (/app/<chatId>)
-  getChatId: function (pathname = location.pathname) {
-    const match = pathname.match(/\/app\/([a-zA-Z0-9_-]+)/);
+  // Parse pathname and search string from a full URL, relative path, or current location
+  _parseUrlParts: function (urlOrPath, search) {
+    if (urlOrPath === undefined) {
+      const loc = typeof location !== 'undefined' ? location : null;
+      return {
+        pathname: loc && typeof loc.pathname === 'string' ? loc.pathname : '',
+        search: typeof search === 'string'
+          ? search
+          : (loc && typeof loc.search === 'string' ? loc.search : '')
+      };
+    }
+
+    if (typeof urlOrPath !== 'string' || !urlOrPath) {
+      return {
+        pathname: '',
+        search: typeof search === 'string' ? search : ''
+      };
+    }
+
+    if (/^https?:\/\//i.test(urlOrPath)) {
+      try {
+        const parsed = new URL(urlOrPath);
+        return {
+          pathname: parsed.pathname || '',
+          search: typeof search === 'string' ? search : (parsed.search || '')
+        };
+      } catch (e) {
+        return {
+          pathname: '',
+          search: typeof search === 'string' ? search : ''
+        };
+      }
+    }
+
+    const noHash = urlOrPath.split('#')[0];
+    const queryIdx = noHash.indexOf('?');
+    if (queryIdx !== -1) {
+      return {
+        pathname: noHash.slice(0, queryIdx),
+        search: typeof search === 'string' ? search : noHash.slice(queryIdx)
+      };
+    }
+
+    return {
+      pathname: noHash,
+      search: typeof search === 'string' ? search : ''
+    };
+  },
+
+  // Extract Google multi-account numeric index from /u/<index>/ path or ?authuser=<index> query param
+  getAccountIndex: function (urlOrPath, search) {
+    const parts = this._parseUrlParts(urlOrPath, search);
+    const pathMatch = parts.pathname.match(/^\/u\/(\d+)(?:\/|$)/);
+    if (pathMatch) {
+      return pathMatch[1];
+    }
+
+    if (parts.search) {
+      try {
+        const params = new URLSearchParams(parts.search);
+        const authuser = params.get('authuser');
+        if (authuser && /^\d+$/.test(authuser.trim())) {
+          return authuser.trim();
+        }
+      } catch (e) {}
+    }
+
+    return null;
+  },
+
+  // Derive deterministic storage scope for current Google account ('u0', 'u1', ... or 'default')
+  getAccountScope: function (urlOrPath, search) {
+    const accountIndex = this.getAccountIndex(urlOrPath, search);
+    if (accountIndex !== null) {
+      return `u${accountIndex}`;
+    }
+
+    const parts = this._parseUrlParts(urlOrPath, search);
+    if (parts.search) {
+      try {
+        const params = new URLSearchParams(parts.search);
+        const authuser = params.get('authuser');
+        if (authuser && authuser.trim()) {
+          const clean = authuser.trim().toLowerCase().replace(/[^a-z0-9._@-]/g, '_');
+          if (clean) return `acct_${clean}`;
+        }
+      } catch (e) {}
+    }
+
+    return 'default';
+  },
+
+  // Extract chat ID from URL pathname (/app/<chatId> or /u/<index>/app/<chatId>)
+  getChatId: function (pathname = undefined) {
+    const parts = this._parseUrlParts(pathname);
+    const match = parts.pathname.match(/^(?:\/u\/\d+)?\/app\/([a-zA-Z0-9_-]+)\/?$/);
     return match ? match[1] : null;
   },
 
-  // Check if current page is an active chat conversation page
-  isChatPage: function () {
-    return location.pathname.startsWith('/app/') && location.pathname.length > 5;
+  // Check if current page (or given URL/pathname) is an active chat conversation page
+  isChatPage: function (pathname = undefined) {
+    return Boolean(this.getChatId(pathname));
   },
 
   // Detect the scrollable container for the chat history
@@ -112,6 +215,29 @@ GemiBoost.Utils = {
     return `${cleanText}|${attCount}`;
   },
 
+  // Return viewport-relative top/height for a scroll container (root scrollers report negative top on scroll)
+  getScrollerViewportRect: function (scroller) {
+    if (!scroller) return { top: 0, height: 0 };
+    const isRootScroller =
+      typeof document !== 'undefined' &&
+      (scroller === document.documentElement || scroller === document.body);
+    const rawRect = typeof scroller.getBoundingClientRect === 'function'
+      ? scroller.getBoundingClientRect()
+      : null;
+    if (isRootScroller) {
+      const viewportHeight =
+        scroller.clientHeight ||
+        (typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 0) ||
+        (rawRect ? rawRect.height : 0) ||
+        0;
+      return { top: 0, height: viewportHeight };
+    }
+    return {
+      top: rawRect ? rawRect.top : 0,
+      height: (rawRect ? rawRect.height : 0) || scroller.clientHeight || 0
+    };
+  },
+
   // Capture current scroll anchor element so reading position can be restored after prepended hydration
   captureScrollAnchor: function (scroller) {
     if (!scroller) return null;
@@ -120,7 +246,7 @@ GemiBoost.Utils = {
     let offsetFromTop = 0;
 
     if (typeof scroller.getBoundingClientRect === 'function' && typeof document !== 'undefined') {
-      const scrollerRect = scroller.getBoundingClientRect();
+      const scrollerRect = this.getScrollerViewportRect(scroller);
       const queries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
       for (const q of queries) {
         if (typeof q.getBoundingClientRect !== 'function') continue;
@@ -149,7 +275,7 @@ GemiBoost.Utils = {
       typeof anchor.anchorEl.getBoundingClientRect === 'function' &&
       typeof scroller.getBoundingClientRect === 'function'
     ) {
-      const scrollerRect = scroller.getBoundingClientRect();
+      const scrollerRect = this.getScrollerViewportRect(scroller);
       const rect = anchor.anchorEl.getBoundingClientRect();
       const delta = (rect.top - scrollerRect.top) - anchor.offsetFromTop;
       if (Math.abs(delta) > 1) {

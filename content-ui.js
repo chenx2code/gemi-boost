@@ -6,6 +6,9 @@ window.GemiBoost = window.GemiBoost || {};
 GemiBoost.UI = {
   _items: [],
   _scrollSpyBound: false,
+  _scrollSpyScroller: null,
+  _scrollSpyEventTarget: null,
+  _scrollSpyHandler: null,
   _layoutSyncBound: false,
   _layoutObserver: null,
   _layoutMutationObserver: null,
@@ -377,18 +380,63 @@ GemiBoost.UI = {
     }
   },
 
-  // Setup lightweight scroll spy for tracking active turn in chat
+  // Detach active scroll spy listener from previous scroll container or window target
+  teardownScrollSpy: function () {
+    const prevTarget = this._scrollSpyEventTarget || this._scrollSpyScroller;
+    if (prevTarget && this._scrollSpyHandler && typeof prevTarget.removeEventListener === 'function') {
+      prevTarget.removeEventListener('scroll', this._scrollSpyHandler);
+    }
+    if (this._scrollSpyHandler && typeof this._scrollSpyHandler.cancel === 'function') {
+      this._scrollSpyHandler.cancel();
+    }
+    this._scrollSpyScroller = null;
+    this._scrollSpyEventTarget = null;
+    this._scrollSpyBound = false;
+  },
+
+  // Setup lightweight scroll spy for tracking active turn in chat (re-binds if scroller changes or is rebuilt)
   setupScrollSpy: function () {
-    if (this._scrollSpyBound) return;
     const scroller = GemiBoost.Utils && GemiBoost.Utils.getChatScrollContainer ? GemiBoost.Utils.getChatScrollContainer() : null;
-    if (!scroller) return;
+    if (!scroller) return false;
 
+    // Chromium fires viewport scroll events on window rather than document.documentElement
+    const eventTarget =
+      typeof document !== 'undefined' &&
+      scroller === document.documentElement &&
+      typeof window !== 'undefined' &&
+      typeof window.addEventListener === 'function'
+        ? window
+        : scroller;
+
+    if (
+      this._scrollSpyBound &&
+      this._scrollSpyScroller === scroller &&
+      this._scrollSpyEventTarget === eventTarget &&
+      scroller.isConnected !== false
+    ) {
+      return false;
+    }
+
+    const prevTarget = this._scrollSpyEventTarget || this._scrollSpyScroller;
+    if (prevTarget && this._scrollSpyHandler && typeof prevTarget.removeEventListener === 'function') {
+      prevTarget.removeEventListener('scroll', this._scrollSpyHandler);
+    }
+    if (this._scrollSpyHandler && typeof this._scrollSpyHandler.cancel === 'function') {
+      this._scrollSpyHandler.cancel();
+    }
+
+    if (!this._scrollSpyHandler) {
+      this._scrollSpyHandler = GemiBoost.Utils.debounce(() => {
+        if (!this._scrollSpyBound) return;
+        this.updateActiveItem();
+      }, 150);
+    }
+
+    this._scrollSpyScroller = scroller;
+    this._scrollSpyEventTarget = eventTarget;
     this._scrollSpyBound = true;
-    const onScroll = GemiBoost.Utils.debounce(() => {
-      this.updateActiveItem();
-    }, 150);
-
-    scroller.addEventListener('scroll', onScroll, { passive: true });
+    eventTarget.addEventListener('scroll', this._scrollSpyHandler, { passive: true });
+    return true;
   },
 
   // Highlight TOC item corresponding to current viewport position
@@ -401,12 +449,18 @@ GemiBoost.UI = {
     const queries = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
     if (queries.length === 0) return;
 
-    const scrollerRect = scroller.getBoundingClientRect();
+    // Treat viewport-level fallback scrollers as top=0 because documentElement.getBoundingClientRect().top becomes negative on scroll
+    const isRootScroller =
+      typeof document !== 'undefined' &&
+      (scroller === document.documentElement || scroller === document.body);
+    const scrollerTop = isRootScroller
+      ? 0
+      : (typeof scroller.getBoundingClientRect === 'function' ? scroller.getBoundingClientRect().top : 0);
     let activeQuery = null;
 
     for (let i = 0; i < queries.length; i++) {
       const rect = queries[i].getBoundingClientRect();
-      if (rect.top <= scrollerRect.top + 250) {
+      if (rect.top <= scrollerTop + 250) {
         activeQuery = queries[i];
       } else {
         break;
@@ -997,6 +1051,10 @@ GemiBoost.UI = {
     });
 
     list.scrollTop = currentScrollTop;
+    const drawerContainer = document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER);
+    if ((drawerContainer && drawerContainer.classList.contains('panel-visible')) || this._scrollSpyBound) {
+      this.setupScrollSpy();
+    }
     this.updateActiveItem();
   },
 
@@ -1427,8 +1485,23 @@ GemiBoost.UI = {
         return;
       }
 
+      const getScrollerViewport = () => {
+        if (GemiBoost.Utils && typeof GemiBoost.Utils.getScrollerViewportRect === 'function') {
+          return GemiBoost.Utils.getScrollerViewportRect(scroller);
+        }
+        const isRoot =
+          typeof document !== 'undefined' &&
+          (scroller === document.documentElement || scroller === document.body);
+        const rawRect = typeof scroller.getBoundingClientRect === 'function'
+          ? scroller.getBoundingClientRect()
+          : { top: 0, height: 0 };
+        return isRoot
+          ? { top: 0, height: scroller.clientHeight || rawRect.height || 0 }
+          : { top: rawRect.top, height: rawRect.height || scroller.clientHeight || 0 };
+      };
+
       const targetRect = targetEl.getBoundingClientRect();
-      const scrollerRect = scroller.getBoundingClientRect();
+      const scrollerRect = getScrollerViewport();
       const isAttachment = item.type === 'image' || item.type === 'file';
       const desiredTop = isAttachment
         ? Math.max(80, (scrollerRect.height - targetRect.height) / 2)
@@ -1445,7 +1518,8 @@ GemiBoost.UI = {
         // Arrival check: micro-settle if layout shifted during flight
         const freshTarget = this.findTargetElement(item) || targetEl;
         const freshTargetRect = freshTarget.getBoundingClientRect();
-        const freshDelta = (freshTargetRect.top - scrollerRect.top) - desiredTop;
+        const freshScrollerRect = getScrollerViewport();
+        const freshDelta = (freshTargetRect.top - freshScrollerRect.top) - desiredTop;
 
         if (Math.abs(freshDelta) > 15) {
           this._cancelAnimation = this.animateScrollTo(scroller, scroller.scrollTop + freshDelta, 140, () => {

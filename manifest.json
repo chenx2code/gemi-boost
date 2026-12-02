@@ -31,13 +31,13 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://gemini.google.com/app*"],
+      "matches": ["https://gemini.google.com/*"],
       "js": ["content-interceptor.js"],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://gemini.google.com/app*"],
+      "matches": ["https://gemini.google.com/*"],
       "css": ["styles.css"],
       "js": [
         "content-config.js",

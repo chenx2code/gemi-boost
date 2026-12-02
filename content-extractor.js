@@ -113,10 +113,25 @@ GemiBoost.Extractor = {
 
   rpcActivity: { inFlightCount: 0, lastPhase: 'idle', lastUpdatedAt: 0 },
   _rpcActivityListeners: new Set(),
+  _pageAccountInfo: null,
 
   // Return latest batchexecute RPC activity snapshot from MAIN world
   getRpcActivity: function () {
     return this.rpcActivity;
+  },
+
+  // Request active page account email from MAIN-world WIZ_global_data bridge
+  requestPageAccount: function () {
+    if (typeof window === 'undefined' || typeof window.postMessage !== 'function') return;
+    try {
+      window.postMessage(
+        {
+          source: 'gemiboost-isolated',
+          type: 'REQUEST_PAGE_ACCOUNT'
+        },
+        window.location.origin
+      );
+    } catch (e) {}
   },
 
   // Subscribe to MAIN-world RPC activity changes (returns unsubscribe handler)
@@ -140,6 +155,21 @@ GemiBoost.Extractor = {
       if (event.source !== window || event.origin !== window.location.origin) return;
       const data = event.data;
       if (!data || data.source !== 'gemiboost-main') return;
+
+      if (data.type === 'PAGE_ACCOUNT') {
+        const rawEmail = typeof data.email === 'string' ? data.email.trim() : '';
+        const match = rawEmail.match(/^([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$/);
+        if (match && !/\.(?:png|jpe?g|gif|webp|svg|ico|bmp|avif)$/i.test(match[1])) {
+          this._pageAccountInfo = {
+            email: match[1],
+            accountIndex:
+              data.accountIndex !== null && data.accountIndex !== undefined && /^\d+$/.test(String(data.accountIndex).trim())
+                ? String(data.accountIndex).trim()
+                : null
+          };
+        }
+        return;
+      }
 
       if (data.type === 'RPC_ACTIVITY') {
         this.rpcActivity = {
@@ -179,6 +209,7 @@ GemiBoost.Extractor = {
         },
         window.location.origin
       );
+      this.requestPageAccount();
     } catch (e) {}
   },
 
@@ -1509,32 +1540,475 @@ GemiBoost.Extractor = {
     return 'Gemini_Conversation';
   },
 
-  // Extract user Google account email from DOM if available
+  // Parse account index and profile-link status from a single href/data-url string
+  _parseHrefAccountInfo: function (rawHref) {
+    if (!rawHref) return { index: null, isActiveProfileLink: false };
+    try {
+      const base = typeof location !== 'undefined' && location.origin ? location.origin : 'https://gemini.google.com';
+      const parsed = new URL(rawHref, base);
+      const isSignOutOrManage =
+        /SignOutOptions|ManageAccount/i.test(parsed.pathname) ||
+        parsed.hostname === 'myaccount.google.com';
+
+      const pathMatch = parsed.pathname.match(/^\/u\/(\d+)(?:\/|$)/);
+      if (pathMatch) {
+        return { index: pathMatch[1], isActiveProfileLink: isSignOutOrManage };
+      }
+
+      const authuser = parsed.searchParams.get('authuser');
+      if (authuser && /^\d+$/.test(authuser.trim())) {
+        return { index: authuser.trim(), isActiveProfileLink: isSignOutOrManage };
+      }
+
+      if (isSignOutOrManage) {
+        const cont = parsed.searchParams.get('continue');
+        if (cont && GemiBoost.Utils?.getAccountIndex) {
+          const contIdx = GemiBoost.Utils.getAccountIndex(cont);
+          if (contIdx !== null) {
+            return { index: contIdx, isActiveProfileLink: true };
+          }
+        }
+        return { index: null, isActiveProfileLink: true };
+      }
+    } catch (e) {}
+    return { index: null, isActiveProfileLink: false };
+  },
+
+  // Extract normalized whitespace-separated text from descendant text nodes (prevents adjacent div concatenation)
+  _getNormalizedElementText: function (el) {
+    if (!el) return '';
+    const chunks = [];
+    const walk = (node, depth) => {
+      if (!node || depth > 12) return;
+      if (node.nodeType === 3) {
+        const val = (node.nodeValue || '').trim();
+        if (val) chunks.push(val);
+        return;
+      }
+      if (node.nodeType === 1) {
+        const tag = node.tagName ? node.tagName.toLowerCase() : '';
+        if (tag === 'script' || tag === 'style' || tag === 'svg') return;
+        const children = node.childNodes || [];
+        for (let i = 0; i < children.length; i++) {
+          walk(children[i], depth + 1);
+        }
+      }
+    };
+    walk(el, 0);
+    if (chunks.length > 0) {
+      return chunks.join(' ');
+    }
+    return (el.textContent || '').trim();
+  },
+
+  // Extract an explicit numeric Google account index (/u/<n>/ or authuser=<n>) associated with a DOM element
+  _extractElementAccountIndex: function (el) {
+    if (!el) return { index: null, isActiveProfileLink: false };
+
+    const attrIndex =
+      el.getAttribute?.('data-authuser') ??
+      el.getAttribute?.('data-account-index') ??
+      el.getAttribute?.('data-user-index');
+    if (attrIndex !== null && attrIndex !== undefined && /^\d+$/.test(String(attrIndex).trim())) {
+      return { index: String(attrIndex).trim(), isActiveProfileLink: false };
+    }
+
+    const directOrAncestorLink = el.matches?.('a[href]') ? el : el.closest?.('a[href]');
+    if (directOrAncestorLink) {
+      return this._parseHrefAccountInfo(directOrAncestorLink.getAttribute?.('href') || '');
+    }
+
+    const rawDataUrl = el.getAttribute?.('data-url') || '';
+    if (rawDataUrl) {
+      const info = this._parseHrefAccountInfo(rawDataUrl);
+      if (info.index !== null || info.isActiveProfileLink) {
+        return info;
+      }
+    }
+
+    const isBroadContainer = el.matches?.('#gb, header, [role="banner"], one-google-bar, bard-sidenav');
+    const nestedEmailNodes = el.querySelectorAll?.('[data-email*="@"], [data-identifier*="@"], [aria-label*="@"]')?.length || 0;
+    if (!isBroadContainer && nestedEmailNodes <= 1) {
+      const childAuthEls = Array.from(el.querySelectorAll?.('[data-authuser], [data-account-index], [data-user-index]') || []);
+      const attrIndices = new Set();
+      for (const childAuthEl of childAuthEls) {
+        const childIdx =
+          childAuthEl.getAttribute?.('data-authuser') ??
+          childAuthEl.getAttribute?.('data-account-index') ??
+          childAuthEl.getAttribute?.('data-user-index');
+        if (childIdx !== null && childIdx !== undefined && /^\d+$/.test(String(childIdx).trim())) {
+          attrIndices.add(String(childIdx).trim());
+        }
+      }
+      if (attrIndices.size === 1) {
+        return { index: Array.from(attrIndices)[0], isActiveProfileLink: false };
+      }
+      if (attrIndices.size > 1) {
+        return { index: null, isActiveProfileLink: false };
+      }
+
+      const childLinks = Array.from(el.querySelectorAll?.('a[href*="/u/"], a[href*="authuser="], a[href*="SignOutOptions"], a[href*="ManageAccount"]') || []);
+      if (childLinks.length > 0) {
+        const linkIndices = new Set();
+        let activeProfileInfo = null;
+        for (const link of childLinks) {
+          const info = this._parseHrefAccountInfo(link.getAttribute?.('href') || '');
+          if (info.index !== null) linkIndices.add(info.index);
+          if (info.isActiveProfileLink && !activeProfileInfo) {
+            activeProfileInfo = info;
+          }
+        }
+        if (linkIndices.size > 1) {
+          return { index: null, isActiveProfileLink: false };
+        }
+        if (linkIndices.size === 1) {
+          const onlyIdx = Array.from(linkIndices)[0];
+          return {
+            index: onlyIdx,
+            isActiveProfileLink: Boolean(activeProfileInfo && (activeProfileInfo.index === null || activeProfileInfo.index === onlyIdx))
+          };
+        }
+        if (activeProfileInfo) {
+          return activeProfileInfo;
+        }
+      }
+    }
+
+    return { index: null, isActiveProfileLink: false };
+  },
+
+  // Check whether an account candidate node or one of its ancestors is hidden from view
+  _isElementHiddenForAccount: function (el) {
+    let cur = el;
+    let steps = 0;
+    while (cur && steps < 25) {
+      if (
+        cur.hasAttribute?.('hidden') ||
+        cur.getAttribute?.('aria-hidden') === 'true' ||
+        cur.hasAttribute?.('inert') ||
+        cur.classList?.contains?.('cdk-visually-hidden')
+      ) {
+        return true;
+      }
+      if (
+        cur.style &&
+        (cur.style.display === 'none' || cur.style.visibility === 'hidden' || cur.style.opacity === '0')
+      ) {
+        return true;
+      }
+      if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+        try {
+          const cs = window.getComputedStyle(cur);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || cs.opacity === '0')) {
+            return true;
+          }
+        } catch (e) {}
+      }
+      if (typeof document !== 'undefined' && (cur === document.body || cur === document.documentElement)) {
+        break;
+      }
+      cur = cur.parentElement;
+      steps++;
+    }
+    return false;
+  },
+
+  // Check whether an aria-label explicitly identifies a Google Account trigger across supported locales
+  _isAccountAriaLabel: function (ariaLower) {
+    if (!ariaLower) return false;
+    return (
+      ariaLower.includes('google account') ||
+      ariaLower.includes('google 账号') ||
+      ariaLower.includes('google 账户') ||
+      ariaLower.includes('google 帳戶') ||
+      ariaLower.includes('google アカウント') ||
+      ariaLower.includes('google 계정') ||
+      ariaLower.includes('google-konto') ||
+      ariaLower.includes('compte google') ||
+      ariaLower.includes('cuenta de google') ||
+      ariaLower.includes('conta do google') ||
+      ariaLower.includes('account google')
+    );
+  },
+
+  // Return the MAIN-world WIZ_global_data email only when its captured account scope matches the current URL
+  _getMatchedPageAccountEmail: function (activeUrlIndex, activeAuthEmail) {
+    const info = this._pageAccountInfo;
+    if (!info || !info.email) return '';
+    const capturedIdx = info.accountIndex !== undefined ? info.accountIndex : null;
+    const currentIdx = activeUrlIndex !== undefined ? activeUrlIndex : null;
+    const scopeMatches =
+      capturedIdx === currentIdx ||
+      (capturedIdx === null && currentIdx === '0') ||
+      (capturedIdx === '0' && currentIdx === null);
+    if (!scopeMatches) return '';
+    if (activeAuthEmail && info.email.toLowerCase() !== activeAuthEmail) return '';
+    return info.email;
+  },
+
+  // Extract active tab's Google account email from DOM (with WIZ_global_data fallback) while ignoring switcher/chat nodes
   extractUserAccount: function () {
     try {
-      // 1. Check account / avatar button with aria-label or data attributes
-      const candidates = Array.from(
-        document.querySelectorAll(
-          'button[aria-label*="@"], a[aria-label*="@"], [data-identifier*="@"], [data-email*="@"], [aria-label*="Google 账号"], [aria-label*="Google Account"]'
-        )
-      );
+      const emailRe = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
+      const isLikelyEmail = (val) => Boolean(val && !/\.(?:png|jpe?g|gif|webp|svg|ico|bmp|avif)$/i.test(val));
+      const activeUrlIndex = GemiBoost.Utils?.getAccountIndex
+        ? GemiBoost.Utils.getAccountIndex()
+        : null;
+      let activeAuthEmail = '';
+      try {
+        const searchStr = typeof location !== 'undefined' ? location.search : '';
+        if (searchStr) {
+          const au = new URLSearchParams(searchStr).get('authuser');
+          if (au && au.includes('@')) activeAuthEmail = au.trim().toLowerCase();
+        }
+      } catch (e) {}
 
-      for (const el of candidates) {
-        const text = `${el.getAttribute('aria-label') || ''} ${el.getAttribute('data-identifier') || ''} ${el.getAttribute('data-email') || ''} ${el.title || ''}`;
-        const match = text.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-        if (match) {
-          return match[1];
+      const pageAccountEmail = this._getMatchedPageAccountEmail(activeUrlIndex, activeAuthEmail);
+
+      const hardExcludedSelector = [
+        'infinite-scroller',
+        'user-query',
+        'model-response',
+        '.chat-history',
+        'conversations-list',
+        `#${GemiBoost.Config?.DOM_IDS?.CONTAINER || 'gemiboost-toc-container'}`
+      ].join(', ');
+
+      const sidenavExcludedSelector = [
+        'gems-list',
+        'bot-list',
+        '[class*="gem-list"]',
+        '[class*="bot-list"]',
+        '[class*="conversation"]',
+        '[data-test-id*="conversation"]',
+        '[data-test-id*="gem"]'
+      ].join(', ');
+
+      const sidenavAccountSelector = [
+        'sidenav-mavatar-footer',
+        '[class*="mavatar"]',
+        '[data-test-id*="account-footer"]',
+        '[data-test-id*="account-button"]'
+      ].join(', ');
+
+      const switcherContainerSelector = [
+        '[role="menu"]',
+        '[role="dialog"]',
+        '[role="listbox"]',
+        '[role="menuitem"]',
+        '.gb_Zc',
+        '[class*="account-switcher"]',
+        '[class*="account-list"]'
+      ].join(', ');
+
+      const headerContainerSelector = [
+        '#gb',
+        'one-google-bar',
+        '[data-ogsr-up]',
+        'header',
+        '[role="banner"]',
+        'top-bar-actions'
+      ].join(', ');
+
+      const candidateSet = new Set();
+      const primarySelectors = [
+        'button[aria-label*="@"]',
+        'a[aria-label*="@"]',
+        '[role="button"][aria-label*="@"]',
+        '[data-identifier*="@"]',
+        '[data-email*="@"]',
+        '#gb [aria-label*="@"]',
+        'one-google-bar [aria-label*="@"]',
+        'header [aria-label*="@"]',
+        '[role="banner"] [aria-label*="@"]',
+        '[aria-label*="Google 账号"]',
+        '[aria-label*="Google 账户"]',
+        '[aria-label*="Google 帳戶"]',
+        '[aria-label*="Google Account"]',
+        '[aria-label*="Google アカウント"]',
+        '[aria-label*="Google 계정"]',
+        '[aria-label*="Google-Konto"]',
+        '[aria-label*="Compte Google"]',
+        '[aria-label*="Cuenta de Google"]',
+        '[aria-label*="Conta do Google"]',
+        '[aria-label*="Account Google"]',
+        'a[href*="SignOutOptions"]',
+        'a[href*="ManageAccount"]',
+        'a[href*="myaccount.google.com"]',
+        'sidenav-mavatar-footer a[href]',
+        'sidenav-mavatar-footer button',
+        'sidenav-mavatar-footer [role="button"]',
+        'sidenav-mavatar-footer [aria-label*="@"]',
+        'sidenav-mavatar-footer [data-identifier*="@"]',
+        'sidenav-mavatar-footer [data-email*="@"]',
+        '#gb a[href*="/u/"]',
+        '#gb a[href*="authuser="]',
+        '#gb a[href*="SignOutOptions"]',
+        '#gb [data-authuser]',
+        '#gb [data-account-index]',
+        '#gb [data-user-index]',
+        'one-google-bar a[href*="/u/"]',
+        'one-google-bar a[href*="authuser="]',
+        'header a[href*="/u/"]',
+        'header a[href*="authuser="]',
+        '[role="banner"] a[href*="/u/"]',
+        '[role="banner"] a[href*="authuser="]',
+        '[role="dialog"] a[href*="/u/"]',
+        '[role="dialog"] a[href*="authuser="]',
+        '[role="menu"] a[href*="/u/"]',
+        '[role="menu"] a[href*="authuser="]',
+        '[role="listbox"] a[href*="/u/"]',
+        '[class*="account-switcher"] a[href]',
+        '[class*="account-list"] a[href]'
+      ].join(', ');
+
+      document.querySelectorAll(primarySelectors).forEach((el) => candidateSet.add(el));
+      document
+        .querySelectorAll('img.user-icon, [class*="avatar"] img, #gb img[alt*="@"], header img[alt*="@"], [role="banner"] img[alt*="@"], sidenav-mavatar-footer img[alt*="@"], a[href*="SignOutOptions"] img[alt*="@"], a[href*="ManageAccount"] img[alt*="@"]')
+        .forEach((el) => candidateSet.add(el));
+
+      const baseUrl = typeof location !== 'undefined' && location.origin ? location.origin : 'https://gemini.google.com';
+      let bestEmail = '';
+      let bestScore = -Infinity;
+
+      for (const el of candidateSet) {
+        if (!el || el.closest?.(hardExcludedSelector)) continue;
+
+        const ariaLabel = el.getAttribute?.('aria-label') || '';
+        const ariaLower = ariaLabel.toLowerCase();
+        const { index: elIndex, isActiveProfileLink } = this._extractElementAccountIndex(el);
+
+        // Allow only dedicated account triggers/footers inside bard-sidenav (never chat/gem items)
+        if (el.closest?.('bard-sidenav')) {
+          if (el.closest?.(sidenavExcludedSelector) && !isActiveProfileLink && !el.closest?.(sidenavAccountSelector)) continue;
+          const anchorEl = el.matches?.('a[href]') ? el : el.closest?.('a[href]');
+          let isAppOrGemNavLink = false;
+          if (anchorEl && !isActiveProfileLink) {
+            try {
+              const parsed = new URL(anchorEl.getAttribute?.('href') || '', baseUrl);
+              isAppOrGemNavLink = /^\/(?:u\/\d+\/)?(?:app|gem|share)(?:\/|$)/.test(parsed.pathname);
+            } catch (e) {}
+          }
+          if (isAppOrGemNavLink) continue;
+
+          const isAllowedInSidenav =
+            isActiveProfileLink ||
+            Boolean(el.closest?.(sidenavAccountSelector)) ||
+            (this._isAccountAriaLabel(ariaLower) && !el.closest?.('[role="menuitem"]'));
+          if (!isAllowedInSidenav) continue;
+        }
+
+        const dataIdentifier = el.getAttribute?.('data-identifier') || '';
+        const dataEmail = el.getAttribute?.('data-email') || '';
+        const titleAttr = el.getAttribute?.('title') || el.title || '';
+        const altAttr = el.getAttribute?.('alt') || el.alt || '';
+
+        const attrText = `${ariaLabel} ${dataIdentifier} ${dataEmail} ${titleAttr} ${altAttr}`;
+        const attrEmails = (attrText.match(new RegExp(emailRe.source, 'g')) || []).filter(isLikelyEmail);
+        let match = attrEmails.length > 0 ? [attrEmails[0], attrEmails[0]] : null;
+        if (!match && !el.querySelector?.('[aria-label*="@"], [data-email*="@"], [data-identifier*="@"]')) {
+          const ownText = this._getNormalizedElementText(el);
+          if (ownText && ownText.length < 200) {
+            const allMatches = (ownText.match(new RegExp(emailRe.source, 'g')) || []).filter(isLikelyEmail);
+            if (allMatches.length === 1) {
+              match = [allMatches[0], allMatches[0]];
+            }
+          }
+        }
+        if (!match || !isLikelyEmail(match[1])) continue;
+        const email = match[1];
+        const matchesActiveAuthEmail = Boolean(activeAuthEmail && email.toLowerCase() === activeAuthEmail);
+
+        if (activeUrlIndex !== null) {
+          if (elIndex !== null && elIndex !== activeUrlIndex) continue;
+        } else if (!matchesActiveAuthEmail && elIndex !== null && elIndex !== '0' && !isActiveProfileLink) {
+          continue;
+        }
+
+        let score = 0;
+        if (matchesActiveAuthEmail) {
+          score += 60;
+        }
+
+        const isHidden = this._isElementHiddenForAccount(el);
+        if (isHidden) {
+          // Ensure hidden switcher items or display:none triggers cannot reach >= 0 via context bonuses
+          score -= 310;
+        } else {
+          score += 20;
+        }
+
+        const inSwitcher = Boolean(el.closest?.(switcherContainerSelector));
+        if (inSwitcher) {
+          score -= 35;
+        } else {
+          if (el.matches?.('button, a, [role="button"]')) {
+            score += 20;
+          }
+          if (el.closest?.(headerContainerSelector)) {
+            score += 30;
+          } else if (el.closest?.(sidenavAccountSelector)) {
+            score += 25;
+          }
+        }
+
+        if (this._isAccountAriaLabel(ariaLower)) {
+          score += 35;
+        } else if (ariaLower.includes('google')) {
+          score += 15;
+        }
+
+        if (isActiveProfileLink) {
+          score += 40;
+        }
+
+        if (el.hasAttribute?.('aria-haspopup') || el.hasAttribute?.('aria-expanded')) {
+          score += 25;
+        }
+
+        const ariaCurrent = el.getAttribute?.('aria-current');
+        const ariaSelected = el.getAttribute?.('aria-selected');
+        const isExplicitActive =
+          ariaCurrent === 'true' ||
+          ariaSelected === 'true' ||
+          el.getAttribute?.('data-active') === 'true' ||
+          el.getAttribute?.('data-is-active') === 'true' ||
+          el.getAttribute?.('data-selected') === 'true';
+        if (isExplicitActive) {
+          score += 35;
+        } else if (ariaCurrent === 'false' || ariaSelected === 'false') {
+          score -= 40;
+        }
+
+        if (el.tagName?.toLowerCase() === 'img' || el.querySelector?.('img')) {
+          score += 10;
+        }
+
+        if (activeUrlIndex !== null && elIndex === activeUrlIndex) {
+          score += 45;
+        } else if (activeUrlIndex === null && elIndex === '0') {
+          score += 15;
+        }
+
+        if (!isHidden && pageAccountEmail && email.toLowerCase() === pageAccountEmail.toLowerCase()) {
+          score += 25;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestEmail = email;
         }
       }
 
-      // 2. Fallback: inspect user avatar icon image alt or title
-      const userIcons = Array.from(document.querySelectorAll('img.user-icon, [class*="avatar"] img'));
-      for (const img of userIcons) {
-        const match = (img.alt || img.title || '').match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
-        if (match) {
-          return match[1];
-        }
+      if (bestScore >= 0 && bestEmail) {
+        return bestEmail;
       }
+
+      if (pageAccountEmail) {
+        return pageAccountEmail;
+      }
+
+      return '';
     } catch (e) {
       console.warn('[GemiBoost] Could not extract user account:', e);
     }

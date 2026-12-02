@@ -11,7 +11,9 @@ const DEFAULT_SETTINGS = CONFIG_SETTINGS?.DEFAULTS || {
   enableNotifications: true,
   obsidianFolder: 'Gemini',
   obsidianVault: '',
-  obsidianPromptFolder: true
+  obsidianSilent: true,
+  obsidianPromptFolder: true,
+  obsidianFolderHistory: ['Gemini']
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -66,49 +68,130 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  // Populate UI inputs from settings object
-  const applySettingsToUI = (settings) => {
-    if (linkToggle) linkToggle.checked = !!settings.includeLink;
-    if (accountToggle) accountToggle.checked = !!settings.includeAccount;
-    if (thinkingToggle) thinkingToggle.checked = !!settings.includeThinking;
-    if (promptNumberToggle) promptNumberToggle.checked = !!settings.includePromptNumber;
-    if (notificationsToggle) notificationsToggle.checked = settings.enableNotifications !== undefined ? !!settings.enableNotifications : true;
-    const isPrompt = !!settings.obsidianPromptFolder;
-    if (obsidianPromptFolder) obsidianPromptFolder.checked = isPrompt;
-    if (obsidianFolder) obsidianFolder.value = settings.obsidianFolder || DEFAULT_SETTINGS.obsidianFolder || 'Gemini';
-    if (obsidianVault) obsidianVault.value = settings.obsidianVault || '';
+  // Populate UI inputs from settings object (skipping keys already edited by user before async load)
+  const applySettingsToUI = (settings, skipKeys = null) => {
+    const canSet = (k) => !skipKeys || !skipKeys.has(k);
+    if (linkToggle && canSet('includeLink')) linkToggle.checked = !!settings.includeLink;
+    if (accountToggle && canSet('includeAccount')) accountToggle.checked = !!settings.includeAccount;
+    if (thinkingToggle && canSet('includeThinking')) thinkingToggle.checked = !!settings.includeThinking;
+    if (promptNumberToggle && canSet('includePromptNumber')) promptNumberToggle.checked = !!settings.includePromptNumber;
+    if (notificationsToggle && canSet('enableNotifications')) {
+      notificationsToggle.checked = settings.enableNotifications !== undefined ? !!settings.enableNotifications : true;
+    }
+    const isPrompt = obsidianPromptFolder && !canSet('obsidianPromptFolder')
+      ? obsidianPromptFolder.checked
+      : !!settings.obsidianPromptFolder;
+    if (obsidianPromptFolder && canSet('obsidianPromptFolder')) obsidianPromptFolder.checked = isPrompt;
+    if (obsidianFolder && canSet('obsidianFolder')) {
+      obsidianFolder.value = settings.obsidianFolder || DEFAULT_SETTINGS.obsidianFolder || 'Gemini';
+    }
+    if (obsidianVault && canSet('obsidianVault')) obsidianVault.value = settings.obsidianVault || '';
     updateFolderRowDisabledState(isPrompt);
   };
+
+  // Track non-popup settings (e.g. obsidianFolderHistory, obsidianSilent) so toggling UI options preserves them
+  let preservedSettings = {
+    obsidianSilent: DEFAULT_SETTINGS.obsidianSilent !== undefined ? !!DEFAULT_SETTINGS.obsidianSilent : true,
+    obsidianFolderHistory: Array.isArray(DEFAULT_SETTINGS.obsidianFolderHistory)
+      ? DEFAULT_SETTINGS.obsidianFolderHistory.slice()
+      : ['Gemini']
+  };
+
+  const syncPreservedFromSource = (primary, secondary) => {
+    if (primary && primary.obsidianSilent !== undefined) {
+      preservedSettings.obsidianSilent = !!primary.obsidianSilent;
+    } else if (secondary && secondary.obsidianSilent !== undefined) {
+      preservedSettings.obsidianSilent = !!secondary.obsidianSilent;
+    }
+
+    if (primary && Array.isArray(primary.obsidianFolderHistory)) {
+      preservedSettings.obsidianFolderHistory = primary.obsidianFolderHistory.slice();
+    } else if (secondary && Array.isArray(secondary.obsidianFolderHistory)) {
+      preservedSettings.obsidianFolderHistory = secondary.obsidianFolderHistory.slice();
+    }
+  };
+
+  const parseStorageResult = (res) => {
+    let settings = { ...DEFAULT_SETTINGS };
+    if (res && res[STORAGE_KEY] && typeof res[STORAGE_KEY] === 'object') {
+      settings = { ...DEFAULT_SETTINGS, ...res[STORAGE_KEY] };
+      if (!Array.isArray(res[STORAGE_KEY].obsidianFolderHistory) && Array.isArray(res.obsidianFolderHistory)) {
+        settings.obsidianFolderHistory = res.obsidianFolderHistory;
+      }
+      if (res[STORAGE_KEY].obsidianSilent === undefined && res.obsidianSilent !== undefined) {
+        settings.obsidianSilent = !!res.obsidianSilent;
+      }
+      syncPreservedFromSource(res[STORAGE_KEY], res);
+    } else if (res) {
+      settings = {
+        includeLink: res.includeLink !== undefined ? !!res.includeLink : DEFAULT_SETTINGS.includeLink,
+        includeAccount: res.includeAccount !== undefined ? !!res.includeAccount : DEFAULT_SETTINGS.includeAccount,
+        includeThinking: res.includeThinking !== undefined ? !!res.includeThinking : DEFAULT_SETTINGS.includeThinking,
+        includePromptNumber: res.includePromptNumber !== undefined ? !!res.includePromptNumber : DEFAULT_SETTINGS.includePromptNumber,
+        enableNotifications: res.enableNotifications !== undefined ? !!res.enableNotifications : DEFAULT_SETTINGS.enableNotifications,
+        obsidianFolder: res.obsidianFolder !== undefined ? String(res.obsidianFolder) : DEFAULT_SETTINGS.obsidianFolder,
+        obsidianVault: res.obsidianVault !== undefined ? String(res.obsidianVault) : DEFAULT_SETTINGS.obsidianVault,
+        obsidianSilent: res.obsidianSilent !== undefined ? !!res.obsidianSilent : DEFAULT_SETTINGS.obsidianSilent,
+        obsidianPromptFolder: res.obsidianPromptFolder !== undefined ? !!res.obsidianPromptFolder : DEFAULT_SETTINGS.obsidianPromptFolder,
+        obsidianFolderHistory: Array.isArray(res.obsidianFolderHistory) ? res.obsidianFolderHistory : DEFAULT_SETTINGS.obsidianFolderHistory
+      };
+      syncPreservedFromSource(settings, res);
+    }
+    return settings;
+  };
+
+  const ALL_STORAGE_KEYS = [
+    STORAGE_KEY,
+    'includeLink',
+    'includeAccount',
+    'includeThinking',
+    'includePromptNumber',
+    'enableNotifications',
+    'obsidianFolder',
+    'obsidianVault',
+    'obsidianSilent',
+    'obsidianPromptFolder',
+    'obsidianFolderHistory'
+  ];
 
   // Load preferences from local storage cache
   const storage =
     typeof chrome !== 'undefined' && chrome.storage
       ? chrome.storage.local || chrome.storage.sync
       : null;
+  const expectedStorageArea =
+    typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local && storage === chrome.storage.local
+      ? 'local'
+      : 'sync';
+  let initialLoadDone = !storage;
+  const dirtyKeys = new Set();
 
   if (storage) {
-    storage.get([STORAGE_KEY, 'includeLink', 'includeAccount', 'includeThinking', 'includePromptNumber', 'enableNotifications', 'obsidianFolder', 'obsidianVault', 'obsidianPromptFolder'], (res) => {
-      let settings = DEFAULT_SETTINGS;
-      if (res && res[STORAGE_KEY] && typeof res[STORAGE_KEY] === 'object') {
-        settings = { ...DEFAULT_SETTINGS, ...res[STORAGE_KEY] };
-      } else if (res) {
-        settings = {
-          includeLink: res.includeLink !== undefined ? !!res.includeLink : DEFAULT_SETTINGS.includeLink,
-          includeAccount: res.includeAccount !== undefined ? !!res.includeAccount : DEFAULT_SETTINGS.includeAccount,
-          includeThinking: res.includeThinking !== undefined ? !!res.includeThinking : DEFAULT_SETTINGS.includeThinking,
-          includePromptNumber: res.includePromptNumber !== undefined ? !!res.includePromptNumber : DEFAULT_SETTINGS.includePromptNumber,
-          enableNotifications: res.enableNotifications !== undefined ? !!res.enableNotifications : DEFAULT_SETTINGS.enableNotifications,
-          obsidianFolder: res.obsidianFolder !== undefined ? String(res.obsidianFolder) : DEFAULT_SETTINGS.obsidianFolder,
-          obsidianVault: res.obsidianVault !== undefined ? String(res.obsidianVault) : DEFAULT_SETTINGS.obsidianVault,
-          obsidianPromptFolder: res.obsidianPromptFolder !== undefined ? !!res.obsidianPromptFolder : DEFAULT_SETTINGS.obsidianPromptFolder
-        };
-      }
-      applySettingsToUI(settings);
+    storage.get(ALL_STORAGE_KEYS, (res) => {
+      initialLoadDone = true;
+      const settings = parseStorageResult(res);
+      applySettingsToUI(settings, dirtyKeys);
     });
+
+    if (typeof chrome !== 'undefined' && chrome.storage?.onChanged?.addListener) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName !== expectedStorageArea) return;
+        if (changes[STORAGE_KEY]?.newValue && typeof changes[STORAGE_KEY].newValue === 'object') {
+          syncPreservedFromSource(changes[STORAGE_KEY].newValue, null);
+        }
+        if (changes.obsidianFolderHistory && Array.isArray(changes.obsidianFolderHistory.newValue)) {
+          preservedSettings.obsidianFolderHistory = changes.obsidianFolderHistory.newValue.slice();
+        }
+        if (changes.obsidianSilent && changes.obsidianSilent.newValue !== undefined) {
+          preservedSettings.obsidianSilent = !!changes.obsidianSilent.newValue;
+        }
+      });
+    }
   } else {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      const items = raw ? JSON.parse(raw) : DEFAULT_SETTINGS;
+      const items = raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+      syncPreservedFromSource(items, null);
       applySettingsToUI(items);
     } catch (e) {
       applySettingsToUI(DEFAULT_SETTINGS);
@@ -131,53 +214,77 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // Save preferences on change
-  const saveSettings = () => {
-    const newSettings = {
+  const saveSettings = (changedKeyOrEvent) => {
+    const changedKey = typeof changedKeyOrEvent === 'string'
+      ? changedKeyOrEvent
+      : (changedKeyOrEvent?.target?.id || '');
+    if (!initialLoadDone && changedKey) {
+      dirtyKeys.add(changedKey);
+    }
+
+    const collectCurrentSettings = () => ({
       includeLink: linkToggle ? linkToggle.checked : false,
       includeAccount: accountToggle ? accountToggle.checked : false,
       includeThinking: thinkingToggle ? thinkingToggle.checked : false,
-      includePromptNumber: promptNumberToggle ? promptNumberToggle.checked : false,
+      includePromptNumber: promptNumberToggle ? promptNumberToggle.checked : (DEFAULT_SETTINGS.includePromptNumber ?? true),
       enableNotifications: notificationsToggle ? notificationsToggle.checked : true,
       obsidianPromptFolder: obsidianPromptFolder ? obsidianPromptFolder.checked : true,
       obsidianFolder: obsidianFolder ? obsidianFolder.value.trim() || 'Gemini' : 'Gemini',
-      obsidianVault: obsidianVault ? obsidianVault.value.trim() : ''
+      obsidianVault: obsidianVault ? obsidianVault.value.trim() : '',
+      obsidianSilent: preservedSettings.obsidianSilent,
+      obsidianFolderHistory: Array.isArray(preservedSettings.obsidianFolderHistory)
+        ? preservedSettings.obsidianFolderHistory.slice()
+        : ['Gemini']
+    });
+
+    const commitSettings = (settingsObj) => {
+      if (storage) {
+        storage.set({ [STORAGE_KEY]: settingsObj, ...settingsObj }, () => {
+          if (chrome.storage.sync && storage !== chrome.storage.sync) {
+            try {
+              chrome.storage.sync.set({ [STORAGE_KEY]: settingsObj, ...settingsObj });
+            } catch (e) {}
+          }
+          showSavedFeedback();
+        });
+      } else {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(settingsObj));
+        } catch (e) {}
+        showSavedFeedback();
+      }
     };
 
-    if (typeof chrome !== 'undefined' && chrome.storage) {
-      const targetStorage = chrome.storage.local || chrome.storage.sync;
-      targetStorage.set({ [STORAGE_KEY]: newSettings, ...newSettings }, () => {
-        if (chrome.storage.sync && targetStorage !== chrome.storage.sync) {
-          try {
-            chrome.storage.sync.set({ [STORAGE_KEY]: newSettings, ...newSettings });
-          } catch (e) {}
-        }
-        showSavedFeedback();
+    if (storage && !initialLoadDone) {
+      storage.get(ALL_STORAGE_KEYS, (res) => {
+        const stored = parseStorageResult(res);
+        initialLoadDone = true;
+        applySettingsToUI(stored, dirtyKeys);
+        commitSettings(collectCurrentSettings());
       });
-    } else {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(newSettings));
-      } catch (e) {}
-      showSavedFeedback();
+      return;
     }
+
+    commitSettings(collectCurrentSettings());
   };
 
-  if (linkToggle) linkToggle.addEventListener('change', saveSettings);
-  if (accountToggle) accountToggle.addEventListener('change', saveSettings);
-  if (thinkingToggle) thinkingToggle.addEventListener('change', saveSettings);
-  if (promptNumberToggle) promptNumberToggle.addEventListener('change', saveSettings);
-  if (notificationsToggle) notificationsToggle.addEventListener('change', saveSettings);
+  if (linkToggle) linkToggle.addEventListener('change', (e) => saveSettings(e || 'includeLink'));
+  if (accountToggle) accountToggle.addEventListener('change', (e) => saveSettings(e || 'includeAccount'));
+  if (thinkingToggle) thinkingToggle.addEventListener('change', (e) => saveSettings(e || 'includeThinking'));
+  if (promptNumberToggle) promptNumberToggle.addEventListener('change', (e) => saveSettings(e || 'includePromptNumber'));
+  if (notificationsToggle) notificationsToggle.addEventListener('change', (e) => saveSettings(e || 'enableNotifications'));
   if (obsidianPromptFolder) {
     obsidianPromptFolder.addEventListener('change', () => {
       updateFolderRowDisabledState(obsidianPromptFolder.checked);
-      saveSettings();
+      saveSettings('obsidianPromptFolder');
     });
   }
   if (obsidianFolder) {
-    obsidianFolder.addEventListener('change', saveSettings);
-    obsidianFolder.addEventListener('blur', saveSettings);
+    obsidianFolder.addEventListener('change', (e) => saveSettings(e || 'obsidianFolder'));
+    obsidianFolder.addEventListener('blur', (e) => saveSettings(e || 'obsidianFolder'));
   }
   if (obsidianVault) {
-    obsidianVault.addEventListener('change', saveSettings);
-    obsidianVault.addEventListener('blur', saveSettings);
+    obsidianVault.addEventListener('change', (e) => saveSettings(e || 'obsidianVault'));
+    obsidianVault.addEventListener('blur', (e) => saveSettings(e || 'obsidianVault'));
   }
 });

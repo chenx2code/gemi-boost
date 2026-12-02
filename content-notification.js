@@ -27,6 +27,7 @@ window.GemiBoost = window.GemiBoost || {};
       'button[aria-label*="Stop" i]',
       'button[aria-label*="停止" i]',
       'button[aria-label*="応答を停止" i]',
+      'button[aria-label*="중지"]:not([aria-label*="일시"])',
       'button[data-testid*="stop" i]',
       'button[data-test-id*="stop" i]',
       'button.stop-button',
