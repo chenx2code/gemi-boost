@@ -60,12 +60,12 @@
     "description": "Section header for background alert settings."
   },
   "settingNotificationsTitle": {
-    "message": "Background alerts",
-    "description": "Setting title for background completion notifications."
+    "message": "Desktop notifications",
+    "description": "Setting title for background desktop notifications."
   },
   "settingNotificationsDesc": {
-    "message": "Notify when Gemini finishes (background only)",
-    "description": "Setting description for background completion notifications."
+    "message": "Notify when generation is complete (background only)",
+    "description": "Setting description for background desktop notifications."
   },
   "obsidianSectionTitle": {
     "message": "Obsidian Settings",
@@ -328,7 +328,7 @@
     "description": "Default label for an unnamed video attachment."
   },
   "notificationTitle": {
-    "message": "Response Ready",
+    "message": "Generation Complete",
     "description": "Desktop notification title when Gemini finishes generating."
   },
   "notificationMessage": {

@@ -26,7 +26,7 @@ const notificationTabs = new Map();
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.type === 'GENERATION_COMPLETE') {
-    const title = getBgMessage('notificationTitle', 'Response Ready');
+    const title = getBgMessage('notificationTitle', 'Generation Complete');
     let messageBody = getBgMessage(
       'notificationMessage',
       'Google Gemini has finished generating a response.'
