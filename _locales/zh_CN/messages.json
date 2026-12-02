@@ -39,14 +39,6 @@
     "message": "导出 Markdown 时附带当前账号信息",
     "description": "是否附带当前账号邮箱开关说明。"
   },
-  "settingThinkingTitle": {
-    "message": "思考过程",
-    "description": "是否导出思考过程开关标题。"
-  },
-  "settingThinkingDesc": {
-    "message": "导出 Task 模式或推理模型的思考链",
-    "description": "是否导出思考过程开关说明。"
-  },
   "settingPromptNumberTitle": {
     "message": "提问序号",
     "description": "是否在提问标题前添加轮次序号开关标题。"

@@ -2021,7 +2021,7 @@ GemiBoost.Extractor = {
     const account = settings.includeAccount ? this.extractUserAccount() : '';
     const userPrompts = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
     const modelResponses = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.MODEL_RESPONSE));
-    const markdownOptions = { ...settings };
+    const markdownOptions = { ...settings, includeThinking: false };
 
     const turns = [];
 

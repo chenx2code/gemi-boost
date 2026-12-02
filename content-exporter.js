@@ -264,7 +264,6 @@ GemiBoost.Exporter = {
         resolve({
           includeLink: false,
           includeAccount: false,
-          includeThinking: false,
           includePromptNumber: true
         });
       }

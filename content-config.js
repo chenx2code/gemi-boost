@@ -140,7 +140,6 @@ GemiBoost.Config = {
     DEFAULTS: {
       includeLink: false,
       includeAccount: false,
-      includeThinking: false,
       includePromptNumber: true,
       enableNotifications: true,
       obsidianFolder: 'Gemini',
