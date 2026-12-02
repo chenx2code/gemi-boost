@@ -1,8 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "GemiBoost - Table of Contents for Gemini",
+  "name": "__MSG_extensionName__",
+  "short_name": "__MSG_extensionShortName__",
   "version": "1.1.23",
-  "description": "A powerful table of contents and chat navigator for Google Gemini Web.",
+  "default_locale": "en",
+  "description": "__MSG_extensionDescription__",
   "homepage_url": "https://github.com/chenx2code/gemi-boost",
   "permissions": [
     "storage",
@@ -13,7 +15,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "GemiBoost Settings",
+    "default_title": "__MSG_extensionActionTitle__",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -39,6 +41,7 @@
       "css": ["styles.css"],
       "js": [
         "content-config.js",
+        "i18n.js",
         "content-utils.js",
         "content-storage.js",
         "content-extractor.js",

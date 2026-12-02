@@ -1075,10 +1075,9 @@ GemiBoost.Extractor = {
     }
 
     const isDefaultName = !realName;
-    const isChinese = (typeof document !== 'undefined' && document.documentElement?.lang?.toLowerCase().startsWith('zh')) ||
-      (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('zh'));
-    const defaultWord = isChinese ? '图片' : 'Image';
-    const baseLabel = totalImages > 1 ? `${defaultWord} ${imgIdx + 1}` : defaultWord;
+    const baseLabel = totalImages > 1
+      ? (GemiBoost.I18n?.t('imageLabelNumbered', [String(imgIdx + 1)], 'Image $1') || `Image ${imgIdx + 1}`)
+      : (GemiBoost.I18n?.t('imageLabel', null, 'Image') || 'Image');
     const displayLabel = realName ? `[${fileType}] ${realName}` : `[IMG] ${baseLabel}`;
 
     return {
@@ -1367,7 +1366,9 @@ GemiBoost.Extractor = {
 
       if (!fileText && fileEl.querySelector?.('video, audio')) {
         const isAudioOnly = Boolean(fileEl.querySelector('audio') && !fileEl.querySelector('video'));
-        attachments.push(isAudioOnly ? '[Audio] Audio File' : '[Video] Video File');
+        const audioLabel = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio file') || 'Audio file';
+        const videoLabel = GemiBoost.I18n?.t('videoFileLabel', null, 'Video file') || 'Video file';
+        attachments.push(isAudioOnly ? `[Audio] ${audioLabel}` : `[Video] ${videoLabel}`);
         return;
       }
 
@@ -1392,15 +1393,18 @@ GemiBoost.Extractor = {
       const ext = fMeta.ext;
       const category = fMeta.fileCategory;
 
+      const folderFallback = GemiBoost.I18n?.t('folderLabel', null, 'Folder') || 'Folder';
+      const audioFallback = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio file') || 'Audio file';
+      const videoFallback = GemiBoost.I18n?.t('videoFileLabel', null, 'Video file') || 'Video file';
       let attTag = '';
       if (isYouTube) {
         attTag = '[YouTube Video]';
       } else if (category === 'folder') {
-        attTag = `[Folder] ${fName || 'Folder'}`;
+        attTag = `[Folder] ${fName || folderFallback}`;
       } else if (category === 'audio') {
-        attTag = `[Audio] ${fName || 'Audio File'}`;
+        attTag = `[Audio] ${fName || audioFallback}`;
       } else if (category === 'video' || (!isAudio && fileEl.querySelector?.('video'))) {
-        attTag = `[Video] ${fName || 'Video File'}`;
+        attTag = `[Video] ${fName || videoFallback}`;
       } else if (category === 'pdf') {
         attTag = `[PDF] ${fName}`;
       } else if (category === 'code') {
@@ -1543,16 +1547,7 @@ GemiBoost.Extractor = {
     const account = settings.includeAccount ? this.extractUserAccount() : '';
     const userPrompts = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
     const modelResponses = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.MODEL_RESPONSE));
-
-    let isChinese = false;
-    if (typeof document !== 'undefined' && document.documentElement?.lang) {
-      isChinese = document.documentElement.lang.toLowerCase().startsWith('zh');
-    } else if (typeof navigator !== 'undefined' && navigator.language) {
-      isChinese = navigator.language.toLowerCase().startsWith('zh');
-    } else {
-      isChinese = /[\u4e00-\u9fa5]/.test(title || '');
-    }
-    const markdownOptions = { ...settings, isChinese };
+    const markdownOptions = { ...settings };
 
     const turns = [];
 

@@ -6,6 +6,7 @@ on:
                   - master
             paths:
                   - "manifest.json"
+                  - "i18n.js"
                   - "background.js"
                   - "content-interceptor.js"
                   - "content-config.js"
@@ -22,6 +23,7 @@ on:
                   - "popup.css"
                   - "popup.js"
                   - "styles.css"
+                  - "_locales/**"
                   - "icons/**"
       workflow_dispatch:
 
@@ -59,8 +61,10 @@ jobs:
                     run: |
                           mkdir -p dist
                           zip -r dist/gemi-boost-v${{ env.VERSION }}.zip \
+                            _locales \
                             icons \
                             manifest.json \
+                            i18n.js \
                             styles.css \
                             background.js \
                             content-interceptor.js \

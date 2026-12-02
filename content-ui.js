@@ -3,70 +3,6 @@
 
 window.GemiBoost = window.GemiBoost || {};
 
-// UI localization strings
-const I18N_UI = {
-  zh: {
-    title: '目录',
-    badgeText: (count) => `${count} 轮`,
-    emptyTitle: '暂无对话内容',
-    emptyDesc: '发送消息后，目录将自动生成',
-    syncIdle: '刷新并同步完整记录',
-    syncLoading: '正在加载全部历史记录... (再次点击可取消)',
-    syncSuccess: '已完整同步全部历史记录',
-    exportIdle: '导出对话为 Markdown (.md)',
-    exportSyncing: '正在同步历史记录以供导出...',
-    exportLoading: '正在导出 Markdown 文件...',
-    exportSuccess: '导出成功！',
-    obsidianIdle: '一键导出至 Obsidian',
-    obsidianSyncing: '正在同步历史记录以供导出...',
-    obsidianLoading: '正在准备导出至 Obsidian...',
-    obsidianSuccess: '已导出至 Obsidian！',
-    obsidianModalTitle: '导出至 Obsidian',
-    obsidianModalFolderLabel: '目标文件夹',
-    obsidianModalFolderPlaceholder: '例如: Gemini 或 Work/AI',
-    obsidianModalTitleLabel: '笔记标题',
-    obsidianModalRecentLabel: '快捷历史标签:',
-    obsidianModalSetDefault: '设为默认文件夹且不再提醒',
-    cancelBtn: '取消',
-    confirmExportBtn: '确认导出',
-    closeTitle: '关闭目录',
-    toggleTitle: '展开/收起目录',
-    imageLabel: '图片',
-    fileLabel: '文件',
-    quoteLabel: '引用'
-  },
-  en: {
-    title: 'Table of Contents',
-    badgeText: (count) => `${count}`,
-    emptyTitle: 'No conversation yet',
-    emptyDesc: 'Prompts will appear here automatically',
-    syncIdle: 'Refresh & sync full history',
-    syncLoading: 'Loading full history... (click to cancel)',
-    syncSuccess: 'Full history synced',
-    exportIdle: 'Export conversation to Markdown (.md)',
-    exportSyncing: 'Syncing history for export...',
-    exportLoading: 'Exporting Markdown file...',
-    exportSuccess: 'Export complete!',
-    obsidianIdle: 'Export conversation to Obsidian',
-    obsidianSyncing: 'Syncing history for Obsidian...',
-    obsidianLoading: 'Exporting to Obsidian...',
-    obsidianSuccess: 'Exported to Obsidian!',
-    obsidianModalTitle: 'Export to Obsidian',
-    obsidianModalFolderLabel: 'Target Folder',
-    obsidianModalFolderPlaceholder: 'e.g. Gemini or Work/AI',
-    obsidianModalTitleLabel: 'Note Title',
-    obsidianModalRecentLabel: 'Recent folders:',
-    obsidianModalSetDefault: 'Set as default folder and do not ask again',
-    cancelBtn: 'Cancel',
-    confirmExportBtn: 'Export',
-    closeTitle: 'Close Table of Contents',
-    toggleTitle: 'Toggle Table of Contents',
-    imageLabel: 'Image',
-    fileLabel: 'File',
-    quoteLabel: 'Quote'
-  }
-};
-
 GemiBoost.UI = {
   _items: [],
   _scrollSpyBound: false,
@@ -81,22 +17,52 @@ GemiBoost.UI = {
   _isNavigating: false,
   _btnTimers: { sync: null, export: null, obsidian: null },
 
-  // Get current active language strings
-  getStrings: function () {
-    let isChinese = false;
-    try {
-      if (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) {
-        isChinese = document.documentElement.lang.toLowerCase().startsWith('zh');
-      } else if (typeof navigator !== 'undefined' && navigator.language) {
-        isChinese = navigator.language.toLowerCase().startsWith('zh');
-      }
-      if (!isChinese && typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.i18n?.getUILanguage) {
-        isChinese = chrome.i18n.getUILanguage().toLowerCase().startsWith('zh');
-      }
-    } catch (e) {
-      isChinese = (typeof navigator !== 'undefined' && navigator.language && navigator.language.toLowerCase().startsWith('zh')) || false;
+  // Resolve localized UI string via centralized _locales helper
+  t: function (key, substitutions, fallback = '') {
+    if (GemiBoost.I18n && typeof GemiBoost.I18n.t === 'function') {
+      return GemiBoost.I18n.t(key, substitutions, fallback);
     }
-    return isChinese ? I18N_UI.zh : I18N_UI.en;
+    return fallback || key;
+  },
+
+  // Get current active language strings from Chrome _locales
+  getStrings: function () {
+    const t = (key, subs, fallback) => this.t(key, subs, fallback);
+    return {
+      title: t('tocTitle', null, 'Chat Outline'),
+      badgeText: (count) => t('tocBadgeCount', [String(count)], String(count)),
+      emptyTitle: t('tocEmptyTitle', null, 'No prompts yet'),
+      emptyDesc: t('tocEmptyDesc', null, 'Your chat outline will appear here automatically'),
+      syncIdle: t('syncIdle', null, 'Sync full chat history'),
+      syncLoading: t('syncLoading', null, 'Syncing full history... (click to cancel)'),
+      syncSuccess: t('syncSuccess', null, 'Full history synced'),
+      exportIdle: t('exportIdle', null, 'Download as Markdown (.md)'),
+      exportSyncing: t('exportSyncing', null, 'Syncing earlier history before download...'),
+      exportLoading: t('exportLoading', null, 'Downloading Markdown file...'),
+      exportSuccess: t('exportSuccess', null, 'Markdown downloaded'),
+      obsidianIdle: t('obsidianIdle', null, 'Export to Obsidian'),
+      obsidianSyncing: t('obsidianSyncing', null, 'Syncing earlier history for Obsidian...'),
+      obsidianLoading: t('obsidianLoading', null, 'Exporting to Obsidian...'),
+      obsidianSuccess: t('obsidianSuccess', null, 'Exported to Obsidian'),
+      obsidianModalTitle: t('obsidianModalTitle', null, 'Export to Obsidian'),
+      obsidianModalFolderLabel: t('obsidianModalFolderLabel', null, 'Target folder'),
+      obsidianModalFolderPlaceholder: t('obsidianModalFolderPlaceholder', null, 'e.g., Gemini or Work/AI'),
+      obsidianModalTitleLabel: t('obsidianModalTitleLabel', null, 'Note title'),
+      obsidianModalRecentLabel: t('obsidianModalRecentLabel', null, 'Recent folders:'),
+      obsidianModalSetDefault: t('obsidianModalSetDefault', null, "Set as default folder and don't ask again"),
+      cancelBtn: t('cancelBtn', null, 'Cancel'),
+      confirmExportBtn: t('confirmExportBtn', null, 'Export'),
+      closeTitle: t('closeTitle', null, 'Close'),
+      toggleTitle: t('toggleTitle', null, 'Toggle Chat Outline'),
+      imageLabel: t('imageLabel', null, 'Image'),
+      imageLabelNumbered: (index) => t('imageLabelNumbered', [String(index)], `Image ${index}`),
+      fileLabel: t('fileLabel', null, 'File'),
+      folderLabel: t('folderLabel', null, 'Folder'),
+      quoteLabel: t('quoteLabel', null, 'Quote'),
+      emptyItemLabel: t('emptyItemLabel', null, '[Empty]'),
+      audioFileLabel: t('audioFileLabel', null, 'Audio file'),
+      videoFileLabel: t('videoFileLabel', null, 'Video file')
+    };
   },
 
   // Ensure the main TOC sidebar drawer is injected into bard-sidenav-container
@@ -924,13 +890,26 @@ GemiBoost.UI = {
       } else if (item.type === 'file') {
         const fileIcon = document.createElement('span');
         fileIcon.className = `gemiboost-inline-icon gemiboost-icon-${category}`;
-        fileIcon.title = (category === 'quote' ? strings.quoteLabel : item.fileType) || strings.fileLabel;
+        const iconTitle = category === 'quote'
+          ? strings.quoteLabel
+          : (category === 'folder' ? strings.folderLabel : item.fileType);
+        fileIcon.title = iconTitle || strings.fileLabel;
         fileIcon.innerHTML = this.getAttachmentIconSvg(category);
         textSpan.appendChild(fileIcon);
       }
 
       let displayContent = item.display || '';
-      if (item.type === 'image') {
+      if (item.type === 'empty') {
+        displayContent = strings.emptyItemLabel;
+      } else if (item.type === 'file') {
+        if (category === 'audio' && item.fileName === 'Audio File') {
+          displayContent = `[${item.fileType || 'Audio'}] ${strings.audioFileLabel}`;
+          li.title = strings.audioFileLabel;
+        } else if (category === 'video' && item.fileName === 'Video File') {
+          displayContent = `[${item.fileType || 'Video'}] ${strings.videoFileLabel}`;
+          li.title = strings.videoFileLabel;
+        }
+      } else if (item.type === 'image') {
         const isPlaceholder = (val) => {
           if (GemiBoost.Extractor && GemiBoost.Extractor.isPlaceholderImageLabel) {
             return GemiBoost.Extractor.isPlaceholderImageLabel(val);
@@ -983,8 +962,9 @@ GemiBoost.UI = {
         if (item.isDefaultName || isPlaceholder(rawImageLabel) || !displayContent) {
           const total = item.totalImages || 1;
           const idx = item.imageIndex !== undefined ? item.imageIndex : (item.subIndex || 0);
-          const base = total > 1 ? `${strings.imageLabel} ${idx + 1}` : strings.imageLabel;
+          const base = total > 1 ? strings.imageLabelNumbered(idx + 1) : strings.imageLabel;
           displayContent = `[IMG] ${base}`;
+          li.title = base;
         }
       }
 

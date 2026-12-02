@@ -23,7 +23,8 @@ GemiBoost.Exporter = {
 
     this.isExporting = true;
     if (GemiBoost.UI) {
-      GemiBoost.UI.setExportButtonState('exporting', '正在准备导出全量对话...');
+      const preparingTip = GemiBoost.I18n?.t('exportPreparing', null, 'Preparing Markdown download...') || 'Preparing Markdown download...';
+      GemiBoost.UI.setExportButtonState('exporting', preparingTip);
     }
 
     try {
@@ -37,7 +38,8 @@ GemiBoost.Exporter = {
       }
 
       if (GemiBoost.UI) {
-        GemiBoost.UI.setExportButtonState('exporting', '正在组装对话内容...');
+        const assemblingTip = GemiBoost.I18n?.t('exportAssembling', null, 'Formatting conversation...') || 'Formatting conversation...';
+        GemiBoost.UI.setExportButtonState('exporting', assemblingTip);
       }
 
       // Load user export preferences (from popup switches)
@@ -61,7 +63,12 @@ GemiBoost.Exporter = {
       this.triggerDownload(markdown, filename);
 
       if (GemiBoost.UI) {
-        GemiBoost.UI.setExportButtonState('success', `已导出 ${conversationData.turns.length} 轮对话至 ${filename}`);
+        const successTip = GemiBoost.I18n?.t(
+          'exportSuccessDetail',
+          [String(conversationData.turns.length), filename],
+          'Downloaded $1 turns to $2'
+        ) || `Downloaded ${conversationData.turns.length} turns to ${filename}`;
+        GemiBoost.UI.setExportButtonState('success', successTip);
         if (GemiBoost.UI.scheduleButtonReset) {
           GemiBoost.UI.scheduleButtonReset('export', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
         } else {
@@ -91,7 +98,11 @@ GemiBoost.Exporter = {
       // Helper to update only the triggering button's state to prevent cross-contamination
       const updateSyncUI = (count) => {
         if (!GemiBoost.UI) return;
-        const msg = count ? `正在加载历史记录 (已加载 ${count} 条)...` : '正在同步更早的历史记录...';
+        const msg = count
+          ? (GemiBoost.I18n?.t('exportSyncProgress', [String(count)], 'Loading earlier history ($1 loaded)...') || `Loading earlier history (${count} loaded)...`)
+          : (target === 'obsidian'
+              ? (GemiBoost.I18n?.t('obsidianSyncing', null, 'Syncing earlier history for Obsidian...') || 'Syncing earlier history for Obsidian...')
+              : (GemiBoost.I18n?.t('exportSyncing', null, 'Syncing earlier history before download...') || 'Syncing earlier history before download...'));
         if (target === 'obsidian') {
           if (GemiBoost.UI.setObsidianButtonState) {
             GemiBoost.UI.setObsidianButtonState('syncing', msg);
@@ -231,7 +242,7 @@ GemiBoost.Exporter = {
   },
 
   // Format user turn according to heading hierarchy and truncation rules
-  formatUserTurn: function (turnIndex, userTurnData, isChinese, options = {}) {
+  formatUserTurn: function (turnIndex, userTurnData, _isChinese, options = {}) {
     const text = userTurnData && userTurnData.text ? userTurnData.text.trim() : '';
     const attachments = (userTurnData && userTurnData.attachments) || [];
 
@@ -240,9 +251,9 @@ GemiBoost.Exporter = {
       : (GemiBoost.Config?.SETTINGS?.DEFAULTS?.includePromptNumber ?? true);
     const includeNumber = shouldIncludeNumber && !!turnIndex;
 
-    const promptLabel = isChinese
-      ? (includeNumber ? `用户提问 #${turnIndex}` : '用户提问')
-      : (includeNumber ? `User Prompt #${turnIndex}` : 'User Prompt');
+    const promptLabel = includeNumber
+      ? (GemiBoost.I18n?.t('promptLabelNumbered', [String(turnIndex)], 'User Prompt #$1') || `User Prompt #${turnIndex}`)
+      : (GemiBoost.I18n?.t('promptLabel', null, 'User Prompt') || 'User Prompt');
     let heading = '';
     let quoteBlock = '';
     const attachmentQuotes = [];
@@ -290,7 +301,7 @@ GemiBoost.Exporter = {
           attachmentQuotes.push(`> ${attachments[i]}`);
         }
       } else {
-        heading = isChinese ? '未命名提问' : 'Untitled Prompt';
+        heading = GemiBoost.I18n?.t('untitledPrompt', null, 'Untitled Prompt') || 'Untitled Prompt';
       }
     }
 
@@ -312,17 +323,6 @@ GemiBoost.Exporter = {
   assembleMarkdown: function (conversationData, settings = {}) {
     const { title, url, account, turns } = conversationData;
 
-    // Detect environment language (Chinese vs English)
-    const allText = (title || '') + turns.map((t) => (t.user && t.user.text) || '').join('');
-    let isChinese = false;
-    if (typeof document !== 'undefined' && document.documentElement?.lang) {
-      isChinese = document.documentElement.lang.toLowerCase().startsWith('zh');
-    } else if (typeof navigator !== 'undefined' && navigator.language) {
-      isChinese = navigator.language.toLowerCase().startsWith('zh');
-    } else {
-      isChinese = /[\u4e00-\u9fa5]/.test(allText);
-    }
-
     const parts = [];
 
     // 1. Single Root Heading (H1)
@@ -331,11 +331,11 @@ GemiBoost.Exporter = {
     // 2. Document Metadata (based on user settings)
     const metaLines = [];
     if (settings.includeAccount && account) {
-      const accountLabel = isChinese ? '账号' : 'Account';
+      const accountLabel = GemiBoost.I18n?.t('accountInfo', null, 'Account') || 'Account';
       metaLines.push(`> **${accountLabel}:** ${account}`);
     }
     if (settings.includeLink && url) {
-      const linkLabel = isChinese ? '原始对话链接' : 'Original Chat Link';
+      const linkLabel = GemiBoost.I18n?.t('originalChatLink', null, 'Original Chat Link') || 'Original Chat Link';
       metaLines.push(`> **${linkLabel}:** [${url}](${url})`);
     }
 
@@ -347,7 +347,7 @@ GemiBoost.Exporter = {
     // 3. Conversation Turns
     turns.forEach((turn) => {
       // User turn (H2)
-      const userMarkdown = this.formatUserTurn(turn.turnIndex, turn.user, isChinese, settings);
+      const userMarkdown = this.formatUserTurn(turn.turnIndex, turn.user, false, settings);
       parts.push(userMarkdown);
 
       // AI response (demoted to H3+)
@@ -355,7 +355,7 @@ GemiBoost.Exporter = {
         const demotedModel = GemiBoost.Markdown.demoteAIHeadings(turn.model);
         parts.push(demotedModel);
       } else {
-        parts.push(isChinese ? '*(无回答内容)*' : '*(No response)*');
+        parts.push(GemiBoost.I18n?.t('emptyResponse', null, '*(No response)*') || '*(No response)*');
       }
 
       // Turn separator line
@@ -367,8 +367,8 @@ GemiBoost.Exporter = {
 
   // Sanitize filename according to cross-platform and length constraints
   sanitizeFilename: function (title) {
-    const isChinese = typeof title === 'string' && /[\u4e00-\u9fa5]/.test(title);
-    const defaultTitle = isChinese ? '未命名对话' : 'Untitled Conversation';
+    const defaultTitle =
+      GemiBoost.I18n?.t('defaultConversationTitle', null, 'Untitled Conversation') || 'Untitled Conversation';
 
     let cleanTitle = (title || '').trim();
     if (!cleanTitle || cleanTitle.toLowerCase() === 'gemini' || cleanTitle === 'Gemini_Conversation') {
@@ -457,7 +457,9 @@ GemiBoost.Exporter = {
 
     this.isExporting = true;
     const uiStrings = GemiBoost.UI && GemiBoost.UI.getStrings ? GemiBoost.UI.getStrings() : null;
-    const loadingMsg = uiStrings ? uiStrings.obsidianLoading : '正在准备导出至 Obsidian...';
+    const loadingMsg = uiStrings
+      ? uiStrings.obsidianLoading
+      : (GemiBoost.I18n?.t('obsidianLoading', null, 'Exporting to Obsidian...') || 'Exporting to Obsidian...');
     if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
       GemiBoost.UI.setObsidianButtonState('loading', loadingMsg);
     }
@@ -522,8 +524,10 @@ GemiBoost.Exporter = {
       this.triggerObsidianUri(obsidianUri);
 
       if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
-        const successPrefix = uiStrings ? uiStrings.obsidianSuccess.replace(/[！!]$/, '') : '已导出至 Obsidian';
-        GemiBoost.UI.setObsidianButtonState('success', `${successPrefix} (${notePath})`);
+        const successMsg =
+          GemiBoost.I18n?.t('obsidianSuccessWithPath', [notePath], 'Exported to Obsidian ($1)') ||
+          `Exported to Obsidian (${notePath})`;
+        GemiBoost.UI.setObsidianButtonState('success', successMsg);
         if (GemiBoost.UI.scheduleButtonReset) {
           GemiBoost.UI.scheduleButtonReset('obsidian', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
         } else {
