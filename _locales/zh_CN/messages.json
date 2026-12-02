@@ -282,8 +282,8 @@
     "description": "Obsidian 弹窗确认导出按钮文本。"
   },
   "closeTitle": {
-    "message": "关闭目录",
-    "description": "关闭按钮的提示与无障碍标签。"
+    "message": "关闭",
+    "description": "侧边栏抽屉与弹窗关闭按钮的提示及无障碍标签。"
   },
   "toggleTitle": {
     "message": "展开/收起目录",

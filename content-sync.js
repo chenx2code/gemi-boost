@@ -170,7 +170,7 @@ GemiBoost.Sync = {
     GemiBoost.Storage.clearChatCache(chatId);
 
     if (!silentUI && GemiBoost.UI) {
-      const loadingTip = GemiBoost.I18n?.t('syncLoading', null, 'Loading full history... (click to cancel)') || 'Loading full history... (click to cancel)';
+      const loadingTip = GemiBoost.I18n?.t('syncLoading', null, 'Syncing full history... (click to cancel)') || 'Syncing full history... (click to cancel)';
       GemiBoost.UI.setSyncButtonState('syncing', loadingTip);
     }
 
@@ -263,8 +263,8 @@ GemiBoost.Sync = {
           const progressTip = GemiBoost.I18n?.t(
             'syncProgress',
             [String(currCount)],
-            'Syncing... ($1 loaded, click to stop)'
-          ) || `Syncing... (${currCount} loaded, click to stop)`;
+            'Syncing history... ($1 loaded, click to stop)'
+          ) || `Syncing history... (${currCount} loaded, click to stop)`;
           GemiBoost.UI.setSyncButtonState('syncing', progressTip);
         }
         notifyWake();
@@ -330,8 +330,8 @@ GemiBoost.Sync = {
           const checkingTip = GemiBoost.I18n?.t(
             'syncCheckingTop',
             [String(prevCount)],
-            'Syncing... ($1 loaded, verifying top...)'
-          ) || `Syncing... (${prevCount} loaded, verifying top...)`;
+            'Syncing history... ($1 loaded, checking top...)'
+          ) || `Syncing history... (${prevCount} loaded, checking top...)`;
           GemiBoost.UI.setSyncButtonState('syncing', checkingTip);
         }
 
@@ -386,8 +386,8 @@ GemiBoost.Sync = {
       const completedTip = GemiBoost.I18n?.t(
         'syncCompleted',
         [String(finalTurnCount)],
-        'Synced all $1 history prompts'
-      ) || `Synced all ${finalTurnCount} history prompts`;
+        'Synced all $1 prompts'
+      ) || `Synced all ${finalTurnCount} prompts`;
       GemiBoost.UI.setSyncButtonState('synced', completedTip);
       if (GemiBoost.UI.scheduleButtonReset) {
         GemiBoost.UI.scheduleButtonReset('sync', GemiBoost.Config.TIMING.SYNC_ICON_FEEDBACK_MS);

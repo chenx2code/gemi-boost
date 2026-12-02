@@ -1366,8 +1366,8 @@ GemiBoost.Extractor = {
 
       if (!fileText && fileEl.querySelector?.('video, audio')) {
         const isAudioOnly = Boolean(fileEl.querySelector('audio') && !fileEl.querySelector('video'));
-        const audioLabel = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio File') || 'Audio File';
-        const videoLabel = GemiBoost.I18n?.t('videoFileLabel', null, 'Video File') || 'Video File';
+        const audioLabel = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio file') || 'Audio file';
+        const videoLabel = GemiBoost.I18n?.t('videoFileLabel', null, 'Video file') || 'Video file';
         attachments.push(isAudioOnly ? `[Audio] ${audioLabel}` : `[Video] ${videoLabel}`);
         return;
       }
@@ -1394,8 +1394,8 @@ GemiBoost.Extractor = {
       const category = fMeta.fileCategory;
 
       const folderFallback = GemiBoost.I18n?.t('folderLabel', null, 'Folder') || 'Folder';
-      const audioFallback = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio File') || 'Audio File';
-      const videoFallback = GemiBoost.I18n?.t('videoFileLabel', null, 'Video File') || 'Video File';
+      const audioFallback = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio file') || 'Audio file';
+      const videoFallback = GemiBoost.I18n?.t('videoFileLabel', null, 'Video file') || 'Video file';
       let attTag = '';
       if (isYouTube) {
         attTag = '[YouTube Video]';

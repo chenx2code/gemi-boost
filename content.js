@@ -234,8 +234,8 @@ GemiBoost.App = {
             const completedTip = GemiBoost.I18n?.t(
               'syncCompleted',
               [String(finalTurnCount)],
-              'Synced all $1 history prompts'
-            ) || `Synced all ${finalTurnCount} history prompts`;
+              'Synced all $1 prompts'
+            ) || `Synced all ${finalTurnCount} prompts`;
             GemiBoost.UI.setSyncButtonState('synced', completedTip);
             if (GemiBoost.UI.scheduleButtonReset) {
               GemiBoost.UI.scheduleButtonReset('sync', GemiBoost.Config.TIMING.SYNC_ICON_FEEDBACK_MS);

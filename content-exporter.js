@@ -23,7 +23,7 @@ GemiBoost.Exporter = {
 
     this.isExporting = true;
     if (GemiBoost.UI) {
-      const preparingTip = GemiBoost.I18n?.t('exportPreparing', null, 'Preparing full conversation export...') || 'Preparing full conversation export...';
+      const preparingTip = GemiBoost.I18n?.t('exportPreparing', null, 'Preparing Markdown download...') || 'Preparing Markdown download...';
       GemiBoost.UI.setExportButtonState('exporting', preparingTip);
     }
 
@@ -38,7 +38,7 @@ GemiBoost.Exporter = {
       }
 
       if (GemiBoost.UI) {
-        const assemblingTip = GemiBoost.I18n?.t('exportAssembling', null, 'Assembling conversation content...') || 'Assembling conversation content...';
+        const assemblingTip = GemiBoost.I18n?.t('exportAssembling', null, 'Formatting conversation...') || 'Formatting conversation...';
         GemiBoost.UI.setExportButtonState('exporting', assemblingTip);
       }
 
@@ -66,8 +66,8 @@ GemiBoost.Exporter = {
         const successTip = GemiBoost.I18n?.t(
           'exportSuccessDetail',
           [String(conversationData.turns.length), filename],
-          'Exported $1 turns to $2'
-        ) || `Exported ${conversationData.turns.length} turns to ${filename}`;
+          'Downloaded $1 turns to $2'
+        ) || `Downloaded ${conversationData.turns.length} turns to ${filename}`;
         GemiBoost.UI.setExportButtonState('success', successTip);
         if (GemiBoost.UI.scheduleButtonReset) {
           GemiBoost.UI.scheduleButtonReset('export', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
@@ -99,10 +99,10 @@ GemiBoost.Exporter = {
       const updateSyncUI = (count) => {
         if (!GemiBoost.UI) return;
         const msg = count
-          ? (GemiBoost.I18n?.t('exportSyncProgress', [String(count)], 'Loading history ($1 loaded)...') || `Loading history (${count} loaded)...`)
+          ? (GemiBoost.I18n?.t('exportSyncProgress', [String(count)], 'Loading earlier history ($1 loaded)...') || `Loading earlier history (${count} loaded)...`)
           : (target === 'obsidian'
-              ? (GemiBoost.I18n?.t('obsidianSyncing', null, 'Syncing history for Obsidian...') || 'Syncing history for Obsidian...')
-              : (GemiBoost.I18n?.t('exportSyncing', null, 'Syncing history for export...') || 'Syncing history for export...'));
+              ? (GemiBoost.I18n?.t('obsidianSyncing', null, 'Syncing earlier history for Obsidian...') || 'Syncing earlier history for Obsidian...')
+              : (GemiBoost.I18n?.t('exportSyncing', null, 'Syncing earlier history before download...') || 'Syncing earlier history before download...'));
         if (target === 'obsidian') {
           if (GemiBoost.UI.setObsidianButtonState) {
             GemiBoost.UI.setObsidianButtonState('syncing', msg);

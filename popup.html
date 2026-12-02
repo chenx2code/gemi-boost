@@ -33,7 +33,7 @@
           </div>
           <div class="setting-info">
             <span class="setting-title" id="linkTitle" data-i18n="settingLinkTitle">Conversation link</span>
-            <span class="setting-desc" id="linkDesc" data-i18n="settingLinkDesc">Add original chat link to Markdown export</span>
+            <span class="setting-desc" id="linkDesc" data-i18n="settingLinkDesc">Add original chat link to Markdown header</span>
           </div>
           <div class="switch-container">
             <input type="checkbox" id="includeLink" class="m3-switch-input">
@@ -82,8 +82,8 @@
             </svg>
           </div>
           <div class="setting-info">
-            <span class="setting-title" id="thinkingTitle" data-i18n="settingThinkingTitle">Thinking process</span>
-            <span class="setting-desc" id="thinkingDesc" data-i18n="settingThinkingDesc">Export Task and reasoning thoughts</span>
+            <span class="setting-title" id="thinkingTitle" data-i18n="settingThinkingTitle">Thought process</span>
+            <span class="setting-desc" id="thinkingDesc" data-i18n="settingThinkingDesc">Include model thinking and reasoning steps</span>
           </div>
           <div class="switch-container">
             <input type="checkbox" id="includeThinking" class="m3-switch-input">
@@ -108,7 +108,7 @@
           </div>
           <div class="setting-info">
             <span class="setting-title" id="promptNumberTitle" data-i18n="settingPromptNumberTitle">Prompt numbers</span>
-            <span class="setting-desc" id="promptNumberDesc" data-i18n="settingPromptNumberDesc">Add sequence numbers (e.g. ## 1.) to prompt headings</span>
+            <span class="setting-desc" id="promptNumberDesc" data-i18n="settingPromptNumberDesc">Add sequence numbers (e.g., ## 1.) to prompt headings</span>
           </div>
           <div class="switch-container">
             <input type="checkbox" id="includePromptNumber" class="m3-switch-input">
@@ -137,8 +137,8 @@
             </svg>
           </div>
           <div class="setting-info">
-            <span class="setting-title" id="notificationsTitle" data-i18n="settingNotificationsTitle">Desktop notifications</span>
-            <span class="setting-desc" id="notificationsDesc" data-i18n="settingNotificationsDesc">Notify when generation is complete (background only)</span>
+            <span class="setting-title" id="notificationsTitle" data-i18n="settingNotificationsTitle">Background alerts</span>
+            <span class="setting-desc" id="notificationsDesc" data-i18n="settingNotificationsDesc">Notify when Gemini finishes (background only)</span>
           </div>
           <div class="switch-container">
             <input type="checkbox" id="enableNotifications" class="m3-switch-input">
@@ -169,8 +169,8 @@
             </svg>
           </div>
           <div class="setting-info">
-            <span class="setting-title" id="obsidianPromptFolderTitle" data-i18n="obsidianPromptFolderTitle">Ask folder before export</span>
-            <span class="setting-desc" id="obsidianPromptFolderDesc" data-i18n="obsidianPromptFolderDesc">Prompt to choose a destination folder on each export</span>
+            <span class="setting-title" id="obsidianPromptFolderTitle" data-i18n="obsidianPromptFolderTitle">Ask for folder on export</span>
+            <span class="setting-desc" id="obsidianPromptFolderDesc" data-i18n="obsidianPromptFolderDesc">Choose folder and note title before each export</span>
           </div>
           <div class="switch-container">
             <input type="checkbox" id="obsidianPromptFolder" class="m3-switch-input">
@@ -194,8 +194,8 @@
             </svg>
           </div>
           <div class="setting-info">
-            <span class="setting-title" id="obsidianFolderTitle" data-i18n="obsidianFolderTitle">Default target folder</span>
-            <span class="setting-desc" id="obsidianFolderDesc" data-i18n="obsidianFolderDesc">Used when the switch above is disabled</span>
+            <span class="setting-title" id="obsidianFolderTitle" data-i18n="obsidianFolderTitle">Default folder</span>
+            <span class="setting-desc" id="obsidianFolderDesc" data-i18n="obsidianFolderDesc">Used when the option above is off</span>
           </div>
           <div class="input-container">
             <input type="text" id="obsidianFolder" class="m3-text-input" placeholder="Gemini" spellcheck="false">
@@ -213,7 +213,7 @@
           </div>
           <div class="setting-info">
             <span class="setting-title" id="obsidianVaultTitle" data-i18n="obsidianVaultTitle">Vault name</span>
-            <span class="setting-desc" id="obsidianVaultDesc" data-i18n="obsidianVaultDesc">Leave blank for active vault</span>
+            <span class="setting-desc" id="obsidianVaultDesc" data-i18n="obsidianVaultDesc">Leave blank to use the active vault</span>
           </div>
           <div class="input-container">
             <input type="text" id="obsidianVault" class="m3-text-input" placeholder="Default" data-i18n-placeholder="obsidianVaultPlaceholder" spellcheck="false">
