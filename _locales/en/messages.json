@@ -1,19 +1,19 @@
 {
   "extensionName": {
     "message": "Chat Outline for Google Gemini: Markdown, Obsidian Export & Notifications",
-    "description": "Extension title shown in Chrome Web Store, Edge Add-ons, and browser extension manager (max 75 chars)."
+    "description": "Store ASO title (73/75 chars)."
   },
   "extensionShortName": {
     "message": "GemiBoost",
-    "description": "Short extension name for narrow UI surfaces (max 12 chars)."
+    "description": "Short name for narrow UI spaces (9/12 chars)."
   },
   "extensionActionTitle": {
-    "message": "GemiBoost — Gemini Outline & Export",
+    "message": "GemiBoost — Outline & Export for Gemini",
     "description": "Hover tooltip on the browser toolbar icon."
   },
   "extensionDescription": {
-    "message": "Sidebar table of contents (TOC) for Gemini: sync full history, download Markdown, save to Obsidian Vault & get background alerts.",
-    "description": "Extension summary description shown in store listings (max 132 chars)."
+    "message": "Sidebar table of contents (TOC) for Gemini: long-chat navigation, Markdown download, Obsidian Vault export & desktop notifications.",
+    "description": "Store short description (131/132 chars)."
   },
   "popupTitle": {
     "message": "GemiBoost Settings",
