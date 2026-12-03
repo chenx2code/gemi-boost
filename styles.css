@@ -2,7 +2,7 @@
 /* GemiBoost Google Material Design 3 Styles for Gemini Web */
 
 :root {
-  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 
   /* Light Theme (Material Design 3 / Gemini UI) */
   --gb-container-bg: #ffffff;
@@ -52,6 +52,43 @@
   --gb-icon-file-color: #444746;
   --gb-success-color: #137333;
   --gb-success-bg: #e6f4ea;
+}
+
+/* Locale-scoped CJK font fallbacks to prevent Simplified Chinese glyphs from polluting TC/JA/KO UI */
+:root:lang(zh-CN),
+:root:lang(zh-Hans),
+#gemiboost-toc-inner:lang(zh-CN),
+#gemiboost-toc-inner:lang(zh-Hans),
+.gemiboost-modal-card:lang(zh-CN),
+.gemiboost-modal-card:lang(zh-Hans) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+}
+
+:root:lang(zh-TW),
+:root:lang(zh-HK),
+:root:lang(zh-MO),
+:root:lang(zh-Hant),
+#gemiboost-toc-inner:lang(zh-TW),
+#gemiboost-toc-inner:lang(zh-HK),
+#gemiboost-toc-inner:lang(zh-MO),
+#gemiboost-toc-inner:lang(zh-Hant),
+.gemiboost-modal-card:lang(zh-TW),
+.gemiboost-modal-card:lang(zh-HK),
+.gemiboost-modal-card:lang(zh-MO),
+.gemiboost-modal-card:lang(zh-Hant) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', Arial, sans-serif;
+}
+
+:root:lang(ja),
+#gemiboost-toc-inner:lang(ja),
+.gemiboost-modal-card:lang(ja) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', Arial, sans-serif;
+}
+
+:root:lang(ko),
+#gemiboost-toc-inner:lang(ko),
+.gemiboost-modal-card:lang(ko) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', Arial, sans-serif;
 }
 
 /* Dark Theme Support (Gemini Web Dark Palette) */

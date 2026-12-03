@@ -965,51 +965,13 @@ GemiBoost.UI = {
         }
       } else if (item.type === 'image') {
         const isPlaceholder = (val) => {
-          if (GemiBoost.Extractor && GemiBoost.Extractor.isPlaceholderImageLabel) {
+          if (GemiBoost.Utils && typeof GemiBoost.Utils.isPlaceholderImageLabel === 'function') {
+            return GemiBoost.Utils.isPlaceholderImageLabel(val);
+          }
+          if (GemiBoost.Extractor && typeof GemiBoost.Extractor.isPlaceholderImageLabel === 'function') {
             return GemiBoost.Extractor.isPlaceholderImageLabel(val);
           }
-          if (!val || typeof val !== 'string') return true;
-          const clean = val.trim().toLowerCase();
-          if (!clean) return true;
-          const isRealImageFile =
-            /\.(?:png|jpe?g|gif|webp|bmp|svg|ico|tiff?|heic|heif|avif|jfif)$/i.test(clean) &&
-            !clean.startsWith('show the uploaded image') &&
-            !clean.startsWith('open the uploaded image');
-          if (isRealImageFile) return false;
-          return (
-            clean === 'uploaded image preview' ||
-            clean === 'uploaded image' ||
-            clean === 'image preview' ||
-            clean === 'preview image' ||
-            clean === 'preview' ||
-            clean === 'image' ||
-            clean === '[image]' ||
-            clean === 'open image in lightbox' ||
-            clean === 'remove attachment' ||
-            clean === 'delete attachment' ||
-            clean === 'image attachment' ||
-            clean === 'user uploaded image' ||
-            clean === '图片' ||
-            clean === '上传的图片预览' ||
-            clean === '上传的图片' ||
-            clean === '图片预览' ||
-            clean === '预览图片' ||
-            clean === '移除图片' ||
-            clean === '删除图片' ||
-            clean === '移除附件' ||
-            clean === '删除附件' ||
-            clean === '图片附件' ||
-            clean.includes('in a lightbox') ||
-            clean.startsWith('show the uploaded image') ||
-            clean.startsWith('open image') ||
-            clean.startsWith('view image') ||
-            clean.startsWith('remove image') ||
-            clean.startsWith('delete image') ||
-            clean.startsWith('打开图片') ||
-            clean.startsWith('查看图片') ||
-            clean.startsWith('查看大图') ||
-            clean.startsWith('在灯箱中显示')
-          );
+          return !val || typeof val !== 'string' || !val.trim();
         };
 
         const rawImageLabel = (item.fileName || displayContent.replace(/^\[[^\]]+\]\s*/, '')).trim();

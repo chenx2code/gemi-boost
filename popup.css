@@ -1,6 +1,8 @@
 /* popup.css - GemiBoost Google Material Design 3 Settings */
 
 :root {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+
   /* Light theme color tokens (Material Design 3 / Gemini UI) */
   --md-sys-color-surface: #ffffff;
   --md-sys-color-surface-container: #f8fafd;
@@ -68,6 +70,27 @@
   --md-sys-color-success: #81c995;
 }
 
+/* Locale-scoped CJK font fallbacks to prevent Simplified Chinese glyphs from polluting TC/JA/KO UI */
+:root:lang(zh-CN),
+:root:lang(zh-Hans) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', Arial, sans-serif;
+}
+
+:root:lang(zh-TW),
+:root:lang(zh-HK),
+:root:lang(zh-MO),
+:root:lang(zh-Hant) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', Arial, sans-serif;
+}
+
+:root:lang(ja) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', Arial, sans-serif;
+}
+
+:root:lang(ko) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', Arial, sans-serif;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -78,7 +101,7 @@ body {
   width: 360px;
   background-color: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
-  font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  font-family: var(--gb-font-family);
   user-select: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
