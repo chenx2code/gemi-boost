@@ -44,7 +44,7 @@ GemiBoost.Markdown = {
       if (GemiBoost.Config?.SELECTORS?.THINKING_CONTAINER) {
         element.querySelectorAll(GemiBoost.Config.SELECTORS.THINKING_CONTAINER).forEach((el) => el.remove());
         if (element.matches?.(GemiBoost.Config.SELECTORS.THINKING_CONTAINER)) {
-          element.innerHTML = '';
+          element.replaceChildren();
         }
       }
     }
