@@ -70,7 +70,7 @@ GemiBoost.Markdown = {
     const el = node;
     const tagName = el.tagName.toLowerCase();
 
-    // 3. KaTeX math formulas
+    // 3. KaTeX and fallback [data-math] math formulas
     if (el.classList.contains('katex-display') || el.matches?.(GemiBoost.Config.SELECTORS.MATH_DISPLAY)) {
       const tex = this.extractTex(el);
       return tex ? `\n\n$$\n${tex}\n$$\n\n` : '';
@@ -79,6 +79,26 @@ GemiBoost.Markdown = {
     if (el.classList.contains('katex') || el.matches?.(GemiBoost.Config.SELECTORS.MATH_INLINE)) {
       const tex = this.extractTex(el);
       return tex ? `$${tex}$` : '';
+    }
+
+    // Fallback for unhydrated [data-math]/[data-tex] containers without rendered KaTeX nodes
+    if (
+      !context.isCodeBlock &&
+      tagName !== 'code-block' &&
+      tagName !== 'pre' &&
+      tagName !== 'code' &&
+      (el.hasAttribute?.('data-math') || el.hasAttribute?.('data-tex')) &&
+      !el.querySelector?.('.katex, .katex-display, p, ul, ol, table, pre, code-block')
+    ) {
+      const tex = this.getMathAttrTex(el);
+      if (tex) {
+        const isDisplay =
+          el.classList.contains('math-block') ||
+          tagName === 'div' ||
+          el.getAttribute('display') === 'block' ||
+          tex.includes('\n');
+        return isDisplay ? `\n\n$$\n${tex}\n$$\n\n` : `$${tex}$`;
+      }
     }
 
     // 4. Thinking process (Flash Thinking / Reasoning blocks / Task steps / Spark components)
@@ -390,14 +410,53 @@ GemiBoost.Markdown = {
     return result;
   },
 
-  // Extract LaTeX source string from KaTeX or MathJax element
+  // Read trimmed LaTeX source from data-tex or data-math attribute
+  getMathAttrTex: function (element) {
+    if (!element || typeof element.getAttribute !== 'function') return '';
+    const dataTex = (element.getAttribute('data-tex') || '').trim();
+    if (dataTex) return dataTex;
+    const dataMath = (element.getAttribute('data-math') || '').trim();
+    return dataMath;
+  },
+
+  // Climb bounded wrapper ancestors (e.g. .math-inline[data-math] > .katex) to recover math source
+  findAncestorMathAttr: function (element) {
+    const stopTags = new Set([
+      'p', 'ul', 'ol', 'li', 'table', 'td', 'th', 'blockquote',
+      'pre', 'code-block', 'message-content', 'model-response'
+    ]);
+    let ancestor = element ? element.parentElement : null;
+    let hops = 0;
+
+    while (ancestor && hops < 4) {
+      const ancestorTag = ancestor.tagName ? ancestor.tagName.toLowerCase() : '';
+      if (stopTags.has(ancestorTag)) break;
+      if (ancestor.querySelector?.('p, ul, ol, table, pre, code-block')) break;
+      if (ancestor.querySelectorAll && ancestor.querySelectorAll('.katex:not(.katex *)').length > 1) break;
+
+      const ancestorTex = this.getMathAttrTex(ancestor);
+      if (ancestorTex) return ancestorTex;
+
+      ancestor = ancestor.parentElement;
+      hops++;
+    }
+
+    return '';
+  },
+
+  // Extract LaTeX source string from KaTeX, MathJax, or ancestor [data-math] wrapper
   extractTex: function (element) {
-    const annotation = element.querySelector(GemiBoost.Config.SELECTORS.MATH_TEX_ANNOTATION);
+    const annotationSel = GemiBoost.Config?.SELECTORS?.MATH_TEX_ANNOTATION || 'annotation[encoding="application/x-tex"]';
+    const annotation = element.querySelector?.(annotationSel);
     if (annotation && annotation.textContent) {
       return annotation.textContent.trim();
     }
-    const texAttr = element.getAttribute('data-tex') || element.getAttribute('data-math');
-    if (texAttr) return texAttr.trim();
+
+    const ownTexAttr = this.getMathAttrTex(element);
+    if (ownTexAttr) return ownTexAttr;
+
+    const ancestorTexAttr = this.findAncestorMathAttr(element);
+    if (ancestorTexAttr) return ancestorTexAttr;
 
     return element.textContent ? element.textContent.trim() : '';
   },
