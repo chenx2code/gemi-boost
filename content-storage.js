@@ -823,8 +823,7 @@ GemiBoost.Storage = {
 
     if (this.isContextValid()) {
       try {
-        const storage = chrome.storage.local || chrome.storage.sync;
-        storage.get([key, 'includeLink', 'includeAccount', 'includePromptNumber', 'enableNotifications', 'obsidianFolder', 'obsidianVault', 'obsidianSilent', 'obsidianPromptFolder', 'obsidianFolderHistory'], (res) => {
+        chrome.storage.local.get([key, 'includeLink', 'includeAccount', 'includePromptNumber', 'enableNotifications', 'obsidianFolder', 'obsidianVault', 'obsidianSilent', 'obsidianPromptFolder', 'obsidianFolderHistory'], (res) => {
           if (!res) return callback(defaults);
           if (res[key] && typeof res[key] === 'object') {
             const merged = { ...defaults, ...res[key] };
@@ -897,13 +896,7 @@ GemiBoost.Storage = {
 
     if (this.isContextValid()) {
       try {
-        const storage = chrome.storage.local || chrome.storage.sync;
-        storage.set({ [key]: toSave, ...toSave }, () => {
-          if (chrome.storage.sync && storage !== chrome.storage.sync) {
-            try {
-              chrome.storage.sync.set({ [key]: toSave, ...toSave });
-            } catch (e) {}
-          }
+        chrome.storage.local.set({ [key]: toSave, ...toSave }, () => {
           if (callback) callback();
         });
       } catch (e) {

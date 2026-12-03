@@ -29,9 +29,6 @@ GemiBoost.Exporter = {
     }
 
     try {
-      if (GemiBoost.Extractor && !GemiBoost.Extractor._pageAccountInfo && GemiBoost.Extractor.requestPageAccount) {
-        GemiBoost.Extractor.requestPageAccount();
-      }
       // 1. Ensure conversation is fully loaded from top to bottom (or wait seamlessly if sync active)
       const isReady = await this.ensureFullHistoryLoaded('markdown');
       if (!isReady) {
@@ -48,6 +45,7 @@ GemiBoost.Exporter = {
 
       // Load user export preferences (from popup switches)
       const settings = await this.loadExportSettings();
+      await this.prepareAccountForExport(settings);
       const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
       if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
         if (GemiBoost.UI) {
@@ -95,6 +93,7 @@ GemiBoost.Exporter = {
       }
     } finally {
       this.isExporting = false;
+      GemiBoost.Extractor?.clearPageAccountInfo?.();
     }
   },
 
@@ -251,6 +250,13 @@ GemiBoost.Exporter = {
         checkWithCache(GemiBoost.App?.cachedChatData || null);
       }
     });
+  },
+
+  // Fetch active account metadata on demand only when includeAccount is enabled
+  prepareAccountForExport: async function (settings) {
+    if (settings && settings.includeAccount && GemiBoost.Extractor?.ensurePageAccount) {
+      await GemiBoost.Extractor.ensurePageAccount();
+    }
   },
 
   // Load export settings from storage (async Promise)
@@ -525,9 +531,6 @@ GemiBoost.Exporter = {
     }
 
     try {
-      if (GemiBoost.Extractor && !GemiBoost.Extractor._pageAccountInfo && GemiBoost.Extractor.requestPageAccount) {
-        GemiBoost.Extractor.requestPageAccount();
-      }
       // 1. Ensure conversation is fully loaded from top to bottom (or wait seamlessly if sync active)
       const isReady = await this.ensureFullHistoryLoaded('obsidian');
       if (!isReady) {
@@ -543,6 +546,7 @@ GemiBoost.Exporter = {
 
       // Load user export preferences (from popup switches and settings)
       const settings = await this.loadExportSettings();
+      await this.prepareAccountForExport(settings);
       const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
       if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
         if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
@@ -613,6 +617,7 @@ GemiBoost.Exporter = {
       }
     } finally {
       this.isExporting = false;
+      GemiBoost.Extractor?.clearPageAccountInfo?.();
     }
   },
 

@@ -733,6 +733,7 @@ GemiBoost.App = {
         this._lastStableItems = null;
         this._lastDomTurnCount = 0;
         this._pendingEdit = null;
+        GemiBoost.Extractor?.clearPageAccountInfo?.();
 
         if (this.isCatalogOpen) {
           const container = document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER);

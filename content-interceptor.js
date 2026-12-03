@@ -1,6 +1,6 @@
 // content-interceptor.js
 // Runs in the page MAIN world at document_start to passively capture image URL-to-filename mappings
-// from Gemini's batchexecute / StreamGenerate responses, local File object URLs, and WIZ_global_data account email.
+// from Gemini's batchexecute / StreamGenerate responses and local File object URLs, plus on-demand account lookup.
 
 (() => {
   if (window.__gemiBoostInterceptorInstalled) return;
@@ -36,7 +36,6 @@
     typeof window.location !== 'undefined' ? window.location.pathname : '',
     typeof window.location !== 'undefined' ? window.location.search : ''
   );
-  let lastEmittedPageAccount = '';
 
   function getWizAccountEmail() {
     try {
@@ -50,11 +49,8 @@
     }
   }
 
-  function emitPageAccount(force = false) {
+  function emitPageAccount() {
     const email = getWizAccountEmail();
-    if (!email) return;
-    if (!force && email === lastEmittedPageAccount) return;
-    lastEmittedPageAccount = email;
     try {
       window.postMessage(
         {
@@ -121,7 +117,7 @@
     if (!trimmed || trimmed.length > 260) return false;
     if (/^https?:\/\//i.test(trimmed)) return false;
     if (trimmed.startsWith('$')) return false;
-    if (/[\\\/\r\n\0]/.test(trimmed)) return false;
+    if (/[\\\/\r\n\x00]/.test(trimmed)) return false;
     if (OPAQUE_ID_RE.test(trimmed)) return false;
     if (isPlaceholderText(trimmed.toLowerCase())) return false;
     return true;
@@ -462,23 +458,14 @@
     };
   }
 
-  // Emit WIZ_global_data account email once parsed and replay on ISOLATED world request
-  emitPageAccount(false);
-  if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('DOMContentLoaded', () => emitPageAccount(false), { once: true });
-  }
-  if (typeof window.addEventListener === 'function') {
-    window.addEventListener('load', () => emitPageAccount(false), { once: true });
-  }
-
-  // Replay accumulated entries, RPC activity state, and active account email when ISOLATED world initializes
+  // Replay accumulated entries, RPC activity state, or on-demand account email on ISOLATED world request
   window.addEventListener('message', (event) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data;
     if (!data || data.source !== 'gemiboost-isolated') return;
 
     if (data.type === 'REQUEST_PAGE_ACCOUNT') {
-      emitPageAccount(true);
+      emitPageAccount();
       return;
     }
 

@@ -114,10 +114,24 @@ GemiBoost.Extractor = {
   rpcActivity: { inFlightCount: 0, lastPhase: 'idle', lastUpdatedAt: 0 },
   _rpcActivityListeners: new Set(),
   _pageAccountInfo: null,
+  _pageAccountWaiters: [],
 
   // Return latest batchexecute RPC activity snapshot from MAIN world
   getRpcActivity: function () {
     return this.rpcActivity;
+  },
+
+  // Clear transient MAIN-world account info and settle any pending waiters
+  clearPageAccountInfo: function () {
+    this._pageAccountInfo = null;
+    if (this._pageAccountWaiters.length > 0) {
+      const waiters = this._pageAccountWaiters.splice(0);
+      waiters.forEach((finish) => {
+        try {
+          finish(null);
+        } catch (e) {}
+      });
+    }
   },
 
   // Request active page account email from MAIN-world WIZ_global_data bridge
@@ -132,6 +146,37 @@ GemiBoost.Extractor = {
         window.location.origin
       );
     } catch (e) {}
+  },
+
+  // Request active page account email on demand and wait briefly for MAIN-world reply
+  ensurePageAccount: function (timeoutMs = 50) {
+    if (typeof window === 'undefined' || typeof window.postMessage !== 'function') {
+      return Promise.resolve(null);
+    }
+    this.initImageFilenameBridge();
+
+    const activeUrlIndex = GemiBoost.Utils?.getAccountIndex
+      ? GemiBoost.Utils.getAccountIndex()
+      : null;
+    if (this._getMatchedPageAccountEmail(activeUrlIndex, '')) {
+      return Promise.resolve(this._pageAccountInfo);
+    }
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let timer = null;
+      const finish = (info) => {
+        if (settled) return;
+        settled = true;
+        if (timer !== null) clearTimeout(timer);
+        const idx = this._pageAccountWaiters.indexOf(finish);
+        if (idx !== -1) this._pageAccountWaiters.splice(idx, 1);
+        resolve(info || null);
+      };
+      this._pageAccountWaiters.push(finish);
+      timer = setTimeout(() => finish(this._pageAccountInfo), timeoutMs);
+      this.requestPageAccount();
+    });
   },
 
   // Subscribe to MAIN-world RPC activity changes (returns unsubscribe handler)
@@ -167,6 +212,12 @@ GemiBoost.Extractor = {
                 ? String(data.accountIndex).trim()
                 : null
           };
+        } else {
+          this._pageAccountInfo = null;
+        }
+        if (this._pageAccountWaiters.length > 0) {
+          const waiters = this._pageAccountWaiters.splice(0);
+          waiters.forEach((finish) => finish(this._pageAccountInfo));
         }
         return;
       }
@@ -209,7 +260,6 @@ GemiBoost.Extractor = {
         },
         window.location.origin
       );
-      this.requestPageAccount();
     } catch (e) {}
   },
 

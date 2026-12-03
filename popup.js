@@ -151,13 +151,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Load preferences from local storage cache
   const storage =
-    typeof chrome !== 'undefined' && chrome.storage
-      ? chrome.storage.local || chrome.storage.sync
+    typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
+      ? chrome.storage.local
       : null;
-  const expectedStorageArea =
-    typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local && storage === chrome.storage.local
-      ? 'local'
-      : 'sync';
   let initialLoadDone = !storage;
   const dirtyKeys = new Set();
 
@@ -170,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (typeof chrome !== 'undefined' && chrome.storage?.onChanged?.addListener) {
       chrome.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName !== expectedStorageArea) return;
+        if (areaName !== 'local') return;
         if (changes[STORAGE_KEY]?.newValue && typeof changes[STORAGE_KEY].newValue === 'object') {
           syncPreservedFromSource(changes[STORAGE_KEY].newValue, null);
         }
@@ -234,11 +230,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const commitSettings = (settingsObj) => {
       if (storage) {
         storage.set({ [STORAGE_KEY]: settingsObj, ...settingsObj }, () => {
-          if (chrome.storage.sync && storage !== chrome.storage.sync) {
-            try {
-              chrome.storage.sync.set({ [STORAGE_KEY]: settingsObj, ...settingsObj });
-            } catch (e) {}
-          }
           showSavedFeedback();
         });
       } else {
