@@ -134,9 +134,32 @@ GemiBoost.Config = {
   // Cache schema version for invalidating stale formats
   CACHE_VERSION: 5,
 
+  // Chat cache storage limits and LRU index configuration
+  CACHE: {
+    INDEX_KEY: 'gemiboost_chat_index',
+    KEY_PREFIX: 'gemiboost_chat_',
+    MAX_CHATS: 80,
+    MAX_TOTAL_BYTES: 6 * 1024 * 1024,
+    MAX_SINGLE_CHAT_BYTES: 2 * 1024 * 1024,
+    TOUCH_INTERVAL_MS: 5 * 60 * 1000,
+    LOCAL_FALLBACK_MAX_CHATS: 25,
+    LOCAL_FALLBACK_MAX_BYTES: 1024 * 1024
+  },
+
   // User configurable preferences and storage keys
   SETTINGS: {
     STORAGE_KEY: 'gemiboost_export_settings',
+    LEGACY_KEYS: [
+      'includeLink',
+      'includeAccount',
+      'includePromptNumber',
+      'enableNotifications',
+      'obsidianFolder',
+      'obsidianVault',
+      'obsidianSilent',
+      'obsidianPromptFolder',
+      'obsidianFolderHistory'
+    ],
     DEFAULTS: {
       includeLink: false,
       includeAccount: false,

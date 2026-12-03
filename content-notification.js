@@ -64,11 +64,16 @@ window.GemiBoost = window.GemiBoost || {};
     const storageKey = (GemiBoost.Config && GemiBoost.Config.SETTINGS && GemiBoost.Config.SETTINGS.STORAGE_KEY) || 'gemiboost_export_settings';
 
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.get(['enableNotifications', storageKey], (result) => {
-        if (result && result.enableNotifications !== undefined) {
-          enableNotifications = result.enableNotifications !== false;
-        } else if (result && result[storageKey] && result[storageKey].enableNotifications !== undefined) {
+      chrome.storage.local.get([storageKey, 'enableNotifications'], (result) => {
+        if (
+          result &&
+          result[storageKey] &&
+          typeof result[storageKey] === 'object' &&
+          result[storageKey].enableNotifications !== undefined
+        ) {
           enableNotifications = result[storageKey].enableNotifications !== false;
+        } else if (result && result.enableNotifications !== undefined) {
+          enableNotifications = result.enableNotifications !== false;
         } else {
           enableNotifications = true;
         }
@@ -76,10 +81,15 @@ window.GemiBoost = window.GemiBoost || {};
 
       chrome.storage.onChanged.addListener((changes, namespace) => {
         if (namespace === 'local') {
-          if (changes.enableNotifications) {
-            enableNotifications = changes.enableNotifications.newValue !== false;
-          } else if (changes[storageKey] && changes[storageKey].newValue && changes[storageKey].newValue.enableNotifications !== undefined) {
+          if (
+            changes[storageKey] &&
+            changes[storageKey].newValue &&
+            typeof changes[storageKey].newValue === 'object' &&
+            changes[storageKey].newValue.enableNotifications !== undefined
+          ) {
             enableNotifications = changes[storageKey].newValue.enableNotifications !== false;
+          } else if (changes.enableNotifications && changes.enableNotifications.newValue !== undefined) {
+            enableNotifications = changes.enableNotifications.newValue !== false;
           }
         }
       });

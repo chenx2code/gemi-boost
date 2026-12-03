@@ -108,18 +108,76 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const parseStorageResult = (res) => {
+  const LEGACY_FLAT_KEYS = Array.isArray(CONFIG_SETTINGS?.LEGACY_KEYS)
+    ? CONFIG_SETTINGS.LEGACY_KEYS
+    : [
+        'includeLink',
+        'includeAccount',
+        'includePromptNumber',
+        'enableNotifications',
+        'obsidianFolder',
+        'obsidianVault',
+        'obsidianSilent',
+        'obsidianPromptFolder',
+        'obsidianFolderHistory'
+      ];
+
+  const ALL_STORAGE_KEYS = [STORAGE_KEY, ...LEGACY_FLAT_KEYS];
+
+  // Load preferences from local storage cache
+  const storage =
+    typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
+      ? chrome.storage.local
+      : null;
+  let initialLoadDone = !storage;
+  let legacyCleanupPending = false;
+  const dirtyKeys = new Set();
+
+  const cleanupLegacyFlatKeys = (keysToRemove) => {
+    if (!storage || !Array.isArray(keysToRemove) || keysToRemove.length === 0) {
+      legacyCleanupPending = false;
+      return;
+    }
+    storage.remove(keysToRemove, () => {
+      if (typeof chrome === 'undefined' || !chrome.runtime?.lastError) {
+        legacyCleanupPending = false;
+      }
+    });
+  };
+
+  const parseStorageResult = (res, autoMigrate = true) => {
     let settings = { ...DEFAULT_SETTINGS };
+    const presentLegacyKeys = res
+      ? LEGACY_FLAT_KEYS.filter((lk) => Object.prototype.hasOwnProperty.call(res, lk))
+      : [];
+    legacyCleanupPending = presentLegacyKeys.length > 0;
+
     if (res && res[STORAGE_KEY] && typeof res[STORAGE_KEY] === 'object') {
       settings = { ...DEFAULT_SETTINGS, ...res[STORAGE_KEY] };
+      delete settings.includeThinking;
+      let backfilled = false;
       if (!Array.isArray(res[STORAGE_KEY].obsidianFolderHistory) && Array.isArray(res.obsidianFolderHistory)) {
         settings.obsidianFolderHistory = res.obsidianFolderHistory;
+        backfilled = true;
       }
       if (res[STORAGE_KEY].obsidianSilent === undefined && res.obsidianSilent !== undefined) {
         settings.obsidianSilent = !!res.obsidianSilent;
+        backfilled = true;
       }
       syncPreservedFromSource(res[STORAGE_KEY], res);
-    } else if (res) {
+
+      if (autoMigrate && storage && presentLegacyKeys.length > 0) {
+        if (backfilled) {
+          storage.set({ [STORAGE_KEY]: settings }, () => {
+            if (typeof chrome === 'undefined' || !chrome.runtime?.lastError) {
+              cleanupLegacyFlatKeys(presentLegacyKeys);
+            }
+          });
+        } else {
+          cleanupLegacyFlatKeys(presentLegacyKeys);
+        }
+      }
+    } else if (res && presentLegacyKeys.length > 0) {
       settings = {
         includeLink: res.includeLink !== undefined ? !!res.includeLink : DEFAULT_SETTINGS.includeLink,
         includeAccount: res.includeAccount !== undefined ? !!res.includeAccount : DEFAULT_SETTINGS.includeAccount,
@@ -132,30 +190,17 @@ document.addEventListener('DOMContentLoaded', () => {
         obsidianFolderHistory: Array.isArray(res.obsidianFolderHistory) ? res.obsidianFolderHistory : DEFAULT_SETTINGS.obsidianFolderHistory
       };
       syncPreservedFromSource(settings, res);
+
+      if (autoMigrate && storage) {
+        storage.set({ [STORAGE_KEY]: settings }, () => {
+          if (typeof chrome === 'undefined' || !chrome.runtime?.lastError) {
+            cleanupLegacyFlatKeys(presentLegacyKeys);
+          }
+        });
+      }
     }
     return settings;
   };
-
-  const ALL_STORAGE_KEYS = [
-    STORAGE_KEY,
-    'includeLink',
-    'includeAccount',
-    'includePromptNumber',
-    'enableNotifications',
-    'obsidianFolder',
-    'obsidianVault',
-    'obsidianSilent',
-    'obsidianPromptFolder',
-    'obsidianFolderHistory'
-  ];
-
-  // Load preferences from local storage cache
-  const storage =
-    typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local
-      ? chrome.storage.local
-      : null;
-  let initialLoadDone = !storage;
-  const dirtyKeys = new Set();
 
   if (storage) {
     storage.get(ALL_STORAGE_KEYS, (res) => {
@@ -169,6 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (areaName !== 'local') return;
         if (changes[STORAGE_KEY]?.newValue && typeof changes[STORAGE_KEY].newValue === 'object') {
           syncPreservedFromSource(changes[STORAGE_KEY].newValue, null);
+          return;
         }
         if (changes.obsidianFolderHistory && Array.isArray(changes.obsidianFolderHistory.newValue)) {
           preservedSettings.obsidianFolderHistory = changes.obsidianFolderHistory.newValue.slice();
@@ -229,7 +275,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const commitSettings = (settingsObj) => {
       if (storage) {
-        storage.set({ [STORAGE_KEY]: settingsObj, ...settingsObj }, () => {
+        storage.set({ [STORAGE_KEY]: settingsObj }, () => {
+          const lastError = typeof chrome !== 'undefined' ? chrome.runtime?.lastError : null;
+          if (lastError) {
+            console.warn('[GemiBoost] Failed to save settings:', lastError);
+            return;
+          }
+          if (legacyCleanupPending) {
+            cleanupLegacyFlatKeys(LEGACY_FLAT_KEYS);
+          }
           showSavedFeedback();
         });
       } else {
@@ -242,7 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (storage && !initialLoadDone) {
       storage.get(ALL_STORAGE_KEYS, (res) => {
-        const stored = parseStorageResult(res);
+        const stored = parseStorageResult(res, false);
         initialLoadDone = true;
         applySettingsToUI(stored, dirtyKeys);
         commitSettings(collectCurrentSettings());
