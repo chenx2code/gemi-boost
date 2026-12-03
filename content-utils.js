@@ -3,7 +3,182 @@
 
 window.GemiBoost = window.GemiBoost || {};
 
-GemiBoost.Utils = {
+(function () {
+  'use strict';
+
+  const IMAGE_EXTENSION_RE = /\.(?:png|jpe?g|gif|webp|bmp|svg|ico|tiff?|heic|heif|avif|jfif|dng|raw|psd)$/i;
+  const ATTACHMENT_ACTION_PREFIX_RE = /^(?:open|view|preview|download|remove|delete|show|打开|查看|预览|下载|移除|删除|開啟|打開|檢視|預覽|下載|刪除)\s+/i;
+  const VIEWER_PROMPT_PREFIXES = [
+    'show the uploaded image',
+    'open the uploaded image'
+  ];
+
+  // Exact lowercase UI placeholder labels across EN, zh-CN, zh-TW/HK, JA, and KO
+  const PLACEHOLDER_IMAGE_EXACT_LABELS = new Set([
+    // English
+    'uploaded image preview',
+    'uploaded image',
+    'image preview',
+    'preview image',
+    'preview',
+    'image',
+    '[image]',
+    'open image in lightbox',
+    'remove attachment',
+    'delete attachment',
+    'image attachment',
+    'user uploaded image',
+    'download image',
+    // Simplified Chinese
+    '图片',
+    '上传的图片预览',
+    '上传的图片',
+    '图片预览',
+    '预览图片',
+    '预览',
+    '移除图片',
+    '删除图片',
+    '移除附件',
+    '删除附件',
+    '图片附件',
+    '用户上传的图片',
+    '下载图片',
+    // Traditional Chinese
+    '圖片',
+    '上傳的圖片預覽',
+    '上傳的圖片',
+    '圖片預覽',
+    '預覽圖片',
+    '預覽',
+    '移除圖片',
+    '刪除圖片',
+    '移除附件',
+    '刪除附件',
+    '圖片附件',
+    '使用者上傳的圖片',
+    '用戶上傳的圖片',
+    '下載圖片',
+    // Japanese
+    '画像',
+    'アップロードした画像のプレビュー',
+    'アップロードされた画像のプレビュー',
+    'アップロードした画像',
+    'アップロードされた画像',
+    '画像のプレビュー',
+    '画像プレビュー',
+    'プレビュー画像',
+    'プレビュー',
+    '画像を削除',
+    '画像を削除する',
+    '添付ファイルを削除',
+    '添付ファイルを削除する',
+    '添付を削除',
+    '画像添付',
+    '添付画像',
+    'ユーザーがアップロードした画像',
+    'ユーザーによってアップロードされた画像',
+    '画像をダウンロード',
+    // Korean
+    '이미지',
+    '업로드한 이미지 미리보기',
+    '업로드된 이미지 미리보기',
+    '업로드한 이미지 미리 보기',
+    '업로드된 이미지 미리 보기',
+    '업로드한 이미지',
+    '업로드된 이미지',
+    '이미지 미리보기',
+    '이미지 미리 보기',
+    '미리보기 이미지',
+    '미리 보기 이미지',
+    '미리보기',
+    '미리 보기',
+    '이미지 삭제',
+    '이미지 제거',
+    '첨부파일 삭제',
+    '첨부 파일 삭제',
+    '첨부파일 제거',
+    '첨부 파일 제거',
+    '이미지 첨부',
+    '첨부 이미지',
+    '첨부된 이미지',
+    '사용자가 업로드한 이미지',
+    '이미지 다운로드'
+  ]);
+
+  const PLACEHOLDER_IMAGE_SUBSTRINGS = [
+    'in a lightbox',
+    'in the lightbox',
+    '在灯箱中',
+    '在燈箱中',
+    '燈箱中顯示',
+    'ライトボックス',
+    '라이트박스'
+  ];
+
+  const PLACEHOLDER_IMAGE_PREFIXES = [
+    // English
+    'show the uploaded image',
+    'open the uploaded image',
+    'open image',
+    'view image',
+    'remove image',
+    'delete image',
+    'preview image',
+    // Simplified Chinese
+    '打开图片',
+    '查看图片',
+    '查看大图',
+    '在灯箱中显示',
+    '显示上传的图片',
+    '打开上传的图片',
+    '预览图片',
+    // Traditional Chinese
+    '開啟圖片',
+    '打開圖片',
+    '檢視圖片',
+    '查看圖片',
+    '檢視大圖',
+    '查看大圖',
+    '在燈箱中顯示',
+    '顯示上傳的圖片',
+    '開啟上傳的圖片',
+    '預覽圖片',
+    // Japanese
+    '画像を開く',
+    '画像を表示',
+    '画像をプレビュー',
+    '画像を拡大',
+    '拡大表示',
+    'アップロードした画像を表示',
+    'アップロードされた画像を表示',
+    'アップロードした画像を開く',
+    'アップロードされた画像を開く',
+    // Korean
+    '이미지 열기',
+    '이미지 보기',
+    '크게 보기',
+    '큰 이미지로 보기',
+    '업로드한 이미지 보기',
+    '업로드된 이미지 보기',
+    '업로드한 이미지 표시',
+    '업로드된 이미지 표시',
+    '업로드한 이미지 열기',
+    '업로드된 이미지 열기'
+  ];
+
+  // Trailing action-verb forms used in SOV languages (Japanese / Korean)
+  const PLACEHOLDER_IMAGE_SUFFIXES = [
+    '画像を表示',
+    '画像を開く',
+    '画像を削除',
+    '画像を拡大',
+    '이미지 보기',
+    '이미지 열기',
+    '이미지 삭제',
+    '이미지 제거'
+  ];
+
+  GemiBoost.Utils = {
   // Debounce function to limit execution frequency (with optional .cancel() helper)
   debounce: function (func, wait) {
     let timeout = null;
@@ -290,8 +465,43 @@ GemiBoost.Utils = {
   stripSlashCommand: function (text) {
     if (!text) return '';
     return text.replace(/^\/[a-zA-Z0-9_\-\.]+\s*/, '').trim();
+  },
+
+  // Strip localized UI action verb prefixes from attachment aria-labels (e.g. "Open report.pdf")
+  stripAttachmentActionPrefix: function (label) {
+    if (!label || typeof label !== 'string') return '';
+    return label.replace(ATTACHMENT_ACTION_PREFIX_RE, '').trim();
+  },
+
+  // Identify generic UI placeholder labels vs real image filenames across supported locales
+  isPlaceholderImageLabel: function (val) {
+    if (!val || typeof val !== 'string') return true;
+    const clean = val.trim().toLowerCase();
+    if (!clean) return true;
+
+    if (
+      IMAGE_EXTENSION_RE.test(clean) &&
+      !VIEWER_PROMPT_PREFIXES.some((prefix) => clean.startsWith(prefix))
+    ) {
+      return false;
+    }
+
+    if (PLACEHOLDER_IMAGE_EXACT_LABELS.has(clean)) {
+      return true;
+    }
+
+    if (PLACEHOLDER_IMAGE_SUBSTRINGS.some((substr) => clean.includes(substr))) {
+      return true;
+    }
+
+    if (PLACEHOLDER_IMAGE_PREFIXES.some((prefix) => clean.startsWith(prefix))) {
+      return true;
+    }
+
+    return PLACEHOLDER_IMAGE_SUFFIXES.some((suffix) => clean.endsWith(suffix));
   }
-};
+  };
+})();
 
 // Global alias for backwards compatibility
 window.Utils = GemiBoost.Utils;

@@ -11,53 +11,18 @@ GemiBoost.Extractor = {
 
   // Identify generic UI placeholder labels vs real image filenames
   isPlaceholderImageLabel: function (val) {
-    if (!val || typeof val !== 'string') return true;
-    const clean = val.trim().toLowerCase();
-    if (!clean) return true;
-
-    const hasImageExt = /\.(?:png|jpe?g|gif|webp|bmp|svg|ico|tiff?|heic|heif|avif|jfif|dng|raw|psd)$/i.test(clean);
-    if (
-      hasImageExt &&
-      !clean.startsWith('show the uploaded image') &&
-      !clean.startsWith('open the uploaded image')
-    ) {
-      return false;
+    if (GemiBoost.Utils && typeof GemiBoost.Utils.isPlaceholderImageLabel === 'function') {
+      return GemiBoost.Utils.isPlaceholderImageLabel(val);
     }
+    return !val || typeof val !== 'string' || !val.trim();
+  },
 
-    return (
-      clean === 'uploaded image preview' ||
-      clean === 'uploaded image' ||
-      clean === 'image preview' ||
-      clean === 'preview image' ||
-      clean === 'preview' ||
-      clean === 'image' ||
-      clean === '[image]' ||
-      clean === 'open image in lightbox' ||
-      clean === 'remove attachment' ||
-      clean === 'delete attachment' ||
-      clean === 'image attachment' ||
-      clean === 'user uploaded image' ||
-      clean === '图片' ||
-      clean === '上传的图片预览' ||
-      clean === '上传的图片' ||
-      clean === '图片预览' ||
-      clean === '预览图片' ||
-      clean === '移除图片' ||
-      clean === '删除图片' ||
-      clean === '移除附件' ||
-      clean === '删除附件' ||
-      clean === '图片附件' ||
-      clean.includes('in a lightbox') ||
-      clean.startsWith('show the uploaded image') ||
-      clean.startsWith('open image') ||
-      clean.startsWith('view image') ||
-      clean.startsWith('remove image') ||
-      clean.startsWith('delete image') ||
-      clean.startsWith('打开图片') ||
-      clean.startsWith('查看图片') ||
-      clean.startsWith('查看大图') ||
-      clean.startsWith('在灯箱中显示')
-    );
+  // Strip localized UI action prefixes before inspecting attachment filenames
+  _stripAttachmentActionPrefix: function (label) {
+    if (GemiBoost.Utils && typeof GemiBoost.Utils.stripAttachmentActionPrefix === 'function') {
+      return GemiBoost.Utils.stripAttachmentActionPrefix(label);
+    }
+    return typeof label === 'string' ? label.trim() : '';
   },
 
   // Set key in bounded Map to avoid unbounded growth over long sessions
@@ -391,9 +356,7 @@ GemiBoost.Extractor = {
 
       const variants = [cand];
       if (entry.allowStrip) {
-        const stripped = cand
-          .replace(/^(?:open|view|preview|download|remove|delete|打开|查看|预览|下载|移除|删除)\s+/i, '')
-          .trim();
+        const stripped = this._stripAttachmentActionPrefix(cand);
         if (stripped && stripped !== cand) {
           variants.push(stripped);
         }
@@ -597,9 +560,7 @@ GemiBoost.Extractor = {
     const buttons = el.querySelectorAll?.('button[aria-label]') || [];
     for (const btn of buttons) {
       const label = (btn.getAttribute?.('aria-label') || '').trim();
-      const cleaned = label
-        .replace(/^(?:open|view|preview|download|remove|delete|show|打开|查看|预览|下载|移除|删除)\s+/i, '')
-        .trim();
+      const cleaned = this._stripAttachmentActionPrefix(label);
       const extMatch = cleaned.match(/\.([a-zA-Z0-9]{1,10})$/);
       if (
         extMatch &&
@@ -1125,7 +1086,7 @@ GemiBoost.Extractor = {
         for (const btn of btns) {
           const btnLabel = btn.getAttribute('aria-label');
           if (btnLabel && !isPlaceholder(btnLabel)) {
-            const stripped = btnLabel.replace(/^(?:remove|delete|view|open|preview|download|show|移除|删除|查看|打开|预览|下载)\s+/i, '').trim();
+            const stripped = this._stripAttachmentActionPrefix(btnLabel);
             if (stripped && !isPlaceholder(stripped)) {
               const extMatch = stripped.match(/([^\/\\:*\?"<>|]+\.[a-zA-Z0-9]{2,5})$/);
               if (extMatch) heuristicCandidates.push(extMatch[1]);
@@ -1137,7 +1098,7 @@ GemiBoost.Extractor = {
 
       for (const cand of heuristicCandidates) {
         if (cand && !isPlaceholder(cand)) {
-          const cleaned = cand.replace(/^(?:remove|delete|view|open|preview|download|移除|删除|查看|打开|预览|下载)\s+/i, '').trim();
+          const cleaned = this._stripAttachmentActionPrefix(cand);
           if (cleaned && !isPlaceholder(cleaned)) {
             realName = cleaned;
             break;
@@ -1317,9 +1278,7 @@ GemiBoost.Extractor = {
     const btns = fileEl.querySelectorAll?.('button[aria-label]') || [];
     for (const btn of btns) {
       const label = (btn.getAttribute?.('aria-label') || '').trim();
-      const cleanedLabel = label
-        .replace(/^(?:open|view|preview|download|remove|delete|打开|查看|预览|下载|移除|删除)\s+/i, '')
-        .trim();
+      const cleanedLabel = this._stripAttachmentActionPrefix(label);
       const extMatch = cleanedLabel.match(/\.([a-zA-Z0-9]{1,10})$/);
       if (
         extMatch &&
