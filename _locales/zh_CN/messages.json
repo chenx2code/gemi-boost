@@ -1,19 +1,19 @@
 {
   "extensionName": {
-    "message": "GemiBoost - Google Gemini 对话目录与导出增强",
-    "description": "扩展显示名称。"
+    "message": "Google Gemini 对话目录、侧边栏导航、Markdown 下载、Obsidian 导出与后台回复提醒",
+    "description": "应用商店主标题（55/75 字符）。"
   },
   "extensionShortName": {
     "message": "GemiBoost",
-    "description": "窄空间下的扩展短名称。"
+    "description": "窄空间短名称（9/12 字符）。"
   },
   "extensionActionTitle": {
-    "message": "GemiBoost 设置",
-    "description": "浏览器工具栏图标悬停提示。"
+    "message": "GemiBoost — Gemini 对话目录与导出",
+    "description": "浏览器工具栏图标悬停提示（26 字符）。"
   },
   "extensionDescription": {
-    "message": "Google Gemini 网页版增强工具：自动生成对话目录、平滑跳转、一键导出 Markdown 与 Obsidian，并支持后台回复桌面提醒。",
-    "description": "扩展功能简介。"
+    "message": "增强 Google Gemini 使用体验：提供长对话侧边栏大纲与快速跳转，支持加载完整对话历史、一键保存并备份聊天记录为 Markdown 与 Obsidian，并在后台生成完成时发送桌面通知。",
+    "description": "应用商店简短描述（98/132 字符）。"
   },
   "popupTitle": {
     "message": "GemiBoost 设置",
