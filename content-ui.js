@@ -3,6 +3,218 @@
 
 window.GemiBoost = window.GemiBoost || {};
 
+(function () {
+  'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const ATTACHMENT_ICON_CATEGORIES = new Set([
+    'folder',
+    'code',
+    'pdf',
+    'table',
+    'text',
+    'audio',
+    'video',
+    'archive',
+    'quote',
+    'image',
+    'file'
+  ]);
+
+  const SVG_ICONS = {
+    obsidian: {
+      attrs: { viewBox: '0 0 24 24', width: '13.5', height: '13.5', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: [
+        'M9.643 14.012c.615-.183 1.605-.465 2.745-.534-.684-1.725-.849-3.235-.716-4.579.153-1.552.7-2.847 1.234-3.95.114-.235.223-.454.328-.664.149-.297.289-.577.42-.86.217-.47.378-.885.46-1.27.08-.38.08-.719-.014-1.044-.095-.325-.297-.675-.681-1.06a1.6 1.6 0 00-1.475.36l-4.95 4.453a1.602 1.602 0 00-.512.952l-.427 2.83c.67.592 2.327 2.317 3.335 4.71.09.213.174.432.253.656zM5.855 9.937c-.024.1-.057.197-.099.29L3.14 16.058a1.602 1.602 0 00.313 1.772l4.117 4.24c2.102-3.102 1.795-6.02.835-8.3-.728-1.73-1.832-3.083-2.55-3.833z',
+        'M8.52 22.57c.073.01.146.018.22.02.781.023 2.095.091 3.16.288.87.16 2.593.642 4.011 1.056 1.082.316 2.197-.548 2.354-1.664.115-.814.33-1.735.725-2.58l-.009.004c-.67-1.87-1.523-3.077-2.417-3.847a5.294 5.294 0 00-2.777-1.258c-1.541-.216-2.952.189-3.841.45.532 2.218.368 4.828-1.425 7.53z',
+        'M19.676 18.538a69.072 69.072 0 001.858-2.952.811.811 0 00-.061-.901c-.516-.684-1.504-2.075-2.042-3.362-.554-1.323-.636-3.378-.64-4.378a1.708 1.708 0 00-.359-1.051L15.235 1.83a3.757 3.757 0 01-.076.545c-.107.503-.307 1.004-.536 1.498-.135.29-.29.601-.446.915-.105.21-.21.42-.31.626-.517 1.068-.998 2.227-1.132 3.59-.125 1.262.046 2.73.814 4.484.128.01.257.025.386.043a6.364 6.364 0 013.327 1.506c.916.79 1.743 1.921 2.414 3.5z'
+      ]
+    },
+    export: {
+      attrs: { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z']
+    },
+    sync: {
+      attrs: { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z']
+    },
+    close: {
+      attrs: { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z']
+    },
+    toggle: {
+      attrs: { viewBox: '0 0 24 24', width: '22', height: '22', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z']
+    },
+    check: {
+      attrs: { viewBox: '0 0 24 24', width: '16', height: '16', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z']
+    },
+    spinnerRing: {
+      attrs: {
+        viewBox: '0 0 24 24',
+        width: '16',
+        height: '16',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '2.5',
+        'stroke-linecap': 'round',
+        'aria-hidden': 'true'
+      },
+      shapes: [{ tag: 'circle', cx: '12', cy: '12', r: '9', 'stroke-dasharray': '40 18' }]
+    },
+    emptyList: {
+      attrs: { viewBox: '0 0 24 24', width: '22', height: '22', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z']
+    },
+    folder: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z']
+    },
+    code: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z']
+    },
+    pdf: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9.5 8.5c0 .83-.67 1.5-1.5 1.5H7v2H5.5V8H8c.83 0 1.5.67 1.5 1.5v2zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V8H13c.83 0 1.5.67 1.5 1.5v4zm4-3.5H17v1h1.5v1.5H17v2h-1.5V8h3v1.5z']
+    },
+    table: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM5 7h14v2H5V7zm0 4h6v8H5v-8zm14 8h-6v-8h6v8z']
+    },
+    text: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z']
+    },
+    audio: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z']
+    },
+    video: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-10 12.5v-9l6 4.5-6 4.5z']
+    },
+    archive: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10h-2v-2h2v2zm0-4h-2v-2h2v2zm-2-4V6h2v2h-2z']
+    },
+    quote: {
+      attrs: {
+        viewBox: '0 0 24 24',
+        width: '12',
+        height: '12',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '2.2',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      },
+      shapes: ['M9.5 6 C5 6 3 8 3 10.5 V12 C3 14.5 5.5 16 8.5 16 H20.5 M15.5 11 L20.5 16 L15.5 21']
+    },
+    image: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z']
+    },
+    file: {
+      attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z']
+    }
+  };
+
+  // Safely build an HTML element without HTML string parsing
+  function createEl(tag, options = {}, children = []) {
+    const el = document.createElement(tag);
+    if (options.id) el.id = options.id;
+    if (options.className) el.className = options.className;
+    if (options.text !== undefined && options.text !== null) {
+      el.textContent = String(options.text);
+    }
+    if (options.attrs) {
+      for (const [key, val] of Object.entries(options.attrs)) {
+        if (val !== undefined && val !== null) {
+          el.setAttribute(key, String(val));
+        }
+      }
+    }
+    if (options.dataset) {
+      for (const [key, val] of Object.entries(options.dataset)) {
+        if (val !== undefined && val !== null) {
+          el.dataset[key] = String(val);
+        }
+      }
+    }
+    if (options.style) {
+      Object.assign(el.style, options.style);
+    }
+    const childList = Array.isArray(children) ? children : [children];
+    for (const child of childList) {
+      if (child === null || child === undefined || child === false) continue;
+      el.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+    }
+    return el;
+  }
+
+  // Safely build an SVG element and its primitives in the SVG namespace
+  function createSvg(attrs = {}, shapes = []) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    for (const [key, val] of Object.entries(attrs)) {
+      if (val !== undefined && val !== null) {
+        svg.setAttribute(key, String(val));
+      }
+    }
+    for (const spec of shapes) {
+      if (!spec) continue;
+      const { tag = 'path', ...nodeAttrs } = typeof spec === 'string' ? { d: spec } : spec;
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [key, val] of Object.entries(nodeAttrs)) {
+        if (val !== undefined && val !== null) {
+          node.setAttribute(key, String(val));
+        }
+      }
+      svg.appendChild(node);
+    }
+    return svg;
+  }
+
+  // Build an SVG icon node from the centralized SVG_ICONS registry
+  function createSvgIcon(name, attrsOverride = {}) {
+    const spec = SVG_ICONS[name] || SVG_ICONS.file;
+    return createSvg({ ...spec.attrs, ...attrsOverride }, spec.shapes);
+  }
+
+  // Build a GPU-composited spinner wrapper around an SVG icon
+  function createSpinnerNode(iconName, attrsOverride = {}) {
+    return createEl(
+      'span',
+      { className: 'gemiboost-spinner-composited' },
+      createSvgIcon(iconName, attrsOverride)
+    );
+  }
+
+  // Detect Material "more_vert" kebab menu icon via DOM text/attributes without serializing HTML
+  function hasMoreVertIcon(btn) {
+    if (!btn) return false;
+    if ((btn.textContent || '').includes('more_vert')) return true;
+    const classAttr = btn.getAttribute?.('class') || '';
+    if (classAttr.toLowerCase().includes('more_vert')) return true;
+    const ownAttrs = ['fonticon', 'data-mat-icon-name', 'svgicon', 'data-icon', 'aria-label'];
+    for (const attr of ownAttrs) {
+      const val = btn.getAttribute?.(attr);
+      if (val && val.toLowerCase().includes('more_vert')) return true;
+    }
+    if (typeof btn.querySelector === 'function') {
+      return Boolean(
+        btn.querySelector(
+          '[fonticon*="more_vert" i], [data-mat-icon-name*="more_vert" i], [svgicon*="more_vert" i], [data-icon*="more_vert" i], [aria-label*="more_vert" i], [class*="more_vert" i]'
+        )
+      );
+    }
+    return false;
+  }
+
 GemiBoost.UI = {
   _items: [],
   _scrollSpyBound: false,
@@ -80,69 +292,78 @@ GemiBoost.UI = {
 
     const strings = this.getStrings();
 
-    container = document.createElement('div');
-    container.id = containerId;
+    container = createEl('div', { id: containerId });
+    const innerWrapper = createEl('div', { id: GemiBoost.Config.DOM_IDS.INNER });
 
-    const innerWrapper = document.createElement('div');
-    innerWrapper.id = GemiBoost.Config.DOM_IDS.INNER;
+    const titleGroup = createEl('div', { className: 'gemiboost-toc-title-group' }, [
+      createEl('span', { className: 'gemiboost-toc-title', text: strings.title }),
+      createEl('span', {
+        id: 'gemiboost-toc-badge',
+        className: 'gemiboost-toc-badge is-hidden',
+        text: '0'
+      })
+    ]);
 
-    const header = document.createElement('div');
-    header.className = 'gemiboost-toc-header';
-    header.innerHTML = `
-      <div class="gemiboost-toc-title-group">
-        <span class="gemiboost-toc-title">${strings.title}</span>
-        <span id="gemiboost-toc-badge" class="gemiboost-toc-badge is-hidden">0</span>
-      </div>
-      <div class="gemiboost-toc-header-actions">
-        <button id="${GemiBoost.Config.DOM_IDS.OBSIDIAN_BTN}" class="gemiboost-toc-obsidian-btn" title="${strings.obsidianIdle}" aria-label="${strings.obsidianIdle}" data-state="idle">
-          <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="currentColor">
-            <path d="M9.643 14.012c.615-.183 1.605-.465 2.745-.534-.684-1.725-.849-3.235-.716-4.579.153-1.552.7-2.847 1.234-3.95.114-.235.223-.454.328-.664.149-.297.289-.577.42-.86.217-.47.378-.885.46-1.27.08-.38.08-.719-.014-1.044-.095-.325-.297-.675-.681-1.06a1.6 1.6 0 00-1.475.36l-4.95 4.453a1.602 1.602 0 00-.512.952l-.427 2.83c.67.592 2.327 2.317 3.335 4.71.09.213.174.432.253.656zM5.855 9.937c-.024.1-.057.197-.099.29L3.14 16.058a1.602 1.602 0 00.313 1.772l4.117 4.24c2.102-3.102 1.795-6.02.835-8.3-.728-1.73-1.832-3.083-2.55-3.833z"/>
-            <path d="M8.52 22.57c.073.01.146.018.22.02.781.023 2.095.091 3.16.288.87.16 2.593.642 4.011 1.056 1.082.316 2.197-.548 2.354-1.664.115-.814.33-1.735.725-2.58l-.009.004c-.67-1.87-1.523-3.077-2.417-3.847a5.294 5.294 0 00-2.777-1.258c-1.541-.216-2.952.189-3.841.45.532 2.218.368 4.828-1.425 7.53z"/>
-            <path d="M19.676 18.538a69.072 69.072 0 001.858-2.952.811.811 0 00-.061-.901c-.516-.684-1.504-2.075-2.042-3.362-.554-1.323-.636-3.378-.64-4.378a1.708 1.708 0 00-.359-1.051L15.235 1.83a3.757 3.757 0 01-.076.545c-.107.503-.307 1.004-.536 1.498-.135.29-.29.601-.446.915-.105.21-.21.42-.31.626-.517 1.068-.998 2.227-1.132 3.59-.125 1.262.046 2.73.814 4.484.128.01.257.025.386.043a6.364 6.364 0 013.327 1.506c.916.79 1.743 1.921 2.414 3.5z"/>
-          </svg>
-        </button>
-        <button id="${GemiBoost.Config.DOM_IDS.EXPORT_BTN}" class="gemiboost-toc-export-btn" title="${strings.exportIdle}" aria-label="${strings.exportIdle}" data-state="idle">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
-          </svg>
-        </button>
-        <button id="${GemiBoost.Config.DOM_IDS.SYNC_BTN}" class="gemiboost-toc-sync-btn" title="${strings.syncIdle}" aria-label="${strings.syncIdle}" data-state="idle">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-          </svg>
-        </button>
-        <button class="gemiboost-toc-close" title="${strings.closeTitle}" aria-label="${strings.closeTitle}">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/>
-          </svg>
-        </button>
-      </div>
-    `;
+    const headerActionConfigs = [
+      {
+        id: GemiBoost.Config.DOM_IDS.OBSIDIAN_BTN,
+        className: 'gemiboost-toc-obsidian-btn',
+        label: strings.obsidianIdle,
+        state: 'idle',
+        icon: 'obsidian',
+        onClick: onObsidian
+      },
+      {
+        id: GemiBoost.Config.DOM_IDS.EXPORT_BTN,
+        className: 'gemiboost-toc-export-btn',
+        label: strings.exportIdle,
+        state: 'idle',
+        icon: 'export',
+        onClick: onExport
+      },
+      {
+        id: GemiBoost.Config.DOM_IDS.SYNC_BTN,
+        className: 'gemiboost-toc-sync-btn',
+        label: strings.syncIdle,
+        state: 'idle',
+        icon: 'sync',
+        onClick: onSync
+      },
+      {
+        className: 'gemiboost-toc-close',
+        label: strings.closeTitle,
+        icon: 'close',
+        onClick: onClose
+      }
+    ];
 
-    const closeBtn = header.querySelector('.gemiboost-toc-close');
-    closeBtn.addEventListener('click', () => {
-      if (onClose) onClose();
-    });
-
-    const obsidianBtn = header.querySelector(`#${GemiBoost.Config.DOM_IDS.OBSIDIAN_BTN}`);
-    if (obsidianBtn) {
-      obsidianBtn.addEventListener('click', () => {
-        if (onObsidian) onObsidian();
+    const headerActions = headerActionConfigs.map((cfg) => {
+      const btn = createEl(
+        'button',
+        {
+          id: cfg.id,
+          className: cfg.className,
+          attrs: {
+            type: 'button',
+            title: cfg.label,
+            'aria-label': cfg.label
+          },
+          dataset: cfg.state ? { state: cfg.state } : undefined
+        },
+        createSvgIcon(cfg.icon)
+      );
+      btn.addEventListener('click', () => {
+        if (cfg.onClick) cfg.onClick();
       });
-    }
-
-    const syncBtn = header.querySelector(`#${GemiBoost.Config.DOM_IDS.SYNC_BTN}`);
-    syncBtn.addEventListener('click', () => {
-      if (onSync) onSync();
+      return btn;
     });
 
-    const exportBtn = header.querySelector(`#${GemiBoost.Config.DOM_IDS.EXPORT_BTN}`);
-    exportBtn.addEventListener('click', () => {
-      if (onExport) onExport();
-    });
+    const header = createEl('div', { className: 'gemiboost-toc-header' }, [
+      titleGroup,
+      createEl('div', { className: 'gemiboost-toc-header-actions' }, headerActions)
+    ]);
 
-    const list = document.createElement('ul');
-    list.id = GemiBoost.Config.DOM_IDS.LIST;
+    const list = createEl('ul', { id: GemiBoost.Config.DOM_IDS.LIST });
 
     innerWrapper.appendChild(header);
     innerWrapper.appendChild(list);
@@ -189,7 +410,7 @@ GemiBoost.UI = {
       const topBarButtons = topBar.querySelectorAll('button, [role="button"]');
       for (let btn of topBarButtons) {
         const ariaLabel = (btn.getAttribute('aria-label') || '').toLowerCase();
-        if (ariaLabel.includes('conversation') || ariaLabel.includes('actions') || btn.innerHTML.includes('more_vert')) {
+        if (ariaLabel.includes('conversation') || ariaLabel.includes('actions') || hasMoreVertIcon(btn)) {
           const rect = btn.getBoundingClientRect();
           if (rect.top >= 0 && rect.top <= 80) {
             kebabBtn = btn;
@@ -211,7 +432,7 @@ GemiBoost.UI = {
         const isActionBtn =
           ariaLabel.includes('open menu for conversation actions') ||
           (ariaLabel.includes('conversation') && ariaLabel.includes('actions')) ||
-          btn.innerHTML.includes('more_vert');
+          hasMoreVertIcon(btn);
 
         if (isActionBtn) {
           const rect = btn.getBoundingClientRect();
@@ -261,16 +482,19 @@ GemiBoost.UI = {
   // Build the toggle button element
   buildButtonElement: function (onClick) {
     const strings = this.getStrings();
-    const toggleBtn = document.createElement('button');
-    toggleBtn.id = GemiBoost.Config.DOM_IDS.TOGGLE_BTN;
-    toggleBtn.classList.add('gemiboost-native-btn');
-    toggleBtn.title = strings.toggleTitle;
-    toggleBtn.setAttribute('aria-label', strings.toggleTitle);
-    toggleBtn.innerHTML = `
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-        <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/>
-      </svg>
-    `;
+    const toggleBtn = createEl(
+      'button',
+      {
+        id: GemiBoost.Config.DOM_IDS.TOGGLE_BTN,
+        className: 'gemiboost-native-btn',
+        attrs: {
+          type: 'button',
+          title: strings.toggleTitle,
+          'aria-label': strings.toggleTitle
+        }
+      },
+      createSvgIcon('toggle')
+    );
     toggleBtn.addEventListener('click', () => {
       if (onClick) onClick();
     });
@@ -543,14 +767,14 @@ GemiBoost.UI = {
       if (nextGroup === 'spin') {
         btn.classList.remove(cfg.successClass);
         btn.classList.add(cfg.spinClass);
-        btn.innerHTML = cfg.spinHtml;
+        btn.replaceChildren(cfg.buildSpin());
       } else if (nextGroup === 'success') {
         btn.classList.remove(cfg.spinClass);
         btn.classList.add(cfg.successClass);
-        btn.innerHTML = cfg.successHtml;
+        btn.replaceChildren(cfg.buildSuccess());
       } else {
         btn.classList.remove(cfg.spinClass, cfg.successClass);
-        btn.innerHTML = cfg.idleHtml;
+        btn.replaceChildren(cfg.buildIdle());
       }
     }
 
@@ -570,23 +794,9 @@ GemiBoost.UI = {
         successState: 'synced',
         spinClass: 'is-syncing',
         successClass: 'is-synced',
-        spinHtml: `
-          <span class="gemiboost-spinner-composited">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-              <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-            </svg>
-          </span>
-        `,
-        successHtml: `
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-          </svg>
-        `,
-        idleHtml: `
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
-          </svg>
-        `,
+        buildSpin: () => createSpinnerNode('sync', { width: '16', height: '16' }),
+        buildSuccess: () => createSvgIcon('check'),
+        buildIdle: () => createSvgIcon('sync', { width: '16', height: '16' }),
         defaultTooltip: (s) => (s === 'syncing' ? strings.syncLoading : s === 'synced' ? strings.syncSuccess : strings.syncIdle)
       },
       state,
@@ -605,23 +815,9 @@ GemiBoost.UI = {
         successState: 'success',
         spinClass: 'is-loading',
         successClass: 'is-success',
-        spinHtml: `
-          <span class="gemiboost-spinner-composited">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <circle cx="12" cy="12" r="9" stroke-dasharray="40 18" />
-            </svg>
-          </span>
-        `,
-        successHtml: `
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-          </svg>
-        `,
-        idleHtml: `
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
-          </svg>
-        `,
+        buildSpin: () => createSpinnerNode('spinnerRing'),
+        buildSuccess: () => createSvgIcon('check'),
+        buildIdle: () => createSvgIcon('export'),
         defaultTooltip: (s) => (s === 'syncing' ? strings.exportSyncing : s === 'exporting' ? strings.exportLoading : s === 'success' ? strings.exportSuccess : strings.exportIdle)
       },
       state,
@@ -640,25 +836,9 @@ GemiBoost.UI = {
         successState: 'success',
         spinClass: 'is-loading',
         successClass: 'is-success',
-        spinHtml: `
-          <span class="gemiboost-spinner-composited">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
-              <circle cx="12" cy="12" r="9" stroke-dasharray="40 18" />
-            </svg>
-          </span>
-        `,
-        successHtml: `
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
-          </svg>
-        `,
-        idleHtml: `
-          <svg viewBox="0 0 24 24" width="13.5" height="13.5" fill="currentColor">
-            <path d="M9.643 14.012c.615-.183 1.605-.465 2.745-.534-.684-1.725-.849-3.235-.716-4.579.153-1.552.7-2.847 1.234-3.95.114-.235.223-.454.328-.664.149-.297.289-.577.42-.86.217-.47.378-.885.46-1.27.08-.38.08-.719-.014-1.044-.095-.325-.297-.675-.681-1.06a1.6 1.6 0 00-1.475.36l-4.95 4.453a1.602 1.602 0 00-.512.952l-.427 2.83c.67.592 2.327 2.317 3.335 4.71.09.213.174.432.253.656zM5.855 9.937c-.024.1-.057.197-.099.29L3.14 16.058a1.602 1.602 0 00.313 1.772l4.117 4.24c2.102-3.102 1.795-6.02.835-8.3-.728-1.73-1.832-3.083-2.55-3.833z"/>
-            <path d="M8.52 22.57c.073.01.146.018.22.02.781.023 2.095.091 3.16.288.87.16 2.593.642 4.011 1.056 1.082.316 2.197-.548 2.354-1.664.115-.814.33-1.735.725-2.58l-.009.004c-.67-1.87-1.523-3.077-2.417-3.847a5.294 5.294 0 00-2.777-1.258c-1.541-.216-2.952.189-3.841.45.532 2.218.368 4.828-1.425 7.53z"/>
-            <path d="M19.676 18.538a69.072 69.072 0 001.858-2.952.811.811 0 00-.061-.901c-.516-.684-1.504-2.075-2.042-3.362-.554-1.323-.636-3.378-.64-4.378a1.708 1.708 0 00-.359-1.051L15.235 1.83a3.757 3.757 0 01-.076.545c-.107.503-.307 1.004-.536 1.498-.135.29-.29.601-.446.915-.105.21-.21.42-.31.626-.517 1.068-.998 2.227-1.132 3.59-.125 1.262.046 2.73.814 4.484.128.01.257.025.386.043a6.364 6.364 0 013.327 1.506c.916.79 1.743 1.921 2.414 3.5z"/>
-          </svg>
-        `,
+        buildSpin: () => createSpinnerNode('spinnerRing'),
+        buildSuccess: () => createSvgIcon('check'),
+        buildIdle: () => createSvgIcon('obsidian'),
         defaultTooltip: (s) => (s === 'syncing' ? strings.obsidianSyncing : s === 'loading' ? strings.obsidianLoading : s === 'success' ? strings.obsidianSuccess : strings.obsidianIdle)
       },
       state,
@@ -677,106 +857,39 @@ GemiBoost.UI = {
       existing.parentNode.removeChild(existing);
     }
 
-    const overlay = document.createElement('div');
-    overlay.id = 'gemiboost-obsidian-modal';
-    overlay.className = 'gemiboost-modal-overlay';
-
-    // Build history chips placeholder (populated via safe DOM APIs below)
+    // Build history chips safely via DOM APIs when folder history exists
     const foldersToDisplay = Array.from(new Set([defaultFolder, ...(Array.isArray(historyFolders) ? historyFolders : [])]))
       .filter(Boolean)
       .slice(0, 5);
 
-    let chipsHtml = '';
+    const titleInput = createEl('input', {
+      id: 'gemiboost-input-title',
+      className: 'gemiboost-modal-input',
+      attrs: { type: 'text', spellcheck: 'false', autocomplete: 'off' }
+    });
+    titleInput.value = title || '';
+
+    const folderInput = createEl('input', {
+      id: 'gemiboost-input-folder',
+      className: 'gemiboost-modal-input',
+      attrs: {
+        type: 'text',
+        placeholder: strings.obsidianModalFolderPlaceholder,
+        spellcheck: 'false',
+        autocomplete: 'off'
+      }
+    });
+    folderInput.value = defaultFolder || 'Gemini';
+
+    let chipsRow = null;
     if (foldersToDisplay.length > 0) {
-      chipsHtml = `
-        <div class="gemiboost-modal-chips-row">
-          <span class="gemiboost-modal-chips-label">${strings.obsidianModalRecentLabel}</span>
-          <div class="gemiboost-modal-chips-list"></div>
-        </div>
-      `;
-    }
-
-    overlay.innerHTML = `
-      <div class="gemiboost-modal-card" role="dialog" aria-modal="true" aria-labelledby="gemiboost-modal-title">
-        <div class="gemiboost-modal-header">
-          <div class="gemiboost-modal-brand">
-            <span class="gemiboost-modal-icon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                <path d="M9.643 14.012c.615-.183 1.605-.465 2.745-.534-.684-1.725-.849-3.235-.716-4.579.153-1.552.7-2.847 1.234-3.95.114-.235.223-.454.328-.664.149-.297.289-.577.42-.86.217-.47.378-.885.46-1.27.08-.38.08-.719-.014-1.044-.095-.325-.297-.675-.681-1.06a1.6 1.6 0 00-1.475.36l-4.95 4.453a1.602 1.602 0 00-.512.952l-.427 2.83c.67.592 2.327 2.317 3.335 4.71.09.213.174.432.253.656zM5.855 9.937c-.024.1-.057.197-.099.29L3.14 16.058a1.602 1.602 0 00.313 1.772l4.117 4.24c2.102-3.102 1.795-6.02.835-8.3-.728-1.73-1.832-3.083-2.55-3.833z"/>
-                <path d="M8.52 22.57c.073.01.146.018.22.02.781.023 2.095.091 3.16.288.87.16 2.593.642 4.011 1.056 1.082.316 2.197-.548 2.354-1.664.115-.814.33-1.735.725-2.58l-.009.004c-.67-1.87-1.523-3.077-2.417-3.847a5.294 5.294 0 00-2.777-1.258c-1.541-.216-2.952.189-3.841.45.532 2.218.368 4.828-1.425 7.53z"/>
-                <path d="M19.676 18.538a69.072 69.072 0 001.858-2.952.811.811 0 00-.061-.901c-.516-.684-1.504-2.075-2.042-3.362-.554-1.323-.636-3.378-.64-4.378a1.708 1.708 0 00-.359-1.051L15.235 1.83a3.757 3.757 0 01-.076.545c-.107.503-.307 1.004-.536 1.498-.135.29-.29.601-.446.915-.105.21-.21.42-.31.626-.517 1.068-.998 2.227-1.132 3.59-.125 1.262.046 2.73.814 4.484.128.01.257.025.386.043a6.364 6.364 0 013.327 1.506c.916.79 1.743 1.921 2.414 3.5z"/>
-              </svg>
-            </span>
-            <span id="gemiboost-modal-title" class="gemiboost-modal-title">${strings.obsidianModalTitle}</span>
-          </div>
-          <button type="button" class="gemiboost-modal-close" aria-label="${strings.closeTitle}">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-              <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/>
-            </svg>
-          </button>
-        </div>
-
-        <div class="gemiboost-modal-body">
-          <!-- 1. Note Title input (Primary identity) -->
-          <div class="gemiboost-modal-field">
-            <label for="gemiboost-input-title" class="gemiboost-modal-label">${strings.obsidianModalTitleLabel}</label>
-            <div class="gemiboost-modal-input-box">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
-              </svg>
-              <input type="text" id="gemiboost-input-title" class="gemiboost-modal-input" spellcheck="false" autocomplete="off">
-            </div>
-          </div>
-
-          <!-- 2. Target Folder input (Storage destination) -->
-          <div class="gemiboost-modal-field" style="margin-top: 14px;">
-            <label for="gemiboost-input-folder" class="gemiboost-modal-label">${strings.obsidianModalFolderLabel}</label>
-            <div class="gemiboost-modal-input-box">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                <path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/>
-              </svg>
-              <input type="text" id="gemiboost-input-folder" class="gemiboost-modal-input" placeholder="${strings.obsidianModalFolderPlaceholder}" spellcheck="false" autocomplete="off">
-            </div>
-          </div>
-
-          <!-- 3. History chips for folder -->
-          ${chipsHtml}
-
-          <!-- 4. Remember folder as default & don't ask again checkbox -->
-          <label class="gemiboost-modal-checkbox-row">
-            <input type="checkbox" id="gemiboost-input-setdefault" class="gemiboost-modal-checkbox">
-            <span class="gemiboost-modal-checkbox-label">${strings.obsidianModalSetDefault}</span>
-          </label>
-        </div>
-
-        <div class="gemiboost-modal-footer">
-          <button type="button" class="gemiboost-modal-btn gemiboost-modal-btn-cancel">${strings.cancelBtn}</button>
-          <button type="button" class="gemiboost-modal-btn gemiboost-modal-btn-confirm">${strings.confirmExportBtn}</button>
-        </div>
-      </div>
-    `;
-
-    document.body.appendChild(overlay);
-
-    const folderInput = overlay.querySelector('#gemiboost-input-folder');
-    const titleInput = overlay.querySelector('#gemiboost-input-title');
-    if (titleInput) titleInput.value = title || '';
-    if (folderInput) folderInput.value = defaultFolder || 'Gemini';
-
-    const setDefaultCheckbox = overlay.querySelector('#gemiboost-input-setdefault');
-    const cancelBtn = overlay.querySelector('.gemiboost-modal-btn-cancel');
-    const confirmBtn = overlay.querySelector('.gemiboost-modal-btn-confirm');
-    const closeBtn = overlay.querySelector('.gemiboost-modal-close');
-
-    // Populate and bind history chips safely via DOM properties
-    const chipsListEl = overlay.querySelector('.gemiboost-modal-chips-list');
-    if (chipsListEl && foldersToDisplay.length > 0) {
-      foldersToDisplay.forEach((f) => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'gemiboost-modal-chip';
-        chip.dataset.folder = f;
-        chip.textContent = `📁 ${f}`;
+      const chips = foldersToDisplay.map((f) => {
+        const chip = createEl('button', {
+          className: 'gemiboost-modal-chip',
+          text: `📁 ${f}`,
+          attrs: { type: 'button' },
+          dataset: { folder: f }
+        });
         chip.addEventListener('click', () => {
           const target = chip.dataset.folder;
           if (target && folderInput) {
@@ -784,9 +897,105 @@ GemiBoost.UI = {
             folderInput.focus();
           }
         });
-        chipsListEl.appendChild(chip);
+        return chip;
       });
+
+      chipsRow = createEl('div', { className: 'gemiboost-modal-chips-row' }, [
+        createEl('span', { className: 'gemiboost-modal-chips-label', text: strings.obsidianModalRecentLabel }),
+        createEl('div', { className: 'gemiboost-modal-chips-list' }, chips)
+      ]);
     }
+
+    const setDefaultCheckbox = createEl('input', {
+      id: 'gemiboost-input-setdefault',
+      className: 'gemiboost-modal-checkbox',
+      attrs: { type: 'checkbox' }
+    });
+
+    const closeBtn = createEl(
+      'button',
+      {
+        className: 'gemiboost-modal-close',
+        attrs: { type: 'button', 'aria-label': strings.closeTitle }
+      },
+      createSvgIcon('close')
+    );
+
+    const cancelBtn = createEl('button', {
+      className: 'gemiboost-modal-btn gemiboost-modal-btn-cancel',
+      text: strings.cancelBtn,
+      attrs: { type: 'button' }
+    });
+
+    const confirmBtn = createEl('button', {
+      className: 'gemiboost-modal-btn gemiboost-modal-btn-confirm',
+      text: strings.confirmExportBtn,
+      attrs: { type: 'button' }
+    });
+
+    const modalHeader = createEl('div', { className: 'gemiboost-modal-header' }, [
+      createEl('div', { className: 'gemiboost-modal-brand' }, [
+        createEl('span', { className: 'gemiboost-modal-icon' }, createSvgIcon('obsidian', { width: '18', height: '18' })),
+        createEl('span', {
+          id: 'gemiboost-modal-title',
+          className: 'gemiboost-modal-title',
+          text: strings.obsidianModalTitle
+        })
+      ]),
+      closeBtn
+    ]);
+
+    const modalBody = createEl('div', { className: 'gemiboost-modal-body' }, [
+      // 1. Note Title input (Primary identity)
+      createEl('div', { className: 'gemiboost-modal-field' }, [
+        createEl('label', {
+          className: 'gemiboost-modal-label',
+          text: strings.obsidianModalTitleLabel,
+          attrs: { for: 'gemiboost-input-title' }
+        }),
+        createEl('div', { className: 'gemiboost-modal-input-box' }, [
+          createSvgIcon('file', { width: '16', height: '16' }),
+          titleInput
+        ])
+      ]),
+      // 2. Target Folder input (Storage destination)
+      createEl('div', { className: 'gemiboost-modal-field', style: { marginTop: '14px' } }, [
+        createEl('label', {
+          className: 'gemiboost-modal-label',
+          text: strings.obsidianModalFolderLabel,
+          attrs: { for: 'gemiboost-input-folder' }
+        }),
+        createEl('div', { className: 'gemiboost-modal-input-box' }, [
+          createSvgIcon('folder', { width: '16', height: '16' }),
+          folderInput
+        ])
+      ]),
+      // 3. History chips for folder
+      chipsRow,
+      // 4. Remember folder as default & don't ask again checkbox
+      createEl('label', { className: 'gemiboost-modal-checkbox-row' }, [
+        setDefaultCheckbox,
+        createEl('span', { className: 'gemiboost-modal-checkbox-label', text: strings.obsidianModalSetDefault })
+      ])
+    ]);
+
+    const modalFooter = createEl('div', { className: 'gemiboost-modal-footer' }, [cancelBtn, confirmBtn]);
+
+    const modalCard = createEl(
+      'div',
+      {
+        className: 'gemiboost-modal-card',
+        attrs: {
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'gemiboost-modal-title'
+        }
+      },
+      [modalHeader, modalBody, modalFooter]
+    );
+
+    const overlay = createEl('div', { id: 'gemiboost-obsidian-modal', className: 'gemiboost-modal-overlay' }, modalCard);
+    document.body.appendChild(overlay);
 
     const closeModal = () => {
       document.removeEventListener('keydown', handleKeyDown);
@@ -868,22 +1077,18 @@ GemiBoost.UI = {
 
     // Empty State
     if (!items || items.length === 0) {
-      list.innerHTML = `
-        <li class="gemiboost-toc-empty">
-          <div class="gemiboost-empty-icon">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-              <path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/>
-            </svg>
-          </div>
-          <div class="gemiboost-empty-title">${strings.emptyTitle}</div>
-          <div class="gemiboost-empty-desc">${strings.emptyDesc}</div>
-        </li>
-      `;
+      list.replaceChildren(
+        createEl('li', { className: 'gemiboost-toc-empty' }, [
+          createEl('div', { className: 'gemiboost-empty-icon' }, createSvgIcon('emptyList')),
+          createEl('div', { className: 'gemiboost-empty-title', text: strings.emptyTitle }),
+          createEl('div', { className: 'gemiboost-empty-desc', text: strings.emptyDesc })
+        ])
+      );
       return;
     }
 
     const currentScrollTop = list.scrollTop;
-    list.innerHTML = '';
+    const fragment = document.createDocumentFragment();
 
     let turnCounter = 0;
 
@@ -909,11 +1114,9 @@ GemiBoost.UI = {
         turnCounter++;
         li.dataset.isTurnRoot = 'true';
         const badgeStr = turnCounter < 10 ? '0' + turnCounter : String(turnCounter);
-        leading.innerHTML = `<span class="gemiboost-turn-badge">${badgeStr}</span>`;
+        leading.appendChild(createEl('span', { className: 'gemiboost-turn-badge', text: badgeStr }));
       } else {
         li.dataset.isTurnRoot = 'false';
-        // Empty leading spacer providing exact indentation alignment with the turn badge above
-        leading.innerHTML = '';
       }
 
       // 2. Text Content Area: Prompt text or attachment with icon aligned with prompt text
@@ -936,19 +1139,27 @@ GemiBoost.UI = {
 
       // Insert attachment icon for image or file items (aligned with prompt text)
       if (item.type === 'image') {
-        const imgIcon = document.createElement('span');
-        imgIcon.className = 'gemiboost-inline-icon gemiboost-icon-image';
-        imgIcon.title = strings.imageLabel;
-        imgIcon.innerHTML = this.getAttachmentIconSvg('image');
+        const imgIcon = createEl(
+          'span',
+          {
+            className: 'gemiboost-inline-icon gemiboost-icon-image',
+            attrs: { title: strings.imageLabel }
+          },
+          this.createAttachmentIconSvg('image')
+        );
         textSpan.appendChild(imgIcon);
       } else if (item.type === 'file') {
-        const fileIcon = document.createElement('span');
-        fileIcon.className = `gemiboost-inline-icon gemiboost-icon-${category}`;
         const iconTitle = category === 'quote'
           ? strings.quoteLabel
           : (category === 'folder' ? strings.folderLabel : item.fileType);
-        fileIcon.title = iconTitle || strings.fileLabel;
-        fileIcon.innerHTML = this.getAttachmentIconSvg(category);
+        const fileIcon = createEl(
+          'span',
+          {
+            className: `gemiboost-inline-icon gemiboost-icon-${category}`,
+            attrs: { title: iconTitle || strings.fileLabel }
+          },
+          this.createAttachmentIconSvg(category)
+        );
         textSpan.appendChild(fileIcon);
       }
 
@@ -1009,9 +1220,10 @@ GemiBoost.UI = {
         if (onItemClick) onItemClick(item);
       });
 
-      list.appendChild(li);
+      fragment.appendChild(li);
     });
 
+    list.replaceChildren(fragment);
     list.scrollTop = currentScrollTop;
     const drawerContainer = document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER);
     if ((drawerContainer && drawerContainer.classList.contains('panel-visible')) || this._scrollSpyBound) {
@@ -1020,33 +1232,10 @@ GemiBoost.UI = {
     this.updateActiveItem();
   },
 
-  // Get SVG markup for a given attachment category
-  getAttachmentIconSvg: function (category) {
-    switch (category) {
-      case 'folder':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>';
-      case 'code':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg>';
-      case 'pdf':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9.5 8.5c0 .83-.67 1.5-1.5 1.5H7v2H5.5V8H8c.83 0 1.5.67 1.5 1.5v2zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V8H13c.83 0 1.5.67 1.5 1.5v4zm4-3.5H17v1h1.5v1.5H17v2h-1.5V8h3v1.5z"/></svg>';
-      case 'table':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM5 7h14v2H5V7zm0 4h6v8H5v-8zm14 8h-6v-8h6v8z"/></svg>';
-      case 'text':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>';
-      case 'audio':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';
-      case 'video':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-10 12.5v-9l6 4.5-6 4.5z"/></svg>';
-      case 'archive':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6 10h-2v-2h2v2zm0-4h-2v-2h2v2zm-2-4V6h2v2h-2z"/></svg>';
-      case 'quote':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6 C5 6 3 8 3 10.5 V12 C3 14.5 5.5 16 8.5 16 H20.5 M15.5 11 L20.5 16 L15.5 21"/></svg>';
-      case 'image':
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>';
-      case 'file':
-      default:
-        return '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>';
-    }
+  // Create SVG icon element for a given attachment category
+  createAttachmentIconSvg: function (category) {
+    const iconName = ATTACHMENT_ICON_CATEGORIES.has(category) ? category : 'file';
+    return createSvgIcon(iconName);
   },
 
   // Extract and clean raw prompt text from a query DOM node, stripping hidden screen reader labels
@@ -1580,3 +1769,4 @@ GemiBoost.UI = {
     this.navigateToItem(item);
   }
 };
+})();
