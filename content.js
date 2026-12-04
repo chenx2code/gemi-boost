@@ -209,7 +209,7 @@ GemiBoost.App = {
           }
           if (!hasEditing) {
             this.cachedChatData = {
-              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
+              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 6,
               items: fullItems,
               isFullySynced: true,
               updatedAt: Date.now()
@@ -235,7 +235,7 @@ GemiBoost.App = {
 
           if (check.markSynced && chatId && domItems.length > 0 && !hasEditing) {
             this.cachedChatData = {
-              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
+              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 6,
               items: domItems,
               isFullySynced: true,
               updatedAt: Date.now()

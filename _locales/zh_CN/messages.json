@@ -303,6 +303,10 @@
     "message": "文件夹",
     "description": "文件夹附件默认标签。"
   },
+  "githubLabel": {
+    "message": "GitHub",
+    "description": "导入的 GitHub 仓库附件标签。"
+  },
   "quoteLabel": {
     "message": "引用",
     "description": "引用文本附件标签。"

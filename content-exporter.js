@@ -168,7 +168,7 @@ GemiBoost.Exporter = {
           GemiBoost.Storage.saveChatCache(chatId, domItems, true, accountScope);
           if (GemiBoost.App) {
             GemiBoost.App.cachedChatData = {
-              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
+              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 6,
               isFullySynced: true,
               items: domItems
             };
@@ -224,7 +224,7 @@ GemiBoost.Exporter = {
               GemiBoost.Storage.saveChatCache(chatId, fullItems, true, accountScope);
               if (GemiBoost.App) {
                 GemiBoost.App.cachedChatData = {
-                  version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 5,
+                  version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 6,
                   isFullySynced: true,
                   items: fullItems
                 };

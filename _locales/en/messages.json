@@ -303,6 +303,10 @@
     "message": "Folder",
     "description": "Default label for a folder attachment."
   },
+  "githubLabel": {
+    "message": "GitHub",
+    "description": "Label for an imported GitHub repository attachment."
+  },
   "quoteLabel": {
     "message": "Quote",
     "description": "Label for a quoted text attachment."
