@@ -1,0 +1,372 @@
+{
+  "extensionName": {
+    "message": "Google Gemini 對話目錄、側邊欄導覽、Markdown 下載、Obsidian 匯出與背景回覆通知｜GemiBoost",
+    "description": "應用程式商店主標題（65/75 字元）。"
+  },
+  "extensionShortName": {
+    "message": "GemiBoost",
+    "description": "窄版介面短名稱（9/12 字元）。"
+  },
+  "extensionActionTitle": {
+    "message": "GemiBoost — Gemini 對話目錄與匯出",
+    "description": "瀏覽器工具列圖示提示文字（26 字元）。"
+  },
+  "extensionDescription": {
+    "message": "強化 Google Gemini 體驗的擴充功能：提供長對話側邊欄大綱與快速導覽，支援載入完整對話紀錄、一鍵儲存並備份聊天紀錄為 Markdown 與 Obsidian，並於背景分頁回覆完成時自動提醒。",
+    "description": "應用程式商店簡短說明（101/132 字元）。"
+  },
+  "popupTitle": {
+    "message": "GemiBoost 設定",
+    "description": "設定彈出視窗頁面標題。"
+  },
+  "exportSectionTitle": {
+    "message": "匯出偏好設定",
+    "description": "彈出視窗中匯出偏好設定區塊的標題。"
+  },
+  "settingLinkTitle": {
+    "message": "對話連結",
+    "description": "是否附上原始對話連結開關標題。"
+  },
+  "settingLinkDesc": {
+    "message": "匯出時附上原始對話連結",
+    "description": "是否附上原始對話連結開關說明。"
+  },
+  "settingAccountTitle": {
+    "message": "帳戶電子郵件",
+    "description": "是否附上 Google 帳戶電子郵件開關標題。"
+  },
+  "settingAccountDesc": {
+    "message": "匯出時附上 Google 帳戶電子郵件",
+    "description": "是否附上 Google 帳戶電子郵件開關說明。"
+  },
+  "settingPromptNumberTitle": {
+    "message": "提問序號",
+    "description": "是否在提問標題前加上輪次序號開關標題。"
+  },
+  "settingPromptNumberDesc": {
+    "message": "在提問標題前加上序號（如 ## 1.）",
+    "description": "是否在提問標題前加上輪次序號開關說明。"
+  },
+  "notificationSectionTitle": {
+    "message": "通知設定",
+    "description": "彈出視窗中通知設定區塊的標題。"
+  },
+  "settingNotificationsTitle": {
+    "message": "背景回覆通知",
+    "description": "背景回覆通知開關標題。"
+  },
+  "settingNotificationsDesc": {
+    "message": "僅於背景分頁回覆完成時顯示通知",
+    "description": "背景回覆通知開關說明。"
+  },
+  "obsidianSectionTitle": {
+    "message": "Obsidian 設定",
+    "description": "彈出視窗中 Obsidian 設定區塊的標題。"
+  },
+  "obsidianPromptFolderTitle": {
+    "message": "匯出前詢問目標資料夾",
+    "description": "是否每次匯出前詢問目標資料夾開關標題。"
+  },
+  "obsidianPromptFolderDesc": {
+    "message": "每次匯出時選擇資料夾與筆記標題",
+    "description": "是否每次匯出前詢問目標資料夾與標題開關說明。"
+  },
+  "obsidianFolderTitle": {
+    "message": "預設資料夾",
+    "description": "預設目標資料夾設定標題。"
+  },
+  "obsidianFolderDesc": {
+    "message": "關閉上方開關時直接匯出至此資料夾",
+    "description": "預設目標資料夾設定說明。"
+  },
+  "obsidianVaultTitle": {
+    "message": "保管庫（Vault）名稱",
+    "description": "Obsidian 保管庫名稱設定標題（採用 Obsidian 繁中官方譯名）。"
+  },
+  "obsidianVaultDesc": {
+    "message": "保留空白時建立於目前開啟的保管庫",
+    "description": "Obsidian 保管庫名稱設定說明。"
+  },
+  "obsidianVaultPlaceholder": {
+    "message": "預設",
+    "description": "選填 Obsidian 保管庫名稱輸入框提示文字。"
+  },
+  "autoSaveText": {
+    "message": "變更已自動儲存",
+    "description": "彈出視窗底部顯示自動儲存的狀態文字。"
+  },
+  "savedFeedback": {
+    "message": "設定已儲存",
+    "description": "修改設定後短暫顯示的已儲存回饋。"
+  },
+  "repoLinkTitle": {
+    "message": "GitHub — 檢視開源專案儲存庫",
+    "description": "GitHub 儲存庫連結提示文字與無障礙標籤。"
+  },
+  "tocTitle": {
+    "message": "對話目錄",
+    "description": "右側目錄抽屜標題。"
+  },
+  "tocBadgeCount": {
+    "message": "$COUNT$ 輪",
+    "description": "目錄標頭顯示的對話輪次徽章文字。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "tocEmptyTitle": {
+    "message": "尚無對話內容",
+    "description": "目錄為空時的主提示標題。"
+  },
+  "tocEmptyDesc": {
+    "message": "送出訊息後，目錄將自動建立",
+    "description": "目錄為空時的引導說明。"
+  },
+  "syncIdle": {
+    "message": "重新整理並同步完整紀錄",
+    "description": "同步按鈕閒置狀態提示文字。"
+  },
+  "syncLoading": {
+    "message": "正在同步全部歷史紀錄…（再次點選可取消）",
+    "description": "開始同步完整歷史紀錄時的按鈕提示文字。"
+  },
+  "syncProgress": {
+    "message": "正在同步…（已載入 $COUNT$ 則，點選可停止）",
+    "description": "同步過程中顯示已載入則數的提示文字。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "15"
+      }
+    }
+  },
+  "syncCheckingTop": {
+    "message": "正在同步…（已載入 $COUNT$ 則，正在確認最上方…）",
+    "description": "同步接近頂部確認階段時的提示文字。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "15"
+      }
+    }
+  },
+  "syncSuccess": {
+    "message": "已完整同步全部歷史紀錄",
+    "description": "同步按鈕預設完成提示文字。"
+  },
+  "syncCompleted": {
+    "message": "已完整同步全部 $COUNT$ 則歷史提問",
+    "description": "顯示實際同步總則數的完成提示文字。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "24"
+      }
+    }
+  },
+  "exportIdle": {
+    "message": "將對話下載為 Markdown 檔案 (.md)",
+    "description": "下載 Markdown 按鈕閒置狀態提示文字。"
+  },
+  "exportSyncing": {
+    "message": "正在同步早期歷史紀錄以供下載…",
+    "description": "下載前同步歷史紀錄時的預設提示文字。"
+  },
+  "exportSyncProgress": {
+    "message": "正在載入早期歷史紀錄（已載入 $COUNT$ 則）…",
+    "description": "匯出前同步歷史紀錄時顯示已載入則數的提示文字。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "exportPreparing": {
+    "message": "正在準備下載 Markdown…",
+    "description": "開始下載 Markdown 時的提示文字。"
+  },
+  "exportAssembling": {
+    "message": "正在整理對話內容…",
+    "description": "正在格式化 Markdown 文件時的提示文字。"
+  },
+  "exportLoading": {
+    "message": "正在下載 Markdown 檔案…",
+    "description": "下載 Markdown 按鈕載入中預設提示文字。"
+  },
+  "exportSuccess": {
+    "message": "已下載 Markdown 檔案",
+    "description": "下載 Markdown 按鈕完成預設提示文字。"
+  },
+  "exportSuccessDetail": {
+    "message": "已下載 $COUNT$ 輪對話至 $FILENAME$",
+    "description": "下載成功後包含輪次數與檔名的提示文字。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      },
+      "filename": {
+        "content": "$2",
+        "example": "Gemini_Chat.md"
+      }
+    }
+  },
+  "obsidianIdle": {
+    "message": "匯出至 Obsidian",
+    "description": "匯出至 Obsidian 按鈕閒置狀態提示文字。"
+  },
+  "obsidianSyncing": {
+    "message": "正在同步早期歷史紀錄以供匯出…",
+    "description": "匯出至 Obsidian 前同步歷史紀錄時的提示文字。"
+  },
+  "obsidianLoading": {
+    "message": "正在匯出至 Obsidian…",
+    "description": "匯出至 Obsidian 進行中的提示文字。"
+  },
+  "obsidianSuccess": {
+    "message": "已匯出至 Obsidian",
+    "description": "匯出至 Obsidian 成功後的預設提示文字。"
+  },
+  "obsidianSuccessWithPath": {
+    "message": "已匯出至 Obsidian（$PATH$）",
+    "description": "匯出至 Obsidian 成功後附帶筆記路徑的提示文字。",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Gemini/My Note"
+      }
+    }
+  },
+  "obsidianModalTitle": {
+    "message": "匯出至 Obsidian",
+    "description": "Obsidian 匯出確認視窗標題。"
+  },
+  "obsidianModalFolderLabel": {
+    "message": "目標資料夾",
+    "description": "Obsidian 視窗中目標資料夾輸入框標籤。"
+  },
+  "obsidianModalFolderPlaceholder": {
+    "message": "例如：Gemini 或 Work/AI",
+    "description": "Obsidian 視窗中目標資料夾輸入框提示文字。"
+  },
+  "obsidianModalTitleLabel": {
+    "message": "筆記標題",
+    "description": "Obsidian 視窗中筆記標題輸入框標籤。"
+  },
+  "obsidianModalRecentLabel": {
+    "message": "最近使用的資料夾：",
+    "description": "Obsidian 視窗中最近使用資料夾歷史標籤開頭文字。"
+  },
+  "obsidianModalSetDefault": {
+    "message": "設為預設資料夾且不再詢問",
+    "description": "Obsidian 視窗中記住預設資料夾的核取方塊文字。"
+  },
+  "cancelBtn": {
+    "message": "取消",
+    "description": "對話視窗取消按鈕文字。"
+  },
+  "confirmExportBtn": {
+    "message": "確認匯出",
+    "description": "Obsidian 視窗確認匯出按鈕文字。"
+  },
+  "closeTitle": {
+    "message": "關閉",
+    "description": "側邊欄抽屜與對話視窗關閉按鈕的提示文字及無障礙標籤。"
+  },
+  "toggleTitle": {
+    "message": "開啟或關閉對話目錄",
+    "description": "頂部工具列目錄切換按鈕提示文字。"
+  },
+  "imageLabel": {
+    "message": "圖片",
+    "description": "無檔名圖片的預設標籤。"
+  },
+  "imageLabelNumbered": {
+    "message": "圖片 $INDEX$",
+    "description": "單輪包含多張無檔名圖片時的編號標籤。",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "fileLabel": {
+    "message": "檔案",
+    "description": "檔案附件預設標籤。"
+  },
+  "folderLabel": {
+    "message": "資料夾",
+    "description": "資料夾附件預設標籤。"
+  },
+  "githubLabel": {
+    "message": "GitHub",
+    "description": "匯入的 GitHub 儲存庫附件標籤。"
+  },
+  "quoteLabel": {
+    "message": "引用",
+    "description": "引用文字附件標籤。"
+  },
+  "emptyItemLabel": {
+    "message": "[空白訊息]",
+    "description": "當提問既無文字也無附件時的目錄預設顯示文字。"
+  },
+  "audioFileLabel": {
+    "message": "音訊檔案",
+    "description": "無檔名音訊附件的預設名稱。"
+  },
+  "videoFileLabel": {
+    "message": "影片檔案",
+    "description": "無檔名影片附件的預設名稱。"
+  },
+  "notificationTitle": {
+    "message": "回覆已完成",
+    "description": "Gemini 回覆完成時的系統通知標題。"
+  },
+  "notificationMessage": {
+    "message": "Google Gemini 已完成回覆。",
+    "description": "Gemini 回覆完成時的系統通知內文。"
+  },
+  "accountInfo": {
+    "message": "帳戶",
+    "description": "匯出 Markdown 標頭的帳戶資訊標籤。"
+  },
+  "originalChatLink": {
+    "message": "原始對話連結",
+    "description": "匯出 Markdown 標頭的原始對話連結標籤。"
+  },
+  "promptLabel": {
+    "message": "使用者提問",
+    "description": "未啟用序號時匯出 Markdown 中的提問引用標籤。"
+  },
+  "promptLabelNumbered": {
+    "message": "使用者提問 #$NUM$",
+    "description": "啟用序號時匯出 Markdown 中帶輪次的提問引用標籤。",
+    "placeholders": {
+      "num": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "untitledPrompt": {
+    "message": "未命名提問",
+    "description": "無內容且無附件時的匯出 Markdown 預設提問標題。"
+  },
+  "emptyResponse": {
+    "message": "*(無回覆內容)*",
+    "description": "AI 回覆為空時的匯出 Markdown 預留文字。"
+  },
+  "thoughtProcess": {
+    "message": "思考過程",
+    "description": "匯出 Markdown 中思考過程引用區塊標題。"
+  },
+  "defaultConversationTitle": {
+    "message": "未命名對話",
+    "description": "對話無標題時的預設匯出標題與檔名。"
+  }
+}
