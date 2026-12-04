@@ -70,25 +70,26 @@
   --md-sys-color-success: #81c995;
 }
 
-/* Locale-scoped CJK font fallbacks to prevent Simplified Chinese glyphs from polluting TC/JA/KO UI */
+/* Locale-scoped CJK font fallbacks placed ahead of system-ui/Segoe UI so CJK UI renders consistently while isolating TC/JA/KO glyphs */
+:root:lang(zh),
 :root:lang(zh-CN),
 :root:lang(zh-Hans) {
-  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', Arial, sans-serif;
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
 :root:lang(zh-TW),
 :root:lang(zh-HK),
 :root:lang(zh-MO),
 :root:lang(zh-Hant) {
-  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', Arial, sans-serif;
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
 :root:lang(ja) {
-  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', Arial, sans-serif;
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
 :root:lang(ko) {
-  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', Arial, sans-serif;
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
 * {
