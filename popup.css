@@ -77,11 +77,12 @@
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
+/* Prefer Microsoft YaHei ahead of Microsoft JhengHei on Windows TC so 500/600 weights match SC legibility while preserving PingFang TC / Noto Sans TC and JA/KO isolation */
 :root:lang(zh-TW),
 :root:lang(zh-HK),
 :root:lang(zh-MO),
 :root:lang(zh-Hant) {
-  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans TC', 'PingFang TC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', 'Microsoft JhengHei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
 :root:lang(ja) {
