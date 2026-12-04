@@ -52,40 +52,40 @@
     "description": "弹窗中通知提醒分组标题。"
   },
   "settingNotificationsTitle": {
-    "message": "桌面通知",
-    "description": "桌面通知开关标题。"
+    "message": "后台回复提醒",
+    "description": "后台回复提醒开关标题。"
   },
   "settingNotificationsDesc": {
     "message": "生成完毕时发送通知（仅后台标签触发）",
-    "description": "桌面通知开关说明。"
+    "description": "后台回复提醒开关说明。"
   },
   "obsidianSectionTitle": {
     "message": "Obsidian 设置",
     "description": "弹窗中 Obsidian 设置分组标题。"
   },
   "obsidianPromptFolderTitle": {
-    "message": "每次导出时选择文件夹",
+    "message": "导出前询问目标文件夹",
     "description": "导出前弹窗选择文件夹开关标题。"
   },
   "obsidianPromptFolderDesc": {
-    "message": "点击导出时在页面中弹窗选择保存路径",
+    "message": "每次导出时弹窗选择目标文件夹",
     "description": "导出前弹窗选择文件夹开关说明。"
   },
   "obsidianFolderTitle": {
-    "message": "默认存放文件夹",
-    "description": "默认存放文件夹设置标题。"
+    "message": "默认目标文件夹",
+    "description": "默认目标文件夹设置标题。"
   },
   "obsidianFolderDesc": {
-    "message": "关闭上述选项时自动保存至此路径",
-    "description": "默认存放文件夹设置说明。"
+    "message": "关闭上方开关时直接导出到此文件夹",
+    "description": "默认目标文件夹设置说明。"
   },
   "obsidianVaultTitle": {
-    "message": "指定 Vault 库名",
-    "description": "指定 Obsidian Vault 库名设置标题。"
+    "message": "Vault 仓库名称",
+    "description": "Obsidian Vault 仓库名称设置标题。"
   },
   "obsidianVaultDesc": {
-    "message": "留空则写入当前正在打开的库",
-    "description": "指定 Obsidian Vault 库名设置说明。"
+    "message": "留空则在当前活动的 Vault 中创建",
+    "description": "Obsidian Vault 仓库名称设置说明。"
   },
   "obsidianVaultPlaceholder": {
     "message": "默认",
@@ -104,7 +104,7 @@
     "description": "GitHub 仓库链接提示文本。"
   },
   "tocTitle": {
-    "message": "目录",
+    "message": "对话目录",
     "description": "右侧目录抽屉标题。"
   },
   "tocBadgeCount": {
@@ -168,12 +168,12 @@
     }
   },
   "exportIdle": {
-    "message": "导出对话为 Markdown (.md)",
-    "description": "导出 Markdown 按钮空闲提示。"
+    "message": "下载对话为 Markdown 格式 (.md)",
+    "description": "下载 Markdown 按钮空闲提示。"
   },
   "exportSyncing": {
-    "message": "正在同步历史记录以供导出...",
-    "description": "导出前同步历史记录时的默认提示。"
+    "message": "正在同步历史记录以供下载...",
+    "description": "下载前同步历史记录时的默认提示。"
   },
   "exportSyncProgress": {
     "message": "正在加载历史记录 (已加载 $COUNT$ 条)...",
@@ -186,24 +186,24 @@
     }
   },
   "exportPreparing": {
-    "message": "正在准备导出全量对话...",
-    "description": "开始导出 Markdown 时的提示。"
+    "message": "正在准备下载 Markdown...",
+    "description": "开始下载 Markdown 时的提示。"
   },
   "exportAssembling": {
     "message": "正在组装对话内容...",
     "description": "正在拼装 Markdown 文档时的提示。"
   },
   "exportLoading": {
-    "message": "正在导出 Markdown 文件...",
-    "description": "导出 Markdown 按钮加载态默认提示。"
+    "message": "正在下载 Markdown 文件...",
+    "description": "下载 Markdown 按钮加载态默认提示。"
   },
   "exportSuccess": {
-    "message": "导出成功！",
-    "description": "导出 Markdown 按钮成功态默认提示。"
+    "message": "Markdown 已下载！",
+    "description": "下载 Markdown 按钮成功态默认提示。"
   },
   "exportSuccessDetail": {
-    "message": "已导出 $COUNT$ 轮对话至 $FILENAME$",
-    "description": "导出成功后包含轮次数与文件名的提示。",
+    "message": "已下载 $COUNT$ 轮对话至 $FILENAME$",
+    "description": "下载成功后包含轮次数与文件名的提示。",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -321,11 +321,11 @@
   },
   "notificationTitle": {
     "message": "生成完成",
-    "description": "Gemini 回复生成完成时的桌面通知标题。"
+    "description": "Gemini 回复生成完成时的后台回复提醒标题。"
   },
   "notificationMessage": {
     "message": "Google Gemini 已经完成回复生成。",
-    "description": "Gemini 回复生成完成时的桌面通知正文。"
+    "description": "Gemini 回复生成完成时的后台回复提醒正文。"
   },
   "accountInfo": {
     "message": "账号",
