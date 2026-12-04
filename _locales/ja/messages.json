@@ -1,0 +1,372 @@
+{
+  "extensionName": {
+    "message": "Google Gemini サイドバー目次・Markdown ダウンロード・Obsidian エクスポート・完了通知｜GemiBoost",
+    "description": "ストア用メインタイトル（68/75 文字）。"
+  },
+  "extensionShortName": {
+    "message": "GemiBoost",
+    "description": "狭い UI 領域用の短縮名（9/12 文字）。"
+  },
+  "extensionActionTitle": {
+    "message": "GemiBoost — Gemini 目次・エクスポート",
+    "description": "ブラウザツールバーのホバーツールチップ（28 文字）。"
+  },
+  "extensionDescription": {
+    "message": "Google Gemini を快適にする拡張機能。長文チャットのアウトライン（TOC）表示と高速ジャンプ、会話履歴の完全同期、Markdown・Obsidian へのワンクリック保存・書き出し（数式・コード保持）、バックグラウンド時のデスクトップ通知に対応。",
+    "description": "ストア用短い説明（129/132 文字）。"
+  },
+  "popupTitle": {
+    "message": "GemiBoost 設定",
+    "description": "拡張機能ポップアップページのタイトル。"
+  },
+  "exportSectionTitle": {
+    "message": "エクスポート設定",
+    "description": "ポップアップ内のエクスポート設定セクション見出し。"
+  },
+  "settingLinkTitle": {
+    "message": "会話リンク",
+    "description": "元の会話リンクを含める設定のタイトル。"
+  },
+  "settingLinkDesc": {
+    "message": "出力時に元の会話リンクを追加",
+    "description": "元の会話リンクを含める設定の説明。"
+  },
+  "settingAccountTitle": {
+    "message": "メールアドレス",
+    "description": "Google アカウントのメールアドレスを含める設定のタイトル。"
+  },
+  "settingAccountDesc": {
+    "message": "出力時にメールアドレスを追加",
+    "description": "Google アカウントのメールアドレスを含める設定の説明。"
+  },
+  "settingPromptNumberTitle": {
+    "message": "プロンプト番号",
+    "description": "プロンプト見出しに連番を付ける設定のタイトル。"
+  },
+  "settingPromptNumberDesc": {
+    "message": "見出しに連番（例：## 1.）を追加",
+    "description": "プロンプト見出しに連番を付ける設定の説明。"
+  },
+  "notificationSectionTitle": {
+    "message": "通知設定",
+    "description": "ポップアップ内の通知設定セクション見出し。"
+  },
+  "settingNotificationsTitle": {
+    "message": "回答完了通知",
+    "description": "回答完了通知設定のタイトル。"
+  },
+  "settingNotificationsDesc": {
+    "message": "生成完了時にバックグラウンドで通知",
+    "description": "回答完了通知設定の説明。"
+  },
+  "obsidianSectionTitle": {
+    "message": "Obsidian 設定",
+    "description": "ポップアップ内の Obsidian 設定セクション見出し。"
+  },
+  "obsidianPromptFolderTitle": {
+    "message": "保存先フォルダを毎回確認",
+    "description": "エクスポート前に保存先フォルダを確認する設定のタイトル。"
+  },
+  "obsidianPromptFolderDesc": {
+    "message": "出力時にフォルダとタイトルを指定",
+    "description": "エクスポート前に保存先フォルダとタイトルを確認する設定の説明。"
+  },
+  "obsidianFolderTitle": {
+    "message": "デフォルトフォルダ",
+    "description": "デフォルト保存先フォルダ設定のタイトル。"
+  },
+  "obsidianFolderDesc": {
+    "message": "上の設定がオフのときの保存先",
+    "description": "デフォルト保存先フォルダ設定の説明。"
+  },
+  "obsidianVaultTitle": {
+    "message": "保管庫（Vault）名",
+    "description": "Obsidian 保管庫名設定のタイトル（Obsidian 公式日本語訳に準拠）。"
+  },
+  "obsidianVaultDesc": {
+    "message": "空欄の場合は現在の保管庫に保存",
+    "description": "Obsidian 保管庫名設定の説明。"
+  },
+  "obsidianVaultPlaceholder": {
+    "message": "デフォルト",
+    "description": "Obsidian 保管庫名入力欄のプレースホルダー。"
+  },
+  "autoSaveText": {
+    "message": "変更は自動保存されます",
+    "description": "ポップアップ下部の自動保存ステータス表示。"
+  },
+  "savedFeedback": {
+    "message": "設定を保存しました",
+    "description": "設定保存時のフィードバック。"
+  },
+  "repoLinkTitle": {
+    "message": "GitHub — オープンソースリポジトリを表示",
+    "description": "GitHub リポジトリリンクのツールチップおよびアクセシビリティラベル。"
+  },
+  "tocTitle": {
+    "message": "会話の目次",
+    "description": "サイドバー目次パネルのヘッダータイトル。"
+  },
+  "tocBadgeCount": {
+    "message": "$COUNT$ 件",
+    "description": "目次ヘッダーに表示するプロンプト件数バッジ。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "tocEmptyTitle": {
+    "message": "まだ会話がありません",
+    "description": "目次が空状態のときのタイトル。"
+  },
+  "tocEmptyDesc": {
+    "message": "プロンプトを送信すると自動的に表示されます",
+    "description": "目次が空状態のときの説明文。"
+  },
+  "syncIdle": {
+    "message": "会話履歴をすべて同期",
+    "description": "同期ボタンの通常時ツールチップ。"
+  },
+  "syncLoading": {
+    "message": "全履歴を同期中…（クリックでキャンセル）",
+    "description": "履歴同期開始時のツールチップ。"
+  },
+  "syncProgress": {
+    "message": "履歴を同期中…（$COUNT$ 件読み込み済み・クリックで停止）",
+    "description": "履歴同期進行中の件数付きツールチップ。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "15"
+      }
+    }
+  },
+  "syncCheckingTop": {
+    "message": "履歴を同期中…（$COUNT$ 件読み込み済み・先頭を確認中…）",
+    "description": "履歴同期の先頭到達確認時のツールチップ。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "15"
+      }
+    }
+  },
+  "syncSuccess": {
+    "message": "すべての会話履歴を同期しました",
+    "description": "履歴同期完了時のデフォルトツールチップ。"
+  },
+  "syncCompleted": {
+    "message": "全 $COUNT$ 件のプロンプトを同期しました",
+    "description": "履歴同期完了時の件数付きツールチップ。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "24"
+      }
+    }
+  },
+  "exportIdle": {
+    "message": "会話を Markdown (.md) でダウンロード",
+    "description": "Markdown ダウンロードボタンの通常時ツールチップ。"
+  },
+  "exportSyncing": {
+    "message": "ダウンロード前に過去の履歴を同期中…",
+    "description": "Markdown ダウンロード前の履歴同期中ツールチップ。"
+  },
+  "exportSyncProgress": {
+    "message": "過去の履歴を読み込み中…（$COUNT$ 件読み込み済み）",
+    "description": "出力前の履歴同期進行中ツールチップ。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "10"
+      }
+    }
+  },
+  "exportPreparing": {
+    "message": "Markdown のダウンロードを準備中…",
+    "description": "Markdown ダウンロード準備中のツールチップ。"
+  },
+  "exportAssembling": {
+    "message": "会話データを整形中…",
+    "description": "Markdown 整形処理中のツールチップ。"
+  },
+  "exportLoading": {
+    "message": "Markdown ファイルをダウンロード中…",
+    "description": "Markdown ダウンロード処理中のデフォルトツールチップ。"
+  },
+  "exportSuccess": {
+    "message": "Markdown をダウンロードしました",
+    "description": "Markdown ダウンロード完了時のデフォルトツールチップ。"
+  },
+  "exportSuccessDetail": {
+    "message": "$COUNT$ 件のやり取りを $FILENAME$ にダウンロードしました",
+    "description": "Markdown ダウンロード完了時の詳細ツールチップ。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "8"
+      },
+      "filename": {
+        "content": "$2",
+        "example": "Gemini_Chat.md"
+      }
+    }
+  },
+  "obsidianIdle": {
+    "message": "Obsidian にエクスポート",
+    "description": "Obsidian エクスポートボタンの通常時ツールチップ。"
+  },
+  "obsidianSyncing": {
+    "message": "エクスポート前に過去の履歴を同期中…",
+    "description": "Obsidian エクスポート前の履歴同期中ツールチップ。"
+  },
+  "obsidianLoading": {
+    "message": "Obsidian にエクスポート中…",
+    "description": "Obsidian エクスポート処理中のツールチップ。"
+  },
+  "obsidianSuccess": {
+    "message": "Obsidian にエクスポートしました",
+    "description": "Obsidian エクスポート完了時のデフォルトツールチップ。"
+  },
+  "obsidianSuccessWithPath": {
+    "message": "Obsidian にエクスポートしました（$PATH$）",
+    "description": "Obsidian エクスポート完了時の保存先パス付きツールチップ。",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Gemini/My Note"
+      }
+    }
+  },
+  "obsidianModalTitle": {
+    "message": "Obsidian にエクスポート",
+    "description": "Obsidian エクスポート確認ダイアログのタイトル。"
+  },
+  "obsidianModalFolderLabel": {
+    "message": "保存先フォルダ",
+    "description": "ダイアログ内の保存先フォルダ入力欄ラベル。"
+  },
+  "obsidianModalFolderPlaceholder": {
+    "message": "例：Gemini または Work/AI",
+    "description": "ダイアログ内の保存先フォルダ入力欄プレースホルダー。"
+  },
+  "obsidianModalTitleLabel": {
+    "message": "ノートタイトル",
+    "description": "ダイアログ内のノートタイトル入力欄ラベル。"
+  },
+  "obsidianModalRecentLabel": {
+    "message": "最近使ったフォルダ：",
+    "description": "最近使用したフォルダ履歴チップのラベル。"
+  },
+  "obsidianModalSetDefault": {
+    "message": "デフォルトフォルダに設定して次回から確認しない",
+    "description": "デフォルトフォルダを記憶するチェックボックスのラベル。"
+  },
+  "cancelBtn": {
+    "message": "キャンセル",
+    "description": "キャンセルボタンのテキスト。"
+  },
+  "confirmExportBtn": {
+    "message": "エクスポート",
+    "description": "エクスポート確定ボタンのテキスト。"
+  },
+  "closeTitle": {
+    "message": "閉じる",
+    "description": "目次パネルおよびダイアログを閉じるボタンのツールチップとアクセシビリティラベル。"
+  },
+  "toggleTitle": {
+    "message": "会話の目次を表示 / 非表示",
+    "description": "トップバーの目次切り替えボタンのツールチップ。"
+  },
+  "imageLabel": {
+    "message": "画像",
+    "description": "ファイル名がない画像のデフォルトラベル。"
+  },
+  "imageLabelNumbered": {
+    "message": "画像 $INDEX$",
+    "description": "複数画像がある場合の連番ラベル。",
+    "placeholders": {
+      "index": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "fileLabel": {
+    "message": "ファイル",
+    "description": "ファイル添付の種別ラベル。"
+  },
+  "folderLabel": {
+    "message": "フォルダ",
+    "description": "フォルダ添付の種別ラベル。"
+  },
+  "githubLabel": {
+    "message": "GitHub",
+    "description": "インポートした GitHub リポジトリ添付の種別ラベル。"
+  },
+  "quoteLabel": {
+    "message": "引用",
+    "description": "テキスト引用添付の種別ラベル。"
+  },
+  "emptyItemLabel": {
+    "message": "[空のメッセージ]",
+    "description": "本文も添付もないプロンプトのフォールバック表示。"
+  },
+  "audioFileLabel": {
+    "message": "音声ファイル",
+    "description": "ファイル名がない音声添付のデフォルト名。"
+  },
+  "videoFileLabel": {
+    "message": "動画ファイル",
+    "description": "ファイル名がない動画添付のデフォルト名。"
+  },
+  "notificationTitle": {
+    "message": "回答完了",
+    "description": "システム通知のタイトル。"
+  },
+  "notificationMessage": {
+    "message": "Google Gemini の回答が完了しました。",
+    "description": "システム通知の本文。"
+  },
+  "accountInfo": {
+    "message": "アカウント",
+    "description": "エクスポート内のアカウント情報ラベル。"
+  },
+  "originalChatLink": {
+    "message": "元の会話リンク",
+    "description": "エクスポート内の元会話リンクラベル。"
+  },
+  "promptLabel": {
+    "message": "ユーザープロンプト",
+    "description": "連番オフ時に使用するユーザー質問引用ラベル。"
+  },
+  "promptLabelNumbered": {
+    "message": "ユーザープロンプト #$NUM$",
+    "description": "連番オン時に使用する番号付きユーザー質問引用ラベル。",
+    "placeholders": {
+      "num": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "untitledPrompt": {
+    "message": "無題のプロンプト",
+    "description": "本文も添付ファイルもない場合のデフォルト見出し。"
+  },
+  "emptyResponse": {
+    "message": "*(回答なし)*",
+    "description": "AI の回答が空の場合のプレースホルダー。"
+  },
+  "thoughtProcess": {
+    "message": "思考プロセス",
+    "description": "エクスポート内の思考プロセス見出し。"
+  },
+  "defaultConversationTitle": {
+    "message": "無題の会話",
+    "description": "タイトル未設定時のデフォルト会話タイトルおよびファイル名。"
+  }
+}
