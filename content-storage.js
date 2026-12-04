@@ -708,7 +708,7 @@ GemiBoost.Storage = {
         d.fileType === 'Quote';
 
       let shouldUpgradeFile = false;
-      if (!isQuotePair && c.type === 'file' && d.type === 'file' && c.fileName && d.fileName && d.fileName !== c.fileName) {
+      if (!isQuotePair && c.type === 'file' && d.type === 'file' && c.fileName && d.fileName) {
         const cLower = c.fileName.toLowerCase();
         const dLower = d.fileName.toLowerCase();
         const cHasExt = /\.[a-zA-Z0-9]{1,10}$/.test(c.fileName);
@@ -717,12 +717,28 @@ GemiBoost.Storage = {
         const cTruncPrefix = cLower.replace(/[.\u2026]+$/, '');
         const dBaseLower = dLower.replace(/\.[^.]+$/, '');
 
-        if (!cHasExt && dHasExt) {
+        if (d.fileName !== c.fileName && !cHasExt && dHasExt) {
           shouldUpgradeFile =
             dLower.startsWith(cLower + '.') ||
             dLower.startsWith(cCleanLower + '.') ||
             ((c.fileName.endsWith('...') || c.fileName.endsWith('…')) && cTruncPrefix.length >= 3 && dBaseLower.startsWith(cTruncPrefix));
-        } else if (!cHasExt && !dHasExt && cCleanLower !== cLower && dLower === cCleanLower) {
+        } else if (d.fileName !== c.fileName && !cHasExt && !dHasExt && cCleanLower !== cLower && dLower === cCleanLower) {
+          shouldUpgradeFile = true;
+        } else if (
+          (d.fileCategory === 'github' || d.fileCategory === 'code') &&
+          d.fileType !== c.fileType &&
+          (c.fileCategory === 'file' || !c.fileCategory || c.fileType === 'File') &&
+          (cLower === dLower || ((c.fileName.endsWith('...') || c.fileName.endsWith('…')) && cTruncPrefix.length >= 3 && dLower.startsWith(cTruncPrefix)))
+        ) {
+          shouldUpgradeFile = true;
+        } else if (
+          d.fileName !== c.fileName &&
+          c.fileCategory === 'github' &&
+          d.fileCategory === 'github' &&
+          (c.fileName.endsWith('...') || c.fileName.endsWith('…')) &&
+          cTruncPrefix.length >= 3 &&
+          dLower.startsWith(cTruncPrefix)
+        ) {
           shouldUpgradeFile = true;
         }
       }

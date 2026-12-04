@@ -32,6 +32,8 @@
   --gb-icon-image-color: #7c3aed;
   --gb-icon-folder-bg: #fef9c3;
   --gb-icon-folder-color: #ca8a04;
+  --gb-icon-github-bg: #eaeef2;
+  --gb-icon-github-color: #24292f;
   --gb-icon-code-bg: #dcfce7;
   --gb-icon-code-color: #15803d;
   --gb-icon-pdf-bg: #fee2e2;
@@ -124,6 +126,8 @@
     --gb-icon-image-color: #d8b4fe;
     --gb-icon-folder-bg: rgba(254, 240, 138, 0.15);
     --gb-icon-folder-color: #fde047;
+    --gb-icon-github-bg: rgba(240, 246, 252, 0.14);
+    --gb-icon-github-color: #e6edf3;
     --gb-icon-code-bg: rgba(187, 247, 208, 0.15);
     --gb-icon-code-color: #4ade80;
     --gb-icon-pdf-bg: rgba(254, 202, 202, 0.15);
@@ -178,6 +182,8 @@ body[data-theme="dark"],
   --gb-scrollbar-hover: #5f6368;
   --gb-icon-image-bg: rgba(218, 185, 255, 0.15);
   --gb-icon-image-color: #d8b4fe;
+  --gb-icon-github-bg: rgba(240, 246, 252, 0.14);
+  --gb-icon-github-color: #e6edf3;
   --gb-icon-quote-bg: rgba(168, 199, 250, 0.15);
   --gb-icon-quote-color: #a8c7fa;
   --gb-icon-file-bg: rgba(186, 230, 253, 0.15);
@@ -551,6 +557,7 @@ body[data-theme="dark"],
 
 .gemiboost-icon-image { background-color: var(--gb-icon-image-bg); color: var(--gb-icon-image-color); }
 .gemiboost-icon-folder { background-color: var(--gb-icon-folder-bg); color: var(--gb-icon-folder-color); }
+.gemiboost-icon-github { background-color: var(--gb-icon-github-bg); color: var(--gb-icon-github-color); }
 .gemiboost-icon-code { background-color: var(--gb-icon-code-bg); color: var(--gb-icon-code-color); }
 .gemiboost-icon-pdf { background-color: var(--gb-icon-pdf-bg); color: var(--gb-icon-pdf-color); }
 .gemiboost-icon-table { background-color: var(--gb-icon-table-bg); color: var(--gb-icon-table-color); }
@@ -567,6 +574,7 @@ body[data-theme="dark"],
   margin-right: 4px;
 }
 .gemiboost-type-tag-folder { color: var(--gb-icon-folder-color); }
+.gemiboost-type-tag-github { color: var(--gb-icon-github-color); }
 .gemiboost-type-tag-image { color: var(--gb-icon-image-color); }
 .gemiboost-type-tag-code { color: var(--gb-icon-code-color); }
 .gemiboost-type-tag-pdf { color: var(--gb-icon-pdf-color); }

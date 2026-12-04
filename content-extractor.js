@@ -260,7 +260,9 @@ GemiBoost.Extractor = {
       '.citation-preview',
       '[class*="citation-preview"]',
       '[data-test-id*="file-preview"]',
-      '[data-test-id*="attachment"]'
+      '[data-test-id*="attachment"]',
+      '[data-test-id="code-link-preview-container"]',
+      '.code-link-preview-container'
     ];
     if (isWholePromptFallback) {
       baseSelectorsToStrip.push(
@@ -303,6 +305,25 @@ GemiBoost.Extractor = {
     const visibleName = labelText || (lines.length > 1 ? lines[lines.length - 1] : (lines[0] || ''));
 
     const isFolder = this._hasFolderIndicator(fileEl);
+    const codeLinkInfo = this._extractCodeLinkInfo(fileEl);
+
+    if (!isFolder && codeLinkInfo.isCodeLink) {
+      const urlRepoName = this._formatRepoNameFromUrl(codeLinkInfo.url, visibleName);
+      const resolvedRepoName = urlRepoName || visibleName || codeLinkInfo.url || (codeLinkInfo.isGitHub ? 'GitHub' : 'Code');
+      const fileType = codeLinkInfo.isGitHub ? 'GitHub' : 'Code';
+      const fileCategory = this.detectFileCategory(fileType, resolvedRepoName, false, false, codeLinkInfo.isGitHub);
+
+      return {
+        visibleName,
+        fileName: resolvedRepoName,
+        fullFileName: resolvedRepoName,
+        fileType,
+        ext: '',
+        isFolder: false,
+        fileCategory,
+        sourceUrl: codeLinkInfo.url || ''
+      };
+    }
 
     let fullFileName = visibleName;
     let resolvedName = visibleName;
@@ -363,6 +384,7 @@ GemiBoost.Extractor = {
       }
 
       for (const variant of variants) {
+        if (/^https?:\/\//i.test(variant)) continue;
         const extMatch = variant.match(/\.([a-zA-Z0-9]{1,10})$/);
         if (extMatch && !/^\d+$/.test(extMatch[1])) {
           if (!fallbackExtCandidate) {
@@ -463,13 +485,131 @@ GemiBoost.Extractor = {
     );
   },
 
+  // Check whether a URL string points to a GitHub host
+  _isGitHubUrl: function (rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    const trimmed = rawUrl.trim();
+    if (!/^https?:\/\//i.test(trimmed)) return false;
+    try {
+      const host = new URL(trimmed).hostname.toLowerCase();
+      return host === 'github.com' || host.endsWith('.github.com');
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // Resolve repository display name from a code-link URL when the visible label is missing or truncated
+  _formatRepoNameFromUrl: function (rawUrl, visibleName) {
+    const cleanVisible = typeof visibleName === 'string' ? visibleName.trim() : '';
+    const hasEllipsis = cleanVisible.endsWith('...') || cleanVisible.endsWith('…');
+    if (cleanVisible && !hasEllipsis) {
+      return cleanVisible;
+    }
+    if (!rawUrl || typeof rawUrl !== 'string' || !/^https?:\/\//i.test(rawUrl.trim())) {
+      return cleanVisible;
+    }
+
+    try {
+      const parsed = new URL(rawUrl.trim());
+      const pathname = parsed.pathname.replace(/^\/+|\/+$/g, '');
+      if (!pathname) return cleanVisible;
+
+      const segments = pathname.split('/').filter(Boolean);
+      const visiblePrefix = cleanVisible.replace(/[.\u2026]+$/, '');
+      const prefixSlashCount = (visiblePrefix.match(/\//g) || []).length;
+      const candidateName = (prefixSlashCount <= 1 && segments.length >= 2)
+        ? `${segments[0]}/${segments[1]}`
+        : pathname;
+
+      if (!cleanVisible) {
+        return candidateName;
+      }
+      if (visiblePrefix.length >= 2 && pathname.toLowerCase().startsWith(visiblePrefix.toLowerCase())) {
+        return candidateName.length >= visiblePrefix.length ? candidateName : pathname;
+      }
+    } catch (e) {}
+
+    return cleanVisible;
+  },
+
+  // Detect whether an attachment card represents an imported code repository link (e.g. GitHub)
+  _extractCodeLinkInfo: function (fileEl) {
+    if (!fileEl) return { isCodeLink: false, isGitHub: false, url: '' };
+
+    const codeLinkSel = '[data-test-id="code-link-preview-container"], .code-link-preview-container';
+    const codeLinkEl = fileEl.matches?.(codeLinkSel)
+      ? fileEl
+      : (fileEl.closest?.(codeLinkSel) || fileEl.querySelector?.(codeLinkSel));
+
+    const anchorEl = fileEl.matches?.('a[href]')
+      ? fileEl
+      : (fileEl.closest?.('a[href]') || fileEl.querySelector?.('a[href]'));
+
+    const rawUrlCandidates = [];
+    const pushUrlCandidate = (raw, allowStrip = false) => {
+      if (!raw || typeof raw !== 'string') return;
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+      rawUrlCandidates.push(trimmed);
+      if (allowStrip) {
+        const stripped = this._stripAttachmentActionPrefix(trimmed);
+        if (stripped && stripped !== trimmed) {
+          rawUrlCandidates.push(stripped);
+        }
+      }
+    };
+
+    if (codeLinkEl) pushUrlCandidate(codeLinkEl.getAttribute?.('href'), false);
+    if (anchorEl) pushUrlCandidate(anchorEl.getAttribute?.('href'), false);
+    pushUrlCandidate(fileEl.getAttribute?.('data-url'), false);
+
+    const buttons = fileEl.querySelectorAll?.('button[aria-label]') || [];
+    for (const btn of buttons) {
+      pushUrlCandidate(btn.getAttribute?.('aria-label'), true);
+    }
+    pushUrlCandidate(fileEl.getAttribute?.('aria-label'), true);
+    pushUrlCandidate(fileEl.getAttribute?.('title'), true);
+
+    let firstHttpUrl = '';
+    let githubUrl = '';
+    for (const cand of rawUrlCandidates) {
+      if (!/^https?:\/\//i.test(cand)) continue;
+      if (!firstHttpUrl) firstHttpUrl = cand;
+      if (this._isGitHubUrl(cand)) {
+        githubUrl = cand;
+        break;
+      }
+    }
+
+    const imgs = fileEl.querySelectorAll ? Array.from(fileEl.querySelectorAll('img') || []) : [];
+    const hasGitHubIcon = imgs.some((img) => {
+      const alt = (img.getAttribute?.('alt') || img.alt || '').trim();
+      const src = (img.getAttribute?.('src') || img.src || '').trim();
+      const isIconImg = Boolean(
+        img.classList?.contains('luminous-file-icon') ||
+        img.getAttribute?.('data-test-id') === 'luminous-file-icon' ||
+        /\bicon\b/i.test(alt)
+      );
+      return (isIconImg && /\bgithub\b/i.test(alt)) || /logo_github/i.test(src);
+    });
+
+    const isGitHub = Boolean(githubUrl || hasGitHubIcon);
+    const isCodeLink = Boolean(codeLinkEl || isGitHub);
+
+    return {
+      isCodeLink,
+      isGitHub,
+      url: githubUrl || firstHttpUrl
+    };
+  },
+
   // Return normalized selector strings for attachment extraction
   _getAttachmentSelectors: function () {
     const selectors = GemiBoost.Config?.SELECTORS || {};
     return {
       fileCard: selectors.FILE_CARD || '[data-test-id="uploaded-file"], .new-file-preview-container',
       explicitQuoteCard: selectors.EXPLICIT_QUOTE_CARD || '.submitted-quote-container, .submitted-quote-in-query, .quote-preview-container, .citation-preview',
-      fileContainer: selectors.FILE_CONTAINER || '.file-preview-container, [class*="file-preview"], [data-test-id*="file-preview"], [data-test-id="uploaded-file"]',
+      fileContainer: selectors.FILE_CONTAINER || '.file-preview-container, [class*="file-preview"], [data-test-id*="file-preview"], [data-test-id="uploaded-file"], [data-test-id="code-link-preview-container"], .code-link-preview-container',
       quoteContainer: selectors.QUOTE_CONTAINER || '',
       hiddenLabel: selectors.HIDDEN_LABEL || '.cdk-visually-hidden, [class*="visually-hidden"]'
     };
@@ -530,8 +670,8 @@ GemiBoost.Extractor = {
     const { fileCard, explicitQuoteCard } = this._getAttachmentSelectors();
 
     if (
-      el.matches?.(`${fileCard}, .new-file-preview-file`) ||
-      el.querySelector?.(`${fileCard}, .new-file-preview-file, [data-test-id="filename-label"], .filename-label, [data-test-id="luminous-file-icon"], .luminous-file-icon`)
+      el.matches?.(`${fileCard}, .new-file-preview-file, [data-test-id="code-link-preview-container"], .code-link-preview-container`) ||
+      el.querySelector?.(`${fileCard}, .new-file-preview-file, [data-test-id="code-link-preview-container"], .code-link-preview-container, [data-test-id="filename-label"], .filename-label, [data-test-id="luminous-file-icon"], .luminous-file-icon`)
     ) {
       return false;
     }
@@ -618,7 +758,7 @@ GemiBoost.Extractor = {
 
     if (
       hasMetadataAttr ||
-      el.matches?.('.file-preview-container, user-query-file-preview, .query-file-preview, [data-test-id*="file-preview"], [data-test-id*="attachment"]') ||
+      el.matches?.('.file-preview-container, user-query-file-preview, .query-file-preview, [data-test-id*="file-preview"], [data-test-id*="attachment"], [data-test-id="code-link-preview-container"], .code-link-preview-container') ||
       this._hasFolderIndicator(el)
     ) {
       return true;
@@ -1133,14 +1273,18 @@ GemiBoost.Extractor = {
     };
   },
 
-  // Classify file type into one of 10 granular categories (or fallback 'file')
-  detectFileCategory: function (fileType, fileName, isFolder, isQuote) {
+  // Classify file type into one of the granular attachment categories (or fallback 'file')
+  detectFileCategory: function (fileType, fileName, isFolder, isQuote, isGitHub) {
     if (isQuote || (fileType && fileType.toLowerCase() === 'quote')) {
       return 'quote';
     }
 
     if (isFolder || (fileType && fileType.toLowerCase() === 'folder')) {
       return 'folder';
+    }
+
+    if (isGitHub || (fileType && fileType.toLowerCase() === 'github')) {
+      return 'github';
     }
 
     const ext = (fileType || '').toLowerCase();
@@ -1156,7 +1300,7 @@ GemiBoost.Extractor = {
       'cc', 'cxx', 'h', 'hpp', 'java', 'go', 'rs', 'php', 'rb', 'swift',
       'kt', 'kts', 'dart', 'scala', 'r', 'lua', 'vue', 'svelte'
     ];
-    if (codeExts.includes(ext) || codeExts.some((ce) => name.endsWith('.' + ce))) {
+    if (codeExts.includes(ext) || codeExts.some((ce) => name.endsWith('.' + ce)) || ext === 'code') {
       return 'code';
     }
 
@@ -1199,10 +1343,10 @@ GemiBoost.Extractor = {
     const text = fileText || fileEl.textContent || '';
     const cleanText = text.trim();
 
-    // 0. Explicit Luminous file cards and uploaded image previews are never quotes
+    // 0. Explicit Luminous file cards, code-link previews, and uploaded image previews are never quotes
     if (
-      fileEl.matches?.('[data-test-id="uploaded-file"], .new-file-preview-container, .new-file-preview-file') ||
-      fileEl.querySelector?.('[data-test-id="uploaded-file"], [data-test-id="filename-label"], [data-test-id="luminous-file-icon"], .new-file-preview-file, [data-test-id="uploaded-img"], .preview-image')
+      fileEl.matches?.('[data-test-id="uploaded-file"], .new-file-preview-container, .new-file-preview-file, [data-test-id="code-link-preview-container"], .code-link-preview-container') ||
+      fileEl.querySelector?.('[data-test-id="uploaded-file"], [data-test-id="code-link-preview-container"], .code-link-preview-container, [data-test-id="filename-label"], [data-test-id="luminous-file-icon"], .new-file-preview-file, [data-test-id="uploaded-img"], .preview-image')
     ) {
       return false;
     }
@@ -1417,27 +1561,37 @@ GemiBoost.Extractor = {
       const lowerFull = (fMeta.fullFileName || '').toLowerCase();
       const elHtml = (fileEl.outerHTML || '').toLowerCase();
 
-      const isYouTube =
-        lower.includes('youtube') ||
-        elHtml.includes('youtube') ||
-        elHtml.includes('youtu.be') ||
-        /\.(mp4|mov|webm|mkv)($|\s)/i.test(lowerFull);
-      const isAudio =
-        /\.(mp3|wav|m4a|aac|ogg|flac)($|\s)/i.test(lowerFull) ||
-        elHtml.includes('audio') ||
-        fileEl.querySelector('audio');
-      const isImageFile = /\.(png|jpe?g|gif|webp|bmp|svg)($|\s)/i.test(lowerFull);
-      const hasFileExtension = /\.[a-zA-Z0-9]{1,10}($|\s)/.test(lowerFull);
-
       const fName = fMeta.fileName;
       const ext = fMeta.ext;
       const category = fMeta.fileCategory;
+
+      const isYouTube =
+        category !== 'github' &&
+        (lower.includes('youtube') ||
+          elHtml.includes('youtube') ||
+          elHtml.includes('youtu.be') ||
+          /\.(mp4|mov|webm|mkv)($|\s)/i.test(lowerFull));
+      const isAudio =
+        category !== 'github' &&
+        (/\.(mp3|wav|m4a|aac|ogg|flac)($|\s)/i.test(lowerFull) ||
+          elHtml.includes('audio') ||
+          fileEl.querySelector('audio'));
+      const isImageFile = /\.(png|jpe?g|gif|webp|bmp|svg)($|\s)/i.test(lowerFull);
+      const hasFileExtension = /\.[a-zA-Z0-9]{1,10}($|\s)/.test(lowerFull);
 
       const folderFallback = GemiBoost.I18n?.t('folderLabel', null, 'Folder') || 'Folder';
       const audioFallback = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio file') || 'Audio file';
       const videoFallback = GemiBoost.I18n?.t('videoFileLabel', null, 'Video file') || 'Video file';
       let attTag = '';
-      if (isYouTube) {
+      if (category === 'github') {
+        const displayTarget = (fName || fMeta.sourceUrl || 'GitHub').replace(/\[/g, '\\[').replace(/\]/g, '\\]');
+        const safeUrl = fMeta.sourceUrl
+          ? fMeta.sourceUrl.replace(/\s+/g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29')
+          : '';
+        attTag = safeUrl
+          ? `[GitHub] [${displayTarget}](${safeUrl})`
+          : `[GitHub] ${displayTarget}`;
+      } else if (isYouTube) {
         attTag = '[YouTube Video]';
       } else if (category === 'folder') {
         attTag = `[Folder] ${fName || folderFallback}`;

@@ -27,7 +27,7 @@ GemiBoost.Config = {
     HIDDEN_LABEL: '.cdk-visually-hidden, [class*="visually-hidden"]',
     FILE_CARD: '[data-test-id="uploaded-file"], .new-file-preview-container',
     EXPLICIT_QUOTE_CARD: '.submitted-quote-container, .submitted-quote-in-query, .quote-preview-container, .citation-preview',
-    FILE_CONTAINER: '.file-preview-container, [class*="file-preview"], [data-test-id*="file-preview"], [data-test-id="uploaded-file"]',
+    FILE_CONTAINER: '.file-preview-container, [class*="file-preview"], [data-test-id*="file-preview"], [data-test-id="uploaded-file"], [data-test-id="code-link-preview-container"], .code-link-preview-container',
     QUOTE_CONTAINER: [
       '.submitted-quote-container',
       '.submitted-quote-in-query',
@@ -132,7 +132,7 @@ GemiBoost.Config = {
   },
 
   // Cache schema version for invalidating stale formats
-  CACHE_VERSION: 5,
+  CACHE_VERSION: 6,
 
   // Chat cache storage limits and LRU index configuration
   CACHE: {
