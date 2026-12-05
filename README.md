@@ -2,6 +2,7 @@
   <img src="https://raw.githubusercontent.com/chenx2code/gemi-boost/master/icons/icon128.png" width="100" alt="GemiBoost Logo" />
   <h1>GemiBoost</h1>
   <p><b>Table of Contents for Google Gemini</b></p>
+  <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a></p>
   <p>English · <a href="README_zh.md">简体中文</a></p>
 </div>
 
@@ -36,3 +37,9 @@ Since this extension is not yet on the Chrome Web Store, you can install it manu
 3. Enable **"Developer mode"** in the top right corner.
 4. Click **"Load unpacked"** and select the `gemi-boost` folder.
 5. Open [Gemini](https://gemini.google.com/) and start chatting!
+
+## License
+
+The source code of this project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
+
+**Brand & Visual Assets Exception:** The **GemiBoost** name, logo, and all design assets under `icons/` are **All Rights Reserved** (see [`icons/LICENSE`](icons/LICENSE)). They may not be used in publicly distributed forks, derivative projects, or store listings without prior permission; please replace them with your own branding when distributing derivative works.

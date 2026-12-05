@@ -2,6 +2,7 @@
   <img src="https://raw.githubusercontent.com/chenx2code/gemi-boost/master/icons/icon128.png" width="100" alt="GemiBoost Logo" />
   <h1>GemiBoost</h1>
   <p><b>Google Gemini 网页版目录导航与功能增强插件</b></p>
+  <p><a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a></p>
   <p><a href="README.md">English</a> · 简体中文</p>
 </div>
 
@@ -36,3 +37,9 @@
 3. 在右上角启用 **“开发者模式”**。
 4. 点击 **“加载已解压的扩展程序”** 并选择 `gemi-boost` 源码文件夹。
 5. 打开 [Gemini](https://gemini.google.com/) 开始聊天！
+
+## 开源协议
+
+本项目的源代码基于 [GNU General Public License v3.0 (GPL-3.0)](LICENSE) 协议开源。
+
+**品牌与视觉资产保留权利声明：** **GemiBoost** 品牌名称、Logo 以及 `icons/` 目录下的所有图标与设计资产**保留所有权利（All Rights Reserved）**，不包含在 GPL-3.0 授权范围内（详见 [`icons/LICENSE`](icons/LICENSE)）。未经事先书面许可，不得在公开发布的分支（Fork）、衍生作品或应用商店上架项目中使用；如基于 GPL-3.0 分发修改版或衍生版本，请替换为自己的名称与图标。

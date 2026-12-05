@@ -61,6 +61,7 @@ jobs:
                     run: |
                           mkdir -p dist
                           zip -r dist/gemi-boost-v${{ env.VERSION }}.zip \
+                            LICENSE \
                             _locales \
                             icons \
                             manifest.json \
