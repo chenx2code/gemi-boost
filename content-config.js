@@ -132,7 +132,7 @@ GemiBoost.Config = {
   },
 
   // Cache schema version for invalidating stale formats
-  CACHE_VERSION: 6,
+  CACHE_VERSION: 7,
 
   // Chat cache storage limits and LRU index configuration
   CACHE: {

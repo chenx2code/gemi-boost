@@ -348,9 +348,18 @@ window.GemiBoost = window.GemiBoost || {};
     return document.documentElement;
   },
 
+  // Return real user-query elements, delegating to Extractor placeholder filtering when loaded
+  getUserQueryElements: function () {
+    if (GemiBoost.Extractor && typeof GemiBoost.Extractor.getUserQueryElements === 'function') {
+      return GemiBoost.Extractor.getUserQueryElements();
+    }
+    const sel = GemiBoost.Config?.SELECTORS?.USER_QUERY || 'user-query';
+    return typeof document !== 'undefined' ? Array.from(document.querySelectorAll(sel)) : [];
+  },
+
   // Retrieve text from the earliest rendered user query for signature comparisons
   getFirstQueryText: function () {
-    const first = document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
+    const first = this.getUserQueryElements()[0] || null;
     if (!first) return '';
     const textNode = first.querySelector(GemiBoost.Config.SELECTORS.QUERY_TEXT) || first;
     return textNode.textContent.trim().slice(0, 40);
@@ -373,7 +382,9 @@ window.GemiBoost = window.GemiBoost || {};
 
   // Retrieve full text + attachment count from earliest query to avoid 40-char truncation collisions
   getFirstQuerySignature: function (firstEl) {
-    const first = firstEl || document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
+    const first = firstEl !== undefined
+      ? firstEl
+      : (this.getUserQueryElements()[0] || null);
     if (!first) return '';
     const cleanText = this.getCleanPromptText(first);
     const selectors = GemiBoost.Config?.SELECTORS || {};
@@ -422,7 +433,7 @@ window.GemiBoost = window.GemiBoost || {};
 
     if (typeof scroller.getBoundingClientRect === 'function' && typeof document !== 'undefined') {
       const scrollerRect = this.getScrollerViewportRect(scroller);
-      const queries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
+      const queries = this.getUserQueryElements();
       for (const q of queries) {
         if (typeof q.getBoundingClientRect !== 'function') continue;
         const rect = q.getBoundingClientRect();

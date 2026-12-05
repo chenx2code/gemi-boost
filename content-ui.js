@@ -676,7 +676,7 @@ GemiBoost.UI = {
 
     const scroller = GemiBoost.Utils && GemiBoost.Utils.getChatScrollContainer ? GemiBoost.Utils.getChatScrollContainer() : null;
     if (!scroller) return;
-    const queries = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
+    const queries = GemiBoost.Utils.getUserQueryElements();
     if (queries.length === 0) return;
 
     // Treat viewport-level fallback scrollers as top=0 because documentElement.getBoundingClientRect().top becomes negative on scroll
@@ -1329,7 +1329,7 @@ GemiBoost.UI = {
   // Locate the target DOM element for a given TOC item (prompt container or specific attachment)
   findTargetElement: function (item) {
     if (!item) return null;
-    const queries = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
+    const queries = GemiBoost.Utils.getUserQueryElements();
     if (queries.length === 0) return null;
 
     let targetQuery = null;
@@ -1700,7 +1700,7 @@ GemiBoost.UI = {
     }
 
     // Target not in DOM yet (virtualized): smooth hydration glide towards target's estimated location
-    const queries = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
+    const queries = GemiBoost.Utils.getUserQueryElements();
     let scrollUp = true;
     if (queries.length > 0 && typeof item.queryIndex === 'number') {
       const firstIdx = this.inferQueryIndex(queries[0]);
