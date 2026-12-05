@@ -25,6 +25,7 @@ on:
                   - "styles.css"
                   - "_locales/**"
                   - "icons/**"
+                  - "fonts/**"
       workflow_dispatch:
 
 jobs:
@@ -64,6 +65,7 @@ jobs:
                             LICENSE \
                             _locales \
                             icons \
+                            fonts \
                             manifest.json \
                             i18n.js \
                             styles.css \
