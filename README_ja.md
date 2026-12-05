@@ -2,7 +2,7 @@
   <img src="https://raw.githubusercontent.com/chenx2code/gemi-boost/master/icons/icon128.png" width="100" alt="GemiBoost Logo" />
   <h1>GemiBoost</h1>
   <p><b>Google Gemini の会話目次・Markdown ダウンロード・Obsidian エクスポート</b></p>
-  <p><a href="README.md">English</a> · <a href="README_zh.md">简体中文</a> · 日本語</p>
+  <p><a href="README.md">English</a> · <a href="README_zh.md">简体中文</a> · <a href="README_zh-TW.md">繁體中文</a> · 日本語</p>
   <p>
     <a href="https://github.com/chenx2code/gemi-boost/releases"><img src="https://img.shields.io/github/v/release/chenx2code/gemi-boost?label=Release" alt="Latest Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
