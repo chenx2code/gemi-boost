@@ -209,7 +209,7 @@ GemiBoost.App = {
           }
           if (!hasEditing) {
             this.cachedChatData = {
-              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 6,
+              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
               items: fullItems,
               isFullySynced: true,
               updatedAt: Date.now()
@@ -235,7 +235,7 @@ GemiBoost.App = {
 
           if (check.markSynced && chatId && domItems.length > 0 && !hasEditing) {
             this.cachedChatData = {
-              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 6,
+              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
               items: domItems,
               isFullySynced: true,
               updatedAt: Date.now()
@@ -386,7 +386,7 @@ GemiBoost.App = {
     const userQuerySelector = GemiBoost.Config?.SELECTORS?.USER_QUERY;
     if (!userQuerySelector) return;
 
-    const livePrompts = Array.from(document.querySelectorAll(userQuerySelector));
+    const livePrompts = GemiBoost.Utils.getUserQueryElements();
     const editDomTurnIdx = livePrompts.indexOf(editingPromptEl);
     if (editDomTurnIdx === -1) return;
 
@@ -498,7 +498,7 @@ GemiBoost.App = {
     // Detect active edit and capture context before extractFromDOM() overwrites canonical dataset.gbQueryIndex
     let hasPreEditing = false;
     if (userQuerySelector && GemiBoost.Extractor?.isTurnEditing) {
-      const prePrompts = document.querySelectorAll(userQuerySelector);
+      const prePrompts = GemiBoost.Utils.getUserQueryElements();
       for (const promptEl of prePrompts) {
         if (GemiBoost.Extractor.isTurnEditing(promptEl)) {
           hasPreEditing = true;
@@ -521,7 +521,7 @@ GemiBoost.App = {
         (!this._pendingEdit || this._pendingEdit.chatId !== chatId || this._pendingEdit.accountScope !== accountScope) &&
         userQuerySelector
       ) {
-        const liveEditingPrompts = Array.from(document.querySelectorAll(userQuerySelector));
+        const liveEditingPrompts = GemiBoost.Utils.getUserQueryElements();
         const editingEl = liveEditingPrompts.find((el) => GemiBoost.Extractor?.isTurnEditing?.(el));
         if (editingEl) {
           this.capturePendingEdit(editingEl);
@@ -570,7 +570,7 @@ GemiBoost.App = {
     const finalItems = mergeResult.items;
 
     // Synchronize canonical queryIndex back onto live DOM nodes monotonically to handle repeated/empty prompts
-    const livePrompts = Array.from(document.querySelectorAll(userQuerySelector));
+    const livePrompts = GemiBoost.Utils.getUserQueryElements();
     const turnRoots = finalItems.filter((it) => it.isTurnRoot !== false);
     if (livePrompts.length > 0 && turnRoots.length > 0) {
       let rootCursor = 0;

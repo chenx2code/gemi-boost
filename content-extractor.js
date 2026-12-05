@@ -941,9 +941,111 @@ GemiBoost.Extractor = {
     return false;
   },
 
+  // Detect synthetic empty user-query placeholders inserted by Gemini for multi-response continuation turns
+  isContinuationPlaceholderQuery: function (promptEl, index, allPrompts) {
+    if (!promptEl) return false;
+
+    const selectors = GemiBoost.Config?.SELECTORS || {};
+    const userQuerySel = selectors.USER_QUERY || 'user-query';
+    const modelSel = selectors.MODEL_RESPONSE || 'model-response';
+
+    // Require at least one preceding turn so Turn #1 cannot diverge between TOC and export
+    let resolvedIndex = index;
+    if (typeof resolvedIndex !== 'number') {
+      const queries = Array.isArray(allPrompts)
+        ? allPrompts
+        : Array.from(document.querySelectorAll(userQuerySel));
+      resolvedIndex = queries.indexOf(promptEl);
+    }
+    if (resolvedIndex <= 0) {
+      return false;
+    }
+
+    // Fast-path real turns with query content or non-empty action toolbars before editing/attachment checks
+    const queryTextSel = selectors.QUERY_TEXT || '.query-text, p.query-text-line, .query-content';
+    if (
+      promptEl.querySelector?.('.query-content, .query-bubble-anchor') ||
+      promptEl.querySelector?.(queryTextSel)
+    ) {
+      return false;
+    }
+    const actionsEl = promptEl.querySelector?.('.luminous-actions-container');
+    if (actionsEl && (!actionsEl.children || actionsEl.children.length > 0)) {
+      return false;
+    }
+
+    if (this.isTurnEditing(promptEl)) {
+      return false;
+    }
+    if (this.getCleanPromptText(promptEl)) {
+      return false;
+    }
+
+    // Use element children (not childNodes) because Angular leaves comment anchors inside empty .file-preview-container
+    const filePreviewContainers = promptEl.querySelectorAll?.('.file-preview-container') || [];
+    for (const container of filePreviewContainers) {
+      if (container.children && container.children.length > 0) {
+        return false;
+      }
+    }
+
+    if (promptEl.querySelector?.('video, audio, [data-test-id="uploaded-file"], .new-file-preview-container')) {
+      return false;
+    }
+
+    const topLevelFiles = this.getFileAndQuoteElements(promptEl);
+    if (topLevelFiles.length > 0) {
+      return false;
+    }
+
+    const validImages = this.getValidImages(promptEl, topLevelFiles);
+    if (validImages.length > 0) {
+      return false;
+    }
+
+    // Confirm this empty shell is paired with a model response in a single-turn wrapper or sibling turn boundary
+    const parent = promptEl.parentElement;
+    if (
+      parent &&
+      !parent.matches?.('infinite-scroller, bard-sidenav-container, main, body, html') &&
+      parent.querySelectorAll?.(userQuerySel)?.length === 1 &&
+      Boolean(parent.querySelector?.(modelSel))
+    ) {
+      return true;
+    }
+
+    let next = promptEl.nextElementSibling;
+    while (next && !next.matches?.(userQuerySel)) {
+      if (next.matches?.(modelSel) || next.querySelector?.(modelSel)) {
+        return true;
+      }
+      next = next.nextElementSibling;
+    }
+
+    return false;
+  },
+
+  // Return real user-query DOM elements, excluding synthetic empty continuation placeholders
+  getUserQueryElements: function () {
+    const userQuerySel = GemiBoost.Config?.SELECTORS?.USER_QUERY || 'user-query';
+    const allPrompts = Array.from(document.querySelectorAll(userQuerySel));
+    const realPrompts = [];
+    for (let i = 0; i < allPrompts.length; i++) {
+      const promptEl = allPrompts[i];
+      if (this.isContinuationPlaceholderQuery(promptEl, i, allPrompts)) {
+        if (promptEl.dataset && 'gbQueryIndex' in promptEl.dataset) {
+          delete promptEl.dataset.gbQueryIndex;
+        }
+        continue;
+      }
+      realPrompts.push(promptEl);
+    }
+    return realPrompts;
+  },
+
   // Extract structured prompt data items from the current live DOM for TOC navigation
   extractFromDOM: function () {
-    const userPrompts = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
+    const userPrompts = this.getUserQueryElements();
     if (userPrompts.length === 0) return [];
 
     const extractedData = [];
@@ -2189,17 +2291,29 @@ GemiBoost.Extractor = {
     const turns = [];
 
     userPrompts.forEach((promptEl, index) => {
-      // 1. Extract user message and attachments
-      const userTurn = this.extractUserTurn(promptEl);
-
-      // 2. Find associated model response
+      // 1. Find associated model response for this DOM turn
       const modelEl = this.findAssociatedModelResponse(promptEl, index, modelResponses);
       const modelMarkdown = modelEl
         ? (GemiBoost.Markdown ? GemiBoost.Markdown.elementToMarkdown(modelEl, markdownOptions) : modelEl.textContent || '')
         : '';
 
+      // 2. Merge synthetic continuation turns (e.g. Task/subagent follow-up responses) into the previous turn
+      if (this.isContinuationPlaceholderQuery(promptEl, index, userPrompts) && turns.length > 0) {
+        const trimmedContinuation = (modelMarkdown || '').trim();
+        if (trimmedContinuation) {
+          const prevTurn = turns[turns.length - 1];
+          prevTurn.model = prevTurn.model && prevTurn.model.trim()
+            ? `${prevTurn.model.trim()}\n\n${trimmedContinuation}`
+            : trimmedContinuation;
+        }
+        return;
+      }
+
+      // 3. Extract user message and attachments
+      const userTurn = this.extractUserTurn(promptEl);
+
       turns.push({
-        turnIndex: index + 1,
+        turnIndex: turns.length + 1,
         user: userTurn,
         model: modelMarkdown
       });

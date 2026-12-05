@@ -38,7 +38,7 @@ GemiBoost.Sync = {
     const scrollerTop = isRootScroller
       ? 0
       : (typeof scroller.getBoundingClientRect === 'function' ? scroller.getBoundingClientRect().top : 0);
-    const firstQuery = document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
+    const firstQuery = GemiBoost.Utils.getUserQueryElements()[0] || null;
     const firstQueryTop = firstQuery && typeof firstQuery.getBoundingClientRect === 'function'
       ? firstQuery.getBoundingClientRect().top
       : scrollerTop + 220;
@@ -62,7 +62,7 @@ GemiBoost.Sync = {
       return { canSkip: false, reason: 'missing-context', domTurnCount: 0, markSynced: false };
     }
 
-    const domQueries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
+    const domQueries = GemiBoost.Utils.getUserQueryElements();
     const domTurnCount = domQueries.length;
 
     const rpc = GemiBoost.Extractor && GemiBoost.Extractor.getRpcActivity ? GemiBoost.Extractor.getRpcActivity() : null;
@@ -192,7 +192,7 @@ GemiBoost.Sync = {
         GemiBoost.UI.setSyncButtonState('syncing', loadingTip);
       }
 
-      const initialQueries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
+      const initialQueries = GemiBoost.Utils.getUserQueryElements();
       let prevCount = initialQueries.length;
       let prevFirstEl = initialQueries[0] || null;
       let prevFirstSig = GemiBoost.Utils.getFirstQuerySignature
@@ -253,7 +253,7 @@ GemiBoost.Sync = {
           return;
         }
 
-        const currQueries = document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY);
+        const currQueries = GemiBoost.Utils.getUserQueryElements();
         const currCount = currQueries.length;
         const currFirstEl = currQueries[0] || null;
         const currFirstSig = GemiBoost.Utils.getFirstQuerySignature
@@ -300,7 +300,7 @@ GemiBoost.Sync = {
 
       while (!signal.aborted && Date.now() - startTime < maxDurationMs) {
         // 1. Keep view pinned to the earliest loaded prompt and probe top scroll boundary across frames
-        const firstQuery = document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
+        const firstQuery = GemiBoost.Utils.getUserQueryElements()[0] || null;
         if (firstQuery) {
           firstQuery.scrollIntoView({ block: 'start' });
         }
@@ -395,7 +395,7 @@ GemiBoost.Sync = {
       if (restoreScrollAnchor) {
         GemiBoost.Utils.restoreScrollAnchor(scroller, restoreScrollAnchor);
       } else {
-        const finalFirstQuery = document.querySelector(GemiBoost.Config.SELECTORS.USER_QUERY);
+        const finalFirstQuery = GemiBoost.Utils.getUserQueryElements()[0] || null;
         if (finalFirstQuery) {
           finalFirstQuery.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else {
