@@ -8,6 +8,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
   </p>
 </div>
+
 ---
 
 **GemiBoost** is a browser extension built for Google Gemini (`gemini.google.com`), compatible with Google Chrome, Microsoft Edge, and other Chromium-based browsers. It delivers a collapsible sidebar outline for long conversation navigation, full chat history sync, structured Markdown export, seamless 1-click Obsidian sync, and background completion alerts—elevating your conversation archiving, knowledge management, and daily workflows.
