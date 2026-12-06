@@ -209,12 +209,14 @@ GemiBoost.Exporter = {
               updateSyncUI(count);
             }
           },
-          onComplete: (fullItems) => {
+          onComplete: (fullItems, meta = {}) => {
             const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
             if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
               return resolve(false);
             }
+            const isComplete = meta?.isComplete !== false;
             if (
+              isComplete &&
               chatId &&
               fullItems &&
               fullItems.length > 0 &&
@@ -226,13 +228,27 @@ GemiBoost.Exporter = {
                 GemiBoost.App.cachedChatData = {
                   version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
                   isFullySynced: true,
-                  items: fullItems
+                  items: fullItems,
+                  updatedAt: Date.now()
                 };
+                GemiBoost.App._justSavedSyncCache = true;
               }
+            }
+            if (GemiBoost.App?.isCatalogOpen && GemiBoost.App.updateCatalog) {
+              GemiBoost.App.updateCatalog();
             }
             resolve(true);
           },
           onAborted: () => {
+            const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+            if (
+              GemiBoost.App?.isCatalogOpen &&
+              GemiBoost.Utils.getChatId() === chatId &&
+              curScope === accountScope &&
+              GemiBoost.App.updateCatalog
+            ) {
+              GemiBoost.App.updateCatalog();
+            }
             resolve(false);
           }
         });
