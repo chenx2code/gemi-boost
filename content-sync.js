@@ -456,16 +456,9 @@ GemiBoost.Sync = {
 
     let fullDomItems = null;
     try {
-      // Restore reading anchor on background export sync, or scroll smoothly to Turn #1 on manual refresh
+      // Restore reading anchor immediately on background export sync
       if (restoreScrollAnchor) {
         GemiBoost.Utils.restoreScrollAnchor(scroller, restoreScrollAnchor);
-      } else {
-        const finalFirstQuery = GemiBoost.Utils.getUserQueryElements()[0] || null;
-        if (finalFirstQuery) {
-          finalFirstQuery.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else {
-          scroller.scrollTop = 0;
-        }
       }
 
       // Extract complete list directly from live DOM in top-to-bottom order
@@ -511,6 +504,107 @@ GemiBoost.Sync = {
 
     if (onComplete) {
       onComplete(fullDomItems, syncMeta);
+    }
+
+    // For manual refresh (no restoreScrollAnchor), pin cleanly to absolute top after heavy DOM extraction & TOC render
+    if (!restoreScrollAnchor) {
+      const scrollToAbsoluteTop = () => {
+        const activeScroller = scroller.isConnected !== false ? scroller : GemiBoost.Utils.getChatScrollContainer();
+        if (!activeScroller) return;
+
+        // Abort settle checks if another sync, navigation, route change, or account switch took place
+        const isCurrentContextValid = () => {
+          if (this.isSyncing) return false;
+          if (GemiBoost.UI && GemiBoost.UI._isNavigating) return false;
+          if (activeScroller.isConnected === false) return false;
+          const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+          return GemiBoost.Utils.getChatId() === chatId && curScope === accountScope;
+        };
+
+        if (!isCurrentContextValid()) return;
+
+        activeScroller.scrollTop = 0;
+        if (GemiBoost.UI && typeof GemiBoost.UI.updateActiveItem === 'function') {
+          GemiBoost.UI.updateActiveItem();
+        }
+
+        let userInteracted = false;
+        let rafId = null;
+        let settleTimer = null;
+        const hasWindowEvents = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
+        const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
+
+        const cleanup = () => {
+          if (typeof activeScroller.removeEventListener === 'function') {
+            activeScroller.removeEventListener('wheel', onUserInput);
+            activeScroller.removeEventListener('touchstart', onUserInput);
+            activeScroller.removeEventListener('pointerdown', onUserInput);
+          }
+          if (hasWindowEvents && typeof window.removeEventListener === 'function') {
+            window.removeEventListener('keydown', onKeyInput, { capture: true });
+          }
+          if (rafId !== null && typeof cancelAnimationFrame === 'function') {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          if (settleTimer !== null) {
+            clearTimeout(settleTimer);
+            settleTimer = null;
+          }
+        };
+
+        const onUserInput = () => {
+          userInteracted = true;
+          cleanup();
+        };
+
+        const onKeyInput = (e) => {
+          const tocContainerId = GemiBoost.Config?.DOM_IDS?.CONTAINER || 'gemiboost-toc-container';
+          if (e && e.target && typeof e.target.closest === 'function' && e.target.closest(`#${tocContainerId}`)) {
+            return;
+          }
+          if (!e || !e.key || scrollKeys.has(e.key)) {
+            onUserInput();
+          }
+        };
+
+        if (typeof activeScroller.addEventListener === 'function') {
+          activeScroller.addEventListener('wheel', onUserInput, { passive: true, once: true });
+          activeScroller.addEventListener('touchstart', onUserInput, { passive: true, once: true });
+          activeScroller.addEventListener('pointerdown', onUserInput, { passive: true, once: true });
+        }
+        if (hasWindowEvents) {
+          window.addEventListener('keydown', onKeyInput, { capture: true, passive: true });
+        }
+
+        const settleTop = () => {
+          if (userInteracted || !isCurrentContextValid()) {
+            cleanup();
+            return;
+          }
+          if ((activeScroller.scrollTop || 0) > 0) {
+            activeScroller.scrollTop = 0;
+          }
+          if (GemiBoost.UI && typeof GemiBoost.UI.updateActiveItem === 'function') {
+            GemiBoost.UI.updateActiveItem();
+          }
+        };
+
+        if (typeof requestAnimationFrame === 'function') {
+          rafId = requestAnimationFrame(() => {
+            rafId = null;
+            settleTop();
+          });
+        }
+
+        settleTimer = setTimeout(() => {
+          settleTimer = null;
+          settleTop();
+          cleanup();
+        }, 180);
+      };
+
+      scrollToAbsoluteTop();
     }
   }
 };
