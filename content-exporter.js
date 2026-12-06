@@ -100,6 +100,11 @@ GemiBoost.Exporter = {
   // Check and trigger sync if older turns might not be loaded into DOM (returns Promise<boolean>)
   ensureFullHistoryLoaded: function (target = 'markdown') {
     return new Promise((resolve) => {
+      GemiBoost.App?._syncRouteIfChanged?.();
+      if (GemiBoost.App?.isDomStaleFromPreviousRoute?.()) {
+        return resolve(false);
+      }
+
       const scroller = GemiBoost.Utils.getChatScrollContainer();
       if (!scroller) {
         return resolve(true);
@@ -159,20 +164,38 @@ GemiBoost.Exporter = {
         return;
       }
 
+      const setAppCache = (items) => {
+        if (!GemiBoost.App) return;
+        const payload = {
+          version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
+          isFullySynced: true,
+          items,
+          updatedAt: Date.now()
+        };
+        if (typeof GemiBoost.App._setCachedChatData === 'function') {
+          GemiBoost.App._setCachedChatData(chatId, accountScope, payload);
+        } else {
+          GemiBoost.App.cachedChatData = { ...payload, chatId, accountScope };
+        }
+      };
+
+      const getMatchedAppCache = () => {
+        if (typeof GemiBoost.App?._getMatchedCachedChatData === 'function') {
+          return GemiBoost.App._getMatchedCachedChatData(chatId, accountScope);
+        }
+        const c = GemiBoost.App?.cachedChatData;
+        return c && c.chatId === chatId && c.accountScope === accountScope ? c : null;
+      };
+
       const markChatSynced = () => {
+        if (GemiBoost.App?.isDomStaleFromPreviousRoute?.()) return;
         if (!chatId || !GemiBoost.Extractor || !GemiBoost.Storage) return;
         const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
         if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) return;
         const domItems = GemiBoost.Extractor.extractFromDOM();
         if (domItems && domItems.length > 0 && !domItems.some((it) => it.isEditing)) {
           GemiBoost.Storage.saveChatCache(chatId, domItems, true, accountScope);
-          if (GemiBoost.App) {
-            GemiBoost.App.cachedChatData = {
-              version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
-              isFullySynced: true,
-              items: domItems
-            };
-          }
+          setAppCache(domItems);
         }
       };
 
@@ -224,15 +247,7 @@ GemiBoost.Exporter = {
               GemiBoost.Storage
             ) {
               GemiBoost.Storage.saveChatCache(chatId, fullItems, true, accountScope);
-              if (GemiBoost.App) {
-                GemiBoost.App.cachedChatData = {
-                  version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
-                  isFullySynced: true,
-                  items: fullItems,
-                  updatedAt: Date.now()
-                };
-                GemiBoost.App._justSavedSyncCache = true;
-              }
+              setAppCache(fullItems);
             }
             if (GemiBoost.App?.isCatalogOpen && GemiBoost.App.updateCatalog) {
               GemiBoost.App.updateCatalog();
@@ -260,10 +275,13 @@ GemiBoost.Exporter = {
           if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
             return resolve(false);
           }
-          checkWithCache(cached || GemiBoost.App?.cachedChatData || null);
+          if (GemiBoost.App?.isDomStaleFromPreviousRoute?.()) {
+            return resolve(false);
+          }
+          checkWithCache(cached || getMatchedAppCache() || null);
         }, accountScope);
       } else {
-        checkWithCache(GemiBoost.App?.cachedChatData || null);
+        checkWithCache(getMatchedAppCache() || null);
       }
     });
   },

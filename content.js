@@ -15,7 +15,11 @@ GemiBoost.App = {
   _lastStableItems: null,
   _lastDomTurnCount: 0,
   _pendingEdit: null,
-  _justSavedSyncCache: false,
+  _routeEpoch: 0,
+  _lastConfirmedDomSnapshot: null,
+  _staleRouteSnapshot: null,
+  _debouncedUpdate: null,
+  _routeListenersBound: false,
 
   // Initialize extension on page load
   init: function () {
@@ -26,12 +30,13 @@ GemiBoost.App = {
     if (GemiBoost.Extractor && GemiBoost.Extractor.setOnImageFilenamesUpdated) {
       GemiBoost.Extractor.setOnImageFilenamesUpdated(() => {
         const scheduledUrl = this.currentUrl;
+        const scheduledEpoch = this._routeEpoch;
         if (this._metadataUpdateTimer) {
           clearTimeout(this._metadataUpdateTimer);
         }
         this._metadataUpdateTimer = setTimeout(() => {
           this._metadataUpdateTimer = null;
-          if (this.currentUrl === scheduledUrl) {
+          if (this.currentUrl === scheduledUrl && this._routeEpoch === scheduledEpoch) {
             this.updateCatalog();
           }
         }, 80);
@@ -46,6 +51,274 @@ GemiBoost.App = {
       }, { passive: true });
     }
     this.tryInjectUI();
+  },
+
+  // Resolve active Google account storage scope with a deterministic fallback
+  _getAccountScope: function (urlOrPath) {
+    return GemiBoost.Utils?.getAccountScope ? GemiBoost.Utils.getAccountScope(urlOrPath) : 'default';
+  },
+
+  // Build deterministic catalog render signature for diffing TOC item lists
+  _buildCatalogSignature: function (items) {
+    return (items || [])
+      .map((it) => `${it.queryIndex}:${it.type}:${it.isTurnRoot !== false ? 1 : 0}:${it.subIndex ?? ''}:${it.display}:${it.rawText || ''}`)
+      .join('|');
+  },
+
+  // Attach chatId and accountScope ownership metadata whenever storing in-memory cache
+  _setCachedChatData: function (chatId, accountScope, data) {
+    if (!chatId || !data || !Array.isArray(data.items)) {
+      this.cachedChatData = null;
+      return;
+    }
+    const resolvedScope = accountScope || this._getAccountScope();
+    this.cachedChatData = {
+      ...data,
+      chatId,
+      accountScope: resolvedScope
+    };
+  },
+
+  // Return in-memory cache only when its ownership matches the requested chatId and accountScope
+  _getMatchedCachedChatData: function (chatId, accountScope) {
+    if (!chatId || !this.cachedChatData) return null;
+    const resolvedScope = accountScope || this._getAccountScope();
+    if (this.cachedChatData.chatId !== chatId || this.cachedChatData.accountScope !== resolvedScope) {
+      return null;
+    }
+    return this.cachedChatData;
+  },
+
+  // Extract a short text fingerprint for a model-response node to detect in-place Angular DOM reuse
+  _getModelResponseSnippet: function (el) {
+    if (!el || typeof el.textContent !== 'string') return '';
+    return el.textContent.replace(/\s+/g, ' ').trim().slice(0, 120);
+  },
+
+  // Clear the active stale-DOM fence and drop _lastConfirmedDomSnapshot if it refers to the same cleared snapshot
+  _clearStaleRouteSnapshot: function (snap) {
+    this._staleRouteSnapshot = null;
+    if (this._lastConfirmedDomSnapshot === snap) {
+      this._lastConfirmedDomSnapshot = null;
+    }
+  },
+
+  // Record a fingerprint of the live DOM while confirmed on (chatId, accountScope).
+  // Captured before any future route change so a new chat's DOM is never mislabeled as stale.
+  _captureConfirmedDomSnapshot: function (chatId, accountScope, livePrompts) {
+    if (!chatId) {
+      this._lastConfirmedDomSnapshot = null;
+      return;
+    }
+    const prompts = Array.isArray(livePrompts) ? livePrompts : GemiBoost.Utils.getUserQueryElements();
+    if (prompts.length === 0) {
+      this._lastConfirmedDomSnapshot = null;
+      return;
+    }
+
+    const resolvedScope = accountScope || this._getAccountScope();
+    const promptTexts = new WeakMap();
+    prompts.forEach((el) => {
+      promptTexts.set(el, GemiBoost.Utils.getCleanPromptText(el));
+    });
+
+    const modelSel = GemiBoost.Config?.SELECTORS?.MODEL_RESPONSE || 'model-response';
+    const liveModels = Array.from(document.querySelectorAll(modelSel));
+    const modelTexts = new WeakMap();
+    liveModels.forEach((el) => {
+      modelTexts.set(el, this._getModelResponseSnippet(el));
+    });
+
+    this._lastConfirmedDomSnapshot = {
+      fromChatId: chatId,
+      fromAccountScope: resolvedScope,
+      promptTexts,
+      modelTexts,
+      hadModels: liveModels.length > 0,
+      scroller: GemiBoost.Utils.getChatScrollContainer()
+    };
+  },
+
+  // Promote the previous chat's confirmed DOM snapshot into a stale-DOM fence across SPA route transitions
+  _updateStaleRouteSnapshot: function (prevChatId, prevScope, newChatId, newScope) {
+    if (prevChatId === newChatId && prevScope === newScope) return;
+
+    // Re-check any existing fence against the live DOM before attributing ownership during rapid route switches
+    if (this._staleRouteSnapshot) {
+      this.isDomStaleFromPreviousRoute();
+    }
+
+    // Preserve the original DOM owner across rapid chained switches (A -> B -> C or A -> B -> A)
+    const domOwnerChatId = this._staleRouteSnapshot ? this._staleRouteSnapshot.fromChatId : prevChatId;
+    const domOwnerScope = this._staleRouteSnapshot ? this._staleRouteSnapshot.fromAccountScope : prevScope;
+
+    // Rapid bounce-back (A -> B -> A) before B ever mounted: current DOM still belongs to A
+    if (newChatId && newChatId === domOwnerChatId && newScope === domOwnerScope) {
+      this._staleRouteSnapshot = null;
+      return;
+    }
+
+    // Starting a new chat from home (/app -> /app/<newId>): DOM is not replaced, not stale
+    if (!domOwnerChatId) {
+      this._staleRouteSnapshot = null;
+      return;
+    }
+
+    // Keep existing snapshot intact if A's DOM is still mounted during A -> B -> C
+    if (this._staleRouteSnapshot) return;
+
+    // Promote only a confirmed snapshot that genuinely belonged to domOwnerChatId.
+    // Never blind-snapshot the current DOM after location.href has already changed,
+    // because Angular may have already swapped in the new chat's DOM (e.g. popstate / cached route).
+    const confirmed = this._lastConfirmedDomSnapshot;
+    if (
+      confirmed &&
+      confirmed.fromChatId === domOwnerChatId &&
+      confirmed.fromAccountScope === domOwnerScope
+    ) {
+      this._staleRouteSnapshot = confirmed;
+    } else {
+      this._staleRouteSnapshot = null;
+    }
+  },
+
+  // Return true while the live DOM still contains unmounted nodes from the previous conversation
+  isDomStaleFromPreviousRoute: function () {
+    const snap = this._staleRouteSnapshot;
+    if (!snap) return false;
+
+    const livePrompts = GemiBoost.Utils.getUserQueryElements();
+    // 1. Old conversation DOM has been cleared by Angular
+    if (livePrompts.length === 0) {
+      this._clearStaleRouteSnapshot(snap);
+      return false;
+    }
+
+    // 2. Scroller element itself was detached and replaced
+    const curScroller = GemiBoost.Utils.getChatScrollContainer();
+    if (snap.scroller && curScroller && curScroller !== snap.scroller && !snap.scroller.isConnected) {
+      this._clearStaleRouteSnapshot(snap);
+      return false;
+    }
+
+    let stalePromptCount = 0;
+    for (const el of livePrompts) {
+      const savedText = snap.promptTexts.get(el);
+      if (savedText !== undefined && GemiBoost.Utils.getCleanPromptText(el) === savedText) {
+        stalePromptCount++;
+      }
+    }
+
+    // 3. No old prompt nodes remain in live DOM
+    if (stalePromptCount === 0) {
+      this._clearStaleRouteSnapshot(snap);
+      return false;
+    }
+
+    // 4. Break potential deadlock if Angular recycles <user-query> and <model-response> in-place
+    //    via track $index and both chats happen to share identical prompt text
+    if (snap.hadModels) {
+      const modelSel = GemiBoost.Config?.SELECTORS?.MODEL_RESPONSE || 'model-response';
+      const liveModels = Array.from(document.querySelectorAll(modelSel));
+      if (liveModels.length > 0) {
+        const hasStaleModel = liveModels.some((el) => {
+          const savedModelText = snap.modelTexts.get(el);
+          return savedModelText !== undefined && this._getModelResponseSnippet(el) === savedModelText;
+        });
+        if (!hasStaleModel) {
+          this._clearStaleRouteSnapshot(snap);
+          return false;
+        }
+      }
+    }
+
+    return true;
+  },
+
+  // Synchronize extension state whenever location.href changes in Gemini SPA.
+  // Returns true if a route change was detected and handled.
+  _syncRouteIfChanged: function () {
+    if (this.currentUrl === location.href) return false;
+
+    const prevUrl = this.currentUrl;
+    const prevChatId = GemiBoost.Utils.getChatId(prevUrl);
+    const prevScope = this._getAccountScope(prevUrl);
+
+    this.currentUrl = location.href;
+    const newChatId = GemiBoost.Utils.getChatId();
+    const newAccountScope = this._getAccountScope();
+    const routeEpoch = ++this._routeEpoch;
+
+    // Cancel any pending debounced update or timers from the previous route
+    if (this._debouncedUpdate && typeof this._debouncedUpdate.cancel === 'function') {
+      this._debouncedUpdate.cancel();
+    }
+    if (this._metadataUpdateTimer) {
+      clearTimeout(this._metadataUpdateTimer);
+      this._metadataUpdateTimer = null;
+    }
+    if (this._mountRetryTimer) {
+      clearTimeout(this._mountRetryTimer);
+      this._mountRetryTimer = null;
+    }
+
+    // Fence off previous chat's confirmed DOM nodes before resetting state
+    this._updateStaleRouteSnapshot(prevChatId, prevScope, newChatId, newAccountScope);
+
+    // Reset notification state so navigation doesn't trigger false alerts
+    if (GemiBoost.Notification) {
+      GemiBoost.Notification.resetState();
+    }
+
+    // Immediately abort any background sync from previous chat and detach stale scroll spy listener
+    GemiBoost.Sync.abortSync();
+    if (GemiBoost.UI && GemiBoost.UI.teardownScrollSpy) {
+      GemiBoost.UI.teardownScrollSpy();
+    }
+
+    this.lastSignature = '';
+    this.lastQueryCount = 0;
+    this.cachedChatData = null;
+    this._lastStableItems = null;
+    this._lastDomTurnCount = 0;
+    this._pendingEdit = null;
+    GemiBoost.Extractor?.clearPageAccountInfo?.();
+
+    if (this.isCatalogOpen) {
+      const container = document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER);
+      if (container) {
+        container.style.transition = 'none';
+        this.toggleCatalog(false);
+        void container.offsetHeight;
+        container.style.transition = '';
+      } else {
+        this.toggleCatalog(false);
+      }
+    }
+
+    const btn = document.getElementById(GemiBoost.Config.DOM_IDS.TOGGLE_BTN);
+    if (btn) btn.remove();
+
+    if (newChatId) {
+      GemiBoost.Storage.loadChatCache(newChatId, (cached) => {
+        const curScope = this._getAccountScope();
+        if (
+          this._routeEpoch !== routeEpoch ||
+          GemiBoost.Utils.getChatId() !== newChatId ||
+          curScope !== newAccountScope
+        ) {
+          return;
+        }
+        if (cached && cached.items && cached.items.length > 0) {
+          this._setCachedChatData(newChatId, newAccountScope, cached);
+          this.updateCatalog();
+        }
+      }, newAccountScope);
+    }
+
+    this.mountButton();
+    this._scheduleMountButtonRetries(0);
+    return true;
   },
 
   // Retry mounting toggle button while Angular finishes rendering the top toolbar
@@ -72,6 +345,7 @@ GemiBoost.App = {
     const mainContainer = document.querySelector(GemiBoost.Config.SELECTORS.MAIN_CONTAINER);
 
     if (mainContainer) {
+      this.currentUrl = location.href;
       this.createUI();
       this.mountButton();
       this.observeDOM();
@@ -79,19 +353,27 @@ GemiBoost.App = {
       // Quick retry mounting toggle button as soon as Angular renders toolbar
       this._scheduleMountButtonRetries(0);
 
+      const initEpoch = this._routeEpoch;
       const chatId = GemiBoost.Utils.getChatId();
-      const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+      const accountScope = this._getAccountScope();
       if (chatId) {
+        if (GemiBoost.Utils.getUserQueryElements().length > 0) {
+          this._captureConfirmedDomSnapshot(chatId, accountScope);
+        }
         GemiBoost.Storage.loadChatCache(chatId, (cached) => {
-          const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
-          if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) return;
+          const curScope = this._getAccountScope();
+          if (this._routeEpoch !== initEpoch || GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) return;
           if (cached && cached.items && cached.items.length > 0) {
-            this.cachedChatData = cached;
+            this._setCachedChatData(chatId, accountScope, cached);
             this.updateCatalog();
           }
         }, accountScope);
       }
-      setTimeout(() => this.updateCatalog(), 1000);
+      setTimeout(() => {
+        if (this._routeEpoch === initEpoch) {
+          this.updateCatalog();
+        }
+      }, 1000);
     } else {
       this.initAttempts++;
       if (this.initAttempts < 20) {
@@ -121,6 +403,8 @@ GemiBoost.App = {
 
   // Trigger conversation export directly to Obsidian
   handleObsidianExport: function () {
+    this._syncRouteIfChanged();
+    if (this.isDomStaleFromPreviousRoute()) return;
     if (!GemiBoost.Exporter || !GemiBoost.Exporter.exportToObsidian) return;
 
     if (!GemiBoost.Storage || !GemiBoost.Storage.loadExportSettings) {
@@ -128,7 +412,20 @@ GemiBoost.App = {
       return;
     }
 
+    const requestEpoch = this._routeEpoch;
+    const requestChatId = GemiBoost.Utils.getChatId();
+    const requestScope = this._getAccountScope();
+
     GemiBoost.Storage.loadExportSettings((settings) => {
+      this._syncRouteIfChanged();
+      if (
+        this._routeEpoch !== requestEpoch ||
+        GemiBoost.Utils.getChatId() !== requestChatId ||
+        this._getAccountScope() !== requestScope ||
+        this.isDomStaleFromPreviousRoute()
+      ) {
+        return;
+      }
       if (settings && settings.obsidianPromptFolder && GemiBoost.UI && GemiBoost.UI.showObsidianModal) {
         const title = GemiBoost.Extractor ? GemiBoost.Extractor.extractChatTitle() : '';
         const defaultFolder = (settings.obsidianFolderHistory && settings.obsidianFolderHistory[0]) || settings.obsidianFolder || 'Gemini';
@@ -180,22 +477,26 @@ GemiBoost.App = {
 
   // Trigger or cancel full history sync (with instant fast-path when DOM is already complete)
   handleSync: function () {
+    this._syncRouteIfChanged();
     if (GemiBoost.Sync && GemiBoost.Sync.isCurrentlySyncing()) {
       GemiBoost.Sync.abortSync();
       this.updateCatalog();
       return;
     }
+    if (this.isDomStaleFromPreviousRoute()) {
+      return;
+    }
 
     const startFullSync = () => {
       const syncChatId = GemiBoost.Utils.getChatId();
-      const syncAccountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+      const syncAccountScope = this._getAccountScope();
+      const syncEpoch = this._routeEpoch;
       this.cachedChatData = null;
       this.lastSignature = '';
       this.lastQueryCount = 0;
       this._lastStableItems = null;
       this._lastDomTurnCount = 0;
       this._pendingEdit = null;
-      this._justSavedSyncCache = false;
 
       let batchUiTimer = null;
       const throttleMs = GemiBoost.Config?.TIMING?.SYNC_BATCH_UI_THROTTLE_MS || 800;
@@ -223,9 +524,10 @@ GemiBoost.App = {
           if (!this.isCatalogOpen || batchUiTimer !== null) return;
           batchUiTimer = setTimeout(() => {
             batchUiTimer = null;
-            const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+            const curScope = this._getAccountScope();
             if (
               this.isCatalogOpen &&
+              this._routeEpoch === syncEpoch &&
               GemiBoost.Utils.getChatId() === syncChatId &&
               curScope === syncAccountScope &&
               (!GemiBoost.Sync || GemiBoost.Sync.isCurrentlySyncing())
@@ -237,22 +539,27 @@ GemiBoost.App = {
         onComplete: (fullItems, meta = {}) => {
           clearBatchUiTimer();
           const curChatId = GemiBoost.Utils.getChatId();
-          const curAccountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
-          if (curChatId !== syncChatId || curAccountScope !== syncAccountScope) return;
+          const curAccountScope = this._getAccountScope();
+          if (
+            this._routeEpoch !== syncEpoch ||
+            curChatId !== syncChatId ||
+            curAccountScope !== syncAccountScope
+          ) {
+            return;
+          }
 
           const isComplete = meta?.isComplete !== false;
           const hasEditing = Array.isArray(fullItems) && fullItems.some((it) => it.isEditing);
           if (isComplete && curChatId && fullItems && fullItems.length > 0 && !hasEditing && GemiBoost.Storage) {
             GemiBoost.Storage.saveChatCache(curChatId, fullItems, true, curAccountScope);
-            this._justSavedSyncCache = true;
           }
           if (isComplete && !hasEditing) {
-            this.cachedChatData = {
+            this._setCachedChatData(curChatId, curAccountScope, {
               version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
               items: fullItems,
               isFullySynced: true,
               updatedAt: Date.now()
-            };
+            });
           }
           this.updateCatalog();
         },
@@ -264,22 +571,24 @@ GemiBoost.App = {
     };
 
     const evaluateSync = (cachedData) => {
+      if (this.isDomStaleFromPreviousRoute()) return;
+
       if (GemiBoost.Sync && GemiBoost.Sync.checkAlreadySynced) {
         const check = GemiBoost.Sync.checkAlreadySynced(cachedData);
         if (check.canSkip) {
           const domItems = GemiBoost.Extractor ? GemiBoost.Extractor.extractFromDOM() : [];
           const chatId = GemiBoost.Utils.getChatId();
-          const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+          const accountScope = this._getAccountScope();
           const finalTurnCount = domItems.filter((it) => it.isTurnRoot !== false).length;
           const hasEditing = domItems.some((it) => it.isEditing);
 
           if (check.markSynced && chatId && domItems.length > 0 && !hasEditing) {
-            this.cachedChatData = {
+            this._setCachedChatData(chatId, accountScope, {
               version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
               items: domItems,
               isFullySynced: true,
               updatedAt: Date.now()
-            };
+            });
             if (GemiBoost.Storage) {
               GemiBoost.Storage.saveChatCache(chatId, domItems, true, accountScope);
             }
@@ -307,17 +616,25 @@ GemiBoost.App = {
       startFullSync();
     };
 
-    if (this.cachedChatData) {
-      evaluateSync(this.cachedChatData);
+    const chatId = GemiBoost.Utils.getChatId();
+    const accountScope = this._getAccountScope();
+    const syncEpoch = this._routeEpoch;
+    const matchedCache = this._getMatchedCachedChatData(chatId, accountScope);
+    if (matchedCache) {
+      evaluateSync(matchedCache);
       return;
     }
 
-    const chatId = GemiBoost.Utils.getChatId();
-    const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
     if (chatId && GemiBoost.Storage && GemiBoost.Storage.loadChatCache) {
       GemiBoost.Storage.loadChatCache(chatId, (cached) => {
-        const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
-        if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) return;
+        const curScope = this._getAccountScope();
+        if (
+          this._routeEpoch !== syncEpoch ||
+          GemiBoost.Utils.getChatId() !== chatId ||
+          curScope !== accountScope
+        ) {
+          return;
+        }
         evaluateSync(cached || null);
       }, accountScope);
     } else {
@@ -419,8 +736,11 @@ GemiBoost.App = {
 
   // Snapshot the active inline-editing turn and its cache/DOM position before text mutations settle
   capturePendingEdit: function (editingPromptEl) {
+    this._syncRouteIfChanged();
+    if (this.isDomStaleFromPreviousRoute()) return;
+
     const chatId = GemiBoost.Utils?.getChatId?.();
-    const accountScope = GemiBoost.Utils?.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+    const accountScope = this._getAccountScope();
     if (!chatId || !editingPromptEl) return;
 
     const userQuerySelector = GemiBoost.Config?.SELECTORS?.USER_QUERY;
@@ -440,7 +760,8 @@ GemiBoost.App = {
       return;
     }
 
-    const rawBaseline = this.cachedChatData?.items?.length ? this.cachedChatData.items : null;
+    const matchedCache = this._getMatchedCachedChatData(chatId, accountScope);
+    const rawBaseline = matchedCache?.items?.length ? matchedCache.items : null;
     const baselineItems = rawBaseline || this._lastStableItems || [];
     const baseTurns = baselineItems.filter((it) => it.isTurnRoot !== false);
 
@@ -528,14 +849,36 @@ GemiBoost.App = {
 
   // Update TOC list by extracting DOM, merging with cache, and re-rendering
   updateCatalog: function () {
-    const skipSyncSave = !!this._justSavedSyncCache;
-    this._justSavedSyncCache = false;
+    this._syncRouteIfChanged();
     const list = document.getElementById(GemiBoost.Config.DOM_IDS.LIST);
     if (!list) return;
 
     const chatId = GemiBoost.Utils?.getChatId?.();
-    const accountScope = GemiBoost.Utils?.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+    const accountScope = this._getAccountScope();
+    const activeCache = this._getMatchedCachedChatData(chatId, accountScope);
     const userQuerySelector = GemiBoost.Config.SELECTORS.USER_QUERY;
+
+    // Route-transition fence: previous chat's DOM is still mounted.
+    // Render the new chat's cached TOC read-only without reading stale DOM or writing storage.
+    if (this.isDomStaleFromPreviousRoute()) {
+      if (activeCache?.items?.length) {
+        const cachedOnly = activeCache.items.map((it) => ({ ...it, isOffDOM: true }));
+        const signature = this._buildCatalogSignature(cachedOnly);
+        if (signature !== this.lastSignature || cachedOnly.length !== this.lastQueryCount) {
+          this.lastSignature = signature;
+          this.lastQueryCount = cachedOnly.length;
+          GemiBoost.UI.renderList(cachedOnly, (item) => {
+            if (this.isDomStaleFromPreviousRoute()) return;
+            GemiBoost.UI.navigateToItem(item, () => this.updateCatalog());
+          });
+        }
+      } else if (this.lastSignature !== 'empty' || this.lastQueryCount !== 0) {
+        this.lastSignature = 'empty';
+        this.lastQueryCount = 0;
+        GemiBoost.UI.renderList([], null);
+      }
+      return;
+    }
 
     // Detect active edit and capture context before extractFromDOM() overwrites canonical dataset.gbQueryIndex
     let hasPreEditing = false;
@@ -577,7 +920,7 @@ GemiBoost.App = {
 
       // First render while already mid-edit (e.g. drawer just opened): render stable fallback without caching
       const fallbackItems =
-        (this.cachedChatData?.items?.length ? this.cachedChatData.items : null) ||
+        (activeCache?.items?.length ? activeCache.items : null) ||
         this._lastStableItems ||
         domItems.filter((it) => !it.isEditing);
       GemiBoost.UI.renderList(fallbackItems, (item) => {
@@ -596,16 +939,14 @@ GemiBoost.App = {
       ...this._getScrollContext(),
       pendingEdit
     };
-    const mergeResult = GemiBoost.Storage.mergeWithCache(domItems, this.cachedChatData, options);
+    const mergeResult = GemiBoost.Storage.mergeWithCache(domItems, activeCache, options);
 
-    let savedInThisPass = skipSyncSave;
     if (mergeResult.isCorrupted) {
       this.cachedChatData = null;
-    } else if (mergeResult.hasChanges && this.cachedChatData) {
-      this.cachedChatData.items = mergeResult.updatedList;
+    } else if (mergeResult.hasChanges && activeCache) {
+      activeCache.items = mergeResult.updatedList;
       if (chatId) {
         GemiBoost.Storage.saveChatCache(chatId, mergeResult.updatedList, true, accountScope);
-        savedInThisPass = true;
       }
     }
 
@@ -692,6 +1033,9 @@ GemiBoost.App = {
     if (finalItems.length === 0) {
       this._lastStableItems = [];
       this._lastDomTurnCount = 0;
+      if (livePrompts.length === 0) {
+        this._lastConfirmedDomSnapshot = null;
+      }
       if (this.lastQueryCount === 0 && this.lastSignature === 'empty') return;
       this.lastQueryCount = 0;
       this.lastSignature = 'empty';
@@ -699,15 +1043,19 @@ GemiBoost.App = {
       return;
     }
 
-    const signature = finalItems
-      .map((it) => `${it.queryIndex}:${it.type}:${it.isTurnRoot !== false ? 1 : 0}:${it.subIndex ?? ''}:${it.display}:${it.rawText || ''}`)
-      .join('|');
+    const signature = this._buildCatalogSignature(finalItems);
     this._lastStableItems = finalItems;
     this._lastDomTurnCount = livePrompts.length;
 
+    if (chatId && livePrompts.length > 0) {
+      this._captureConfirmedDomSnapshot(chatId, accountScope, livePrompts);
+    } else if (livePrompts.length === 0) {
+      this._lastConfirmedDomSnapshot = null;
+    }
+
     if (this.isCatalogOpen && GemiBoost.UI && GemiBoost.UI.setupScrollSpy) {
-      const rebound = GemiBoost.UI.setupScrollSpy();
-      if (rebound && GemiBoost.UI.updateActiveItem) {
+      GemiBoost.UI.setupScrollSpy();
+      if (GemiBoost.UI.updateActiveItem) {
         GemiBoost.UI.updateActiveItem();
       }
     }
@@ -719,11 +1067,6 @@ GemiBoost.App = {
     this.lastSignature = signature;
     this.lastQueryCount = finalItems.length;
 
-    // Persist cache updates only once per pass if this chat was already fully synced
-    if (!savedInThisPass && chatId && this.cachedChatData?.isFullySynced && !GemiBoost.Sync.isCurrentlySyncing()) {
-      GemiBoost.Storage.saveChatCache(chatId, finalItems, true, accountScope);
-    }
-
     GemiBoost.UI.renderList(finalItems, (item) => {
       GemiBoost.UI.navigateToItem(item, () => this.updateCatalog());
     });
@@ -731,7 +1074,7 @@ GemiBoost.App = {
 
   // Observe URL route changes and DOM updates in Gemini SPA
   observeDOM: function () {
-    const debouncedUpdate = GemiBoost.Utils.debounce(() => {
+    this._debouncedUpdate = GemiBoost.Utils.debounce(() => {
       if (GemiBoost.Sync && GemiBoost.Sync.isCurrentlySyncing()) {
         this.mountButton();
         return;
@@ -740,6 +1083,19 @@ GemiBoost.App = {
       this.mountButton();
     }, GemiBoost.Config.TIMING.DEBOUNCE_DOM_OBSERVER_MS);
 
+    if (!this._routeListenersBound && typeof window !== 'undefined') {
+      this._routeListenersBound = true;
+      const onRouteEvent = () => {
+        if (this._syncRouteIfChanged() && this._debouncedUpdate) {
+          this._debouncedUpdate();
+        }
+      };
+      if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+        window.navigation.addEventListener('currententrychange', onRouteEvent);
+      }
+      window.addEventListener('popstate', onRouteEvent);
+    }
+
     const debouncedCheckNotification = GemiBoost.Utils.debounce(() => {
       if (GemiBoost.Notification) {
         GemiBoost.Notification.checkGenerationState();
@@ -747,71 +1103,8 @@ GemiBoost.App = {
     }, 150);
 
     const observer = new MutationObserver((mutations) => {
-      let routeChanged = false;
       // 1. Detect SPA route navigation
-      if (this.currentUrl !== location.href) {
-        this.currentUrl = location.href;
-        routeChanged = true;
-
-        if (this._metadataUpdateTimer) {
-          clearTimeout(this._metadataUpdateTimer);
-          this._metadataUpdateTimer = null;
-        }
-        if (this._mountRetryTimer) {
-          clearTimeout(this._mountRetryTimer);
-          this._mountRetryTimer = null;
-        }
-
-        // Reset notification state so navigation doesn't trigger false alerts
-        if (GemiBoost.Notification) {
-          GemiBoost.Notification.resetState();
-        }
-
-        // Immediately abort any background sync from previous chat and detach stale scroll spy listener
-        GemiBoost.Sync.abortSync();
-        if (GemiBoost.UI && GemiBoost.UI.teardownScrollSpy) {
-          GemiBoost.UI.teardownScrollSpy();
-        }
-
-        this.lastSignature = '';
-        this.lastQueryCount = 0;
-        this.cachedChatData = null;
-        this._lastStableItems = null;
-        this._lastDomTurnCount = 0;
-        this._pendingEdit = null;
-        this._justSavedSyncCache = false;
-        GemiBoost.Extractor?.clearPageAccountInfo?.();
-
-        if (this.isCatalogOpen) {
-          const container = document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER);
-          if (container) {
-            container.style.transition = 'none';
-            this.toggleCatalog(false);
-            void container.offsetHeight;
-            container.style.transition = '';
-          } else {
-            this.toggleCatalog(false);
-          }
-        }
-
-        const btn = document.getElementById(GemiBoost.Config.DOM_IDS.TOGGLE_BTN);
-        if (btn) btn.remove();
-
-        const newChatId = GemiBoost.Utils.getChatId();
-        const newAccountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
-        if (newChatId) {
-          GemiBoost.Storage.loadChatCache(newChatId, (cached) => {
-            const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
-            if (GemiBoost.Utils.getChatId() !== newChatId || curScope !== newAccountScope) return;
-            if (cached && cached.items && cached.items.length > 0) {
-              this.cachedChatData = cached;
-              this.updateCatalog();
-            }
-          }, newAccountScope);
-        }
-        this.mountButton();
-        this._scheduleMountButtonRetries(0);
-      }
+      const routeChanged = this._syncRouteIfChanged();
 
       // 2. Ensure drawer container is still in DOM (e.g. if Gemini rebuilt main container)
       if (!document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER)) {
@@ -855,7 +1148,39 @@ GemiBoost.App = {
         }
       }
       if (shouldUpdate) {
-        debouncedUpdate();
+        let handledImmediately = false;
+        if (this._staleRouteSnapshot) {
+          this.isDomStaleFromPreviousRoute();
+        }
+
+        const curChatId = GemiBoost.Utils.getChatId();
+        const curScope = this._getAccountScope();
+        const needsFirstSnapshotForRoute = Boolean(
+          !this._staleRouteSnapshot &&
+          curChatId &&
+          (
+            !this._lastConfirmedDomSnapshot ||
+            this._lastConfirmedDomSnapshot.fromChatId !== curChatId ||
+            this._lastConfirmedDomSnapshot.fromAccountScope !== curScope
+          )
+        );
+
+        if (needsFirstSnapshotForRoute) {
+          const livePrompts = GemiBoost.Utils.getUserQueryElements();
+          if (livePrompts.length > 0) {
+            this._captureConfirmedDomSnapshot(curChatId, curScope, livePrompts);
+            if (!GemiBoost.Sync?.isCurrentlySyncing?.()) {
+              this._debouncedUpdate?.cancel?.();
+              this.updateCatalog();
+              this.mountButton();
+              handledImmediately = true;
+            }
+          }
+        }
+
+        if (!handledImmediately) {
+          this._debouncedUpdate();
+        }
       }
       if (shouldCheckNotification) {
         debouncedCheckNotification();
