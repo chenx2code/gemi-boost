@@ -25,7 +25,7 @@ function getBgMessage(key, fallback) {
 const notificationTabs = new Map();
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.type === 'GENERATION_COMPLETE') {
+  if (request && request.type === 'GENERATION_COMPLETE') {
     const title = getBgMessage('notificationTitle', 'Generation Complete');
     let messageBody = getBgMessage(
       'notificationMessage',
@@ -36,6 +36,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       messageBody = `[${request.chatTitle}]\n${messageBody}`;
     }
 
+    let ok = true;
     try {
       chrome.notifications.create(
         {
@@ -46,6 +47,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           priority: 2
         },
         (notificationId) => {
+          if ((typeof chrome !== 'undefined' && chrome.runtime?.lastError) || !notificationId) {
+            return;
+          }
           if (sender && sender.tab) {
             notificationTabs.set(notificationId, {
               tabId: sender.tab.id,
@@ -55,7 +59,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         }
       );
     } catch (e) {
+      ok = false;
       console.error('[GemiBoost] Failed to create notification:', e);
+    }
+
+    // Acknowledge synchronously so Promise-based MV3 sendMessage never rejects on port close
+    if (typeof sendResponse === 'function') {
+      sendResponse({ ok });
     }
   }
 });

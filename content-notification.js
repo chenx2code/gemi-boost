@@ -12,6 +12,28 @@ window.GemiBoost = window.GemiBoost || {};
   let lastUpdateTime = 0;
   const ACTIVITY_TIMEOUT = 5000; // 5 seconds window to detect user presence
 
+  // Check if extension runtime context is still valid (becomes undefined after extension reload/update)
+  function isExtensionContextValid() {
+    try {
+      return typeof chrome !== 'undefined' && !!chrome.runtime?.id;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Identify extension context invalidation errors on unrefreshed tabs after reload/update
+  function isContextInvalidatedError(err) {
+    const msg = String(err?.message || err || '');
+    return msg.toLowerCase().includes('extension context invalidated');
+  }
+
+  // Log notification send failures unless caused by expected extension context invalidation
+  function handleNotificationSendError(err) {
+    if (!isContextInvalidatedError(err)) {
+      console.error('[GemiBoost] Failed to send notification message:', err);
+    }
+  }
+
   // Performance optimization: Throttle interaction updates to at most once per 1000ms
   function updateActivity() {
     const now = Date.now();
@@ -63,36 +85,44 @@ window.GemiBoost = window.GemiBoost || {};
   function init() {
     const storageKey = (GemiBoost.Config && GemiBoost.Config.SETTINGS && GemiBoost.Config.SETTINGS.STORAGE_KEY) || 'gemiboost_export_settings';
 
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.get([storageKey, 'enableNotifications'], (result) => {
-        if (
-          result &&
-          result[storageKey] &&
-          typeof result[storageKey] === 'object' &&
-          result[storageKey].enableNotifications !== undefined
-        ) {
-          enableNotifications = result[storageKey].enableNotifications !== false;
-        } else if (result && result.enableNotifications !== undefined) {
-          enableNotifications = result.enableNotifications !== false;
-        } else {
-          enableNotifications = true;
-        }
-      });
-
-      chrome.storage.onChanged.addListener((changes, namespace) => {
-        if (namespace === 'local') {
+    if (isExtensionContextValid() && chrome.storage && chrome.storage.local) {
+      try {
+        chrome.storage.local.get([storageKey, 'enableNotifications'], (result) => {
+          if (!isExtensionContextValid() || chrome.runtime?.lastError) return;
           if (
-            changes[storageKey] &&
-            changes[storageKey].newValue &&
-            typeof changes[storageKey].newValue === 'object' &&
-            changes[storageKey].newValue.enableNotifications !== undefined
+            result &&
+            result[storageKey] &&
+            typeof result[storageKey] === 'object' &&
+            result[storageKey].enableNotifications !== undefined
           ) {
-            enableNotifications = changes[storageKey].newValue.enableNotifications !== false;
-          } else if (changes.enableNotifications && changes.enableNotifications.newValue !== undefined) {
-            enableNotifications = changes.enableNotifications.newValue !== false;
+            enableNotifications = result[storageKey].enableNotifications !== false;
+          } else if (result && result.enableNotifications !== undefined) {
+            enableNotifications = result.enableNotifications !== false;
+          } else {
+            enableNotifications = true;
           }
+        });
+
+        if (chrome.storage.onChanged && typeof chrome.storage.onChanged.addListener === 'function') {
+          chrome.storage.onChanged.addListener((changes, namespace) => {
+            if (!isExtensionContextValid() || namespace !== 'local' || !changes) return;
+            if (
+              changes[storageKey] &&
+              changes[storageKey].newValue &&
+              typeof changes[storageKey].newValue === 'object' &&
+              changes[storageKey].newValue.enableNotifications !== undefined
+            ) {
+              enableNotifications = changes[storageKey].newValue.enableNotifications !== false;
+            } else if (changes.enableNotifications && changes.enableNotifications.newValue !== undefined) {
+              enableNotifications = changes.enableNotifications.newValue !== false;
+            }
+          });
         }
-      });
+      } catch (e) {
+        if (!isContextInvalidatedError(e)) {
+          console.error('[GemiBoost] Failed to initialize notification settings:', e);
+        }
+      }
     }
 
     // Listen for user interactions to determine if they are actively using the page
@@ -106,6 +136,10 @@ window.GemiBoost = window.GemiBoost || {};
 
   // Evaluate generation state and trigger notification on completion if tab is inactive
   function checkGenerationState() {
+    if (!isExtensionContextValid()) {
+      isGenerating = false;
+      return;
+    }
     if (!enableNotifications) return;
 
     const stopBtn = findStopButton();
@@ -125,17 +159,23 @@ window.GemiBoost = window.GemiBoost || {};
       const shouldNotify = document.hidden || (!document.hasFocus() && !isRecentlyActive);
 
       if (shouldNotify) {
+        if (!isExtensionContextValid() || typeof chrome.runtime?.sendMessage !== 'function') {
+          return;
+        }
+
         try {
           const finalTitle = GemiBoost.Extractor ? GemiBoost.Extractor.extractChatTitle() : '';
 
-          if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage) {
-            chrome.runtime.sendMessage({
-              type: 'GENERATION_COMPLETE',
-              chatTitle: finalTitle
-            });
+          const maybePromise = chrome.runtime.sendMessage({
+            type: 'GENERATION_COMPLETE',
+            chatTitle: finalTitle
+          });
+
+          if (maybePromise && typeof maybePromise.catch === 'function') {
+            maybePromise.catch(handleNotificationSendError);
           }
         } catch (e) {
-          console.error('[GemiBoost] Failed to send notification message:', e);
+          handleNotificationSendError(e);
         }
       }
     }
