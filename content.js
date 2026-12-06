@@ -15,6 +15,7 @@ GemiBoost.App = {
   _lastStableItems: null,
   _lastDomTurnCount: 0,
   _pendingEdit: null,
+  _justSavedSyncCache: false,
 
   // Initialize extension on page load
   init: function () {
@@ -194,20 +195,58 @@ GemiBoost.App = {
       this._lastStableItems = null;
       this._lastDomTurnCount = 0;
       this._pendingEdit = null;
+      this._justSavedSyncCache = false;
+
+      let batchUiTimer = null;
+      const throttleMs = GemiBoost.Config?.TIMING?.SYNC_BATCH_UI_THROTTLE_MS || 800;
+      const clearBatchUiTimer = () => {
+        if (batchUiTimer !== null) {
+          clearTimeout(batchUiTimer);
+          batchUiTimer = null;
+        }
+      };
 
       GemiBoost.Sync.triggerSync({
-        onBatchLoaded: () => {
-          this.updateCatalog();
+        onBatchLoaded: (currCount) => {
+          // Lightweight real-time badge update (O(1) DOM touch) for immediate progress feedback
+          if (this.isCatalogOpen && typeof currCount === 'number' && currCount > 0) {
+            const badge = document.getElementById('gemiboost-toc-badge');
+            if (badge) {
+              const badgeText =
+                GemiBoost.I18n?.t('tocBadgeCount', [String(currCount)], String(currCount)) || String(currCount);
+              badge.textContent = badgeText;
+              badge.classList.remove('is-hidden');
+            }
+          }
+
+          // Throttle full DOM extraction & TOC list re-render to keep main thread responsive
+          if (!this.isCatalogOpen || batchUiTimer !== null) return;
+          batchUiTimer = setTimeout(() => {
+            batchUiTimer = null;
+            const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+            if (
+              this.isCatalogOpen &&
+              GemiBoost.Utils.getChatId() === syncChatId &&
+              curScope === syncAccountScope &&
+              (!GemiBoost.Sync || GemiBoost.Sync.isCurrentlySyncing())
+            ) {
+              this.updateCatalog();
+            }
+          }, throttleMs);
         },
-        onComplete: (fullItems) => {
+        onComplete: (fullItems, meta = {}) => {
+          clearBatchUiTimer();
           const curChatId = GemiBoost.Utils.getChatId();
           const curAccountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
           if (curChatId !== syncChatId || curAccountScope !== syncAccountScope) return;
+
+          const isComplete = meta?.isComplete !== false;
           const hasEditing = Array.isArray(fullItems) && fullItems.some((it) => it.isEditing);
-          if (curChatId && fullItems && fullItems.length > 0 && !hasEditing && GemiBoost.Storage) {
+          if (isComplete && curChatId && fullItems && fullItems.length > 0 && !hasEditing && GemiBoost.Storage) {
             GemiBoost.Storage.saveChatCache(curChatId, fullItems, true, curAccountScope);
+            this._justSavedSyncCache = true;
           }
-          if (!hasEditing) {
+          if (isComplete && !hasEditing) {
             this.cachedChatData = {
               version: GemiBoost.Config ? GemiBoost.Config.CACHE_VERSION : 7,
               items: fullItems,
@@ -218,6 +257,7 @@ GemiBoost.App = {
           this.updateCatalog();
         },
         onAborted: () => {
+          clearBatchUiTimer();
           this.updateCatalog();
         }
       });
@@ -488,6 +528,8 @@ GemiBoost.App = {
 
   // Update TOC list by extracting DOM, merging with cache, and re-rendering
   updateCatalog: function () {
+    const skipSyncSave = !!this._justSavedSyncCache;
+    this._justSavedSyncCache = false;
     const list = document.getElementById(GemiBoost.Config.DOM_IDS.LIST);
     if (!list) return;
 
@@ -556,7 +598,7 @@ GemiBoost.App = {
     };
     const mergeResult = GemiBoost.Storage.mergeWithCache(domItems, this.cachedChatData, options);
 
-    let savedInThisPass = false;
+    let savedInThisPass = skipSyncSave;
     if (mergeResult.isCorrupted) {
       this.cachedChatData = null;
     } else if (mergeResult.hasChanges && this.cachedChatData) {
@@ -690,6 +732,10 @@ GemiBoost.App = {
   // Observe URL route changes and DOM updates in Gemini SPA
   observeDOM: function () {
     const debouncedUpdate = GemiBoost.Utils.debounce(() => {
+      if (GemiBoost.Sync && GemiBoost.Sync.isCurrentlySyncing()) {
+        this.mountButton();
+        return;
+      }
       this.updateCatalog();
       this.mountButton();
     }, GemiBoost.Config.TIMING.DEBOUNCE_DOM_OBSERVER_MS);
@@ -733,6 +779,7 @@ GemiBoost.App = {
         this._lastStableItems = null;
         this._lastDomTurnCount = 0;
         this._pendingEdit = null;
+        this._justSavedSyncCache = false;
         GemiBoost.Extractor?.clearPageAccountInfo?.();
 
         if (this.isCatalogOpen) {
