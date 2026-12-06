@@ -1246,8 +1246,22 @@ GemiBoost.Storage = {
         }
       }
 
-      // 3. Fallback: If no DOM items matched cached items, append all new items
+      // 3. Fallback: Only append unmatched DOM items when anchored by an explicit edit/truncation.
+      //    An unanchored zero-overlap mismatch (e.g. remote turns pushed all cached turns off-DOM,
+      //    or unexpected stale DOM) must never be blindly concatenated onto the tail of cachedItems.
       if (firstDomMatch === -1 && domItems.length > 0) {
+        const hasExplicitAppendAnchor =
+          truncateAtCacheItemIdx != null ||
+          forceAppendDomStart != null;
+
+        if (!hasExplicitAppendAnchor) {
+          return {
+            items: this.normalizeItems(domItems),
+            hasChanges: false,
+            isCorrupted: false
+          };
+        }
+
         const usedCacheIdx = new Set();
         const newItems = [];
         const newDomIndices = [];
