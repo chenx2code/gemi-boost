@@ -4,6 +4,8 @@
   <p><b>Google Gemini 대화 목차, Markdown 다운로드, Obsidian 내보내기</b></p>
   <p><a href="README.md">English</a> · <a href="README_zh.md">简体中文</a> · <a href="README_zh-TW.md">繁體中文</a> · <a href="README_ja.md">日本語</a> · 한국어</p>
   <p>
+    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
+    <a href="https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp"><img src="https://badgen.net/edge-addons/v/mbkfokmdjdchlhfdlflkhljlocdidahp?icon=https%3A%2F%2Fapi.iconify.design%2Fbi%2Fbrowser-edge.svg%3Fcolor%3Dwhite" alt="Microsoft Edge Add-ons Version" /></a>
     <a href="https://github.com/chenx2code/gemi-boost/releases"><img src="https://img.shields.io/github/v/release/chenx2code/gemi-boost?label=Release" alt="Latest Release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
   </p>
@@ -76,11 +78,22 @@
 
 ## 설치 방법
 
-이 확장 프로그램은 **Google Chrome**, **Microsoft Edge** 및 Brave·Arc 등 기타 Chromium 기반 브라우저를 지원합니다.
+이 확장 프로그램은 **Google Chrome**과 **Microsoft Edge**를 공식 지원하며, Brave·Arc 등 기타 Chromium 기반 브라우저에서도 정상적으로 작동합니다.
 
-### 방법 1: Release에서 수동 설치(권장)
+### 방법 1: 공식 스토어에서 설치(권장)
 
-아직 공식 스토어에 등록되어 있지 않으므로 아래 방법으로 수동 설치할 수 있습니다.
+개발자 모드를 켤 필요 없이 가장 간편하게 설치할 수 있으며, 스토어를 통한 **자동 백그라운드 업데이트**를 지원합니다.
+
+* **Google Chrome:** [Chrome 웹 스토어](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke)로 이동해 **Chrome에 추가**를 클릭합니다.
+* **Microsoft Edge:** [Microsoft Edge 추가 기능](https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp)으로 이동해 **가져오기**를 클릭합니다.
+
+설치 후 브라우저 툴바 오른쪽 상단의 확장 프로그램(퍼즐 모양) 아이콘을 클릭하고, **Google Gemini 대화 목차...**를 고정해 두면 언제든 빠르게 설정을 열 수 있습니다.
+
+---
+
+### 방법 2: Release에서 수동 설치(오프라인 환경)
+
+공식 스토어에 접속할 수 없거나 수동으로 버전을 관리하려는 경우 ZIP 패키지로 직접 설치할 수 있습니다.
 
 1. **ZIP 파일 다운로드:**
    [Releases 페이지](https://github.com/chenx2code/gemi-boost/releases)에서 최신 릴리스의 `gemi-boost-vX.X.X.zip` 파일을 다운로드합니다.
@@ -96,14 +109,14 @@
 
 ---
 
-### 방법 2: 소스코드에서 직접 로드(개발자용)
+### 방법 3: 소스코드에서 직접 로드(개발자용)
 
 1. **저장소 클론:**
    ```bash
    git clone https://github.com/chenx2code/gemi-boost.git
    ```
 2. **확장 프로그램 로드:**
-   방법 1의 3단계와 동일하게 `chrome://extensions/`(또는 `edge://extensions/`)에서 클론한 프로젝트 루트 폴더를 선택해 로드합니다.
+   방법 2의 3단계와 동일하게 `chrome://extensions/`(또는 `edge://extensions/`)에서 클론한 프로젝트 루트 폴더를 선택해 로드합니다.
 
 ---
 
@@ -116,7 +129,7 @@
   원클릭 Obsidian 내보내기를 사용하려면 PC에 **Obsidian 데스크톱 앱**(v1.7.2 이상)이 설치되어 있어야 합니다. 처음 사용할 때 브라우저에서 `obsidian://` 프로토콜 실행 권한을 묻는 창이 표시되면 'Obsidian 열기' 또는 '허용'을 클릭해 주세요.
 
 * **브라우저 호환성 안내:**
-  **Google Chrome**, **Microsoft Edge** 및 Brave, Arc 등 대부분의 Chromium 기반 브라우저에서 정상적으로 작동합니다. Firefox, Safari 등 Chromium 기반이 아닌 브라우저는 아직 공식 지원하지 않습니다.
+  **Google Chrome**과 **Microsoft Edge**를 공식 지원하며 Brave, Arc 등 대부분의 Chromium 기반 브라우저에서도 정상적으로 작동합니다. Firefox, Safari 등 Chromium 기반이 아닌 브라우저는 아직 공식 지원하지 않습니다.
 
 * **Google Gemini UI 변경에 따른 영향:**
   이 확장 프로그램은 Google Gemini의 프런트엔드 DOM 구조와 네트워크 응답을 기반으로 작동합니다. Google 측의 대규모 UI 개편이 이루어질 경우 버튼 위치나 목차 분석에 영향을 받을 수 있습니다. 문제가 발생할 경우 Issue를 남겨 주시면 빠르게 업데이트하겠습니다.
