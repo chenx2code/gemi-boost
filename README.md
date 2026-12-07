@@ -4,8 +4,10 @@
   <p><b>Chat outline, Markdown, and Obsidian export for Google Gemini</b></p>
   <p>English · <a href="README_zh.md">简体中文</a> · <a href="README_zh-TW.md">繁體中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a></p>
   <p>
-    <a href="https://github.com/chenx2code/gemi-boost/releases"><img src="https://img.shields.io/github/v/release/chenx2code/gemi-boost?label=Release" alt="Latest Release" /></a>
+    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
+    <a href="https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp"><img src="https://badgen.net/edge-addons/v/mbkfokmdjdchlhfdlflkhljlocdidahp?icon=https%3A%2F%2Fapi.iconify.design%2Fbi%2Fbrowser-edge.svg%3Fcolor%3Dwhite" alt="Microsoft Edge Add-ons Version" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
+    <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Local--Only-lightgrey.svg" alt="Privacy Policy" /></a>
   </p>
 </div>
 
@@ -76,11 +78,22 @@ Click the extension icon in your browser toolbar to open the configuration popup
 
 ## Installation
 
-This extension supports **Google Chrome**, **Microsoft Edge**, and other Chromium-based browsers (e.g. Brave, Arc).
+This extension officially supports **Google Chrome** and **Microsoft Edge**, and is compatible with other Chromium-based browsers (e.g. Brave, Arc).
 
-### Method 1: Manual Installation from Release (Recommended)
+### Method 1: Official Extension Stores (Recommended)
 
-Since this extension is not yet on the official extension stores, you can install it manually:
+The easiest way to install, offering **automatic background updates** without needing Developer Mode:
+
+* **Google Chrome:** Visit the [Chrome Web Store](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke) and click **"Add to Chrome"**.
+* **Microsoft Edge:** Visit [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp) and click **"Get"**.
+
+After installing, click the Extensions (puzzle piece) icon in your browser toolbar and pin **Chat Outline for Google Gemini...** for quick access.
+
+---
+
+### Method 2: Manual Installation from Release (Offline)
+
+If you cannot access the official extension stores or prefer installing manually:
 
 1. **Download the ZIP Archive:**
    Go to the [Releases page](https://github.com/chenx2code/gemi-boost/releases), locate the latest release, and download `gemi-boost-vX.X.X.zip`.
@@ -96,14 +109,14 @@ Since this extension is not yet on the official extension stores, you can instal
 
 ---
 
-### Method 2: Load from Source Code (Developers)
+### Method 3: Load from Source Code (Developers)
 
 1. **Clone the Repository:**
    ```bash
    git clone https://github.com/chenx2code/gemi-boost.git
    ```
 2. **Load Extension:**
-   Follow step 3 from Method 1 to load the cloned root directory in `chrome://extensions/` (or `edge://extensions/`).
+   Follow step 3 from Method 2 to load the cloned root directory in `chrome://extensions/` (or `edge://extensions/`).
 
 ---
 
@@ -116,7 +129,7 @@ Since this extension is not yet on the official extension stores, you can instal
   1-Click Obsidian export requires the Obsidian desktop application (v1.7.2 or later) installed on your machine. On the first export, your browser may prompt for permission to open the `obsidian://` protocol; click "Allow".
 
 * **Browser Compatibility:**
-  Supports **Google Chrome**, **Microsoft Edge**, and most other Chromium-based browsers (e.g. Brave, Arc). Official compatibility for Firefox, Safari, or other non-Chromium browsers is not yet supported.
+  Officially supports **Google Chrome** and **Microsoft Edge**, and works on most other Chromium-based browsers (e.g. Brave, Arc). Official compatibility for Firefox, Safari, or other non-Chromium browsers is not yet supported.
 
 * **Google Gemini Interface Changes:**
   The extension depends on Google Gemini's DOM structure and network responses. Major UI redesigns by Google may affect button placement or outline parsing. If this occurs, please open an Issue and we will update promptly.

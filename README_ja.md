@@ -4,8 +4,10 @@
   <p><b>Google Gemini の会話目次・Markdown ダウンロード・Obsidian エクスポート</b></p>
   <p><a href="README.md">English</a> · <a href="README_zh.md">简体中文</a> · <a href="README_zh-TW.md">繁體中文</a> · 日本語 · <a href="README_ko.md">한국어</a></p>
   <p>
-    <a href="https://github.com/chenx2code/gemi-boost/releases"><img src="https://img.shields.io/github/v/release/chenx2code/gemi-boost?label=Release" alt="Latest Release" /></a>
+    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
+    <a href="https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp"><img src="https://badgen.net/edge-addons/v/mbkfokmdjdchlhfdlflkhljlocdidahp?icon=https%3A%2F%2Fapi.iconify.design%2Fbi%2Fbrowser-edge.svg%3Fcolor%3Dwhite" alt="Microsoft Edge Add-ons Version" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
+    <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Local--Only-lightgrey.svg" alt="Privacy Policy" /></a>
   </p>
 </div>
 
@@ -76,11 +78,22 @@
 
 ## インストール方法
 
-本拡張機能は **Google Chrome**、**Microsoft Edge** およびその他の Chromium ベースブラウザ（Brave、Arc など）に対応しています。
+本拡張機能は **Google Chrome** および **Microsoft Edge** に公式対応しており、その他の Chromium ベースブラウザ（Brave、Arc など）でも動作します。
 
-### 方法 1：Release から手動インストール（推奨）
+### 方法 1：公式ストアからインストール（推奨）
 
-現時点では公式ストア未公開のため、ZIP パッケージから手動で導入できます。
+デベロッパーモードを有効にする必要がなく、ストア経由の**自動アップデート**にも対応する最も簡単な方法です。
+
+* **Google Chrome：** [Chrome ウェブストア](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke) にアクセスし、**「Chrome に追加」**をクリックします。
+* **Microsoft Edge：** [Microsoft Edge アドオン](https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp) にアクセスし、**「入手」**をクリックします。
+
+インストール後、ブラウザのツールバーにある拡張機能アイコン（パズルピース）をクリックし、**Google Gemini サイドバー目次...** をピン留めしておくと、いつでも素早く設定を開けます。
+
+---
+
+### 方法 2：Release から手動インストール（オフライン環境など）
+
+公式ストアへアクセスできない環境や、手動でバージョン管理を行いたい場合は ZIP パッケージから導入できます。
 
 1. **ZIP ファイルをダウンロード：**
    [Releases ページ](https://github.com/chenx2code/gemi-boost/releases) から最新バージョンの `gemi-boost-vX.X.X.zip` をダウンロードします。
@@ -96,14 +109,14 @@
 
 ---
 
-### 方法 2：ソースコードから読み込む（開発者向け）
+### 方法 3：ソースコードから読み込む（開発者向け）
 
 1. **リポジトリをクローン：**
    ```bash
    git clone https://github.com/chenx2code/gemi-boost.git
    ```
 2. **拡張機能を読み込む：**
-   「方法 1」の手順 3 と同様に、`chrome://extensions/`（または `edge://extensions/`）からクローンしたプロジェクトのルートフォルダを選択して読み込みます。
+   「方法 2」の手順 3 と同様に、`chrome://extensions/`（または `edge://extensions/`）からクローンしたプロジェクトのルートフォルダを選択して読み込みます。
 
 ---
 
@@ -116,7 +129,7 @@
   ワンクリックエクスポートを使用するには、PC に **Obsidian デスクトップアプリ（v1.7.2 以降）** がインストールされている必要があります。初回実行時、ブラウザから `obsidian://` プロトコルを開く許可を求める確認ダイアログが表示された場合は、「Obsidian を開く」または「許可」をクリックしてください。
 
 * **対応ブラウザについて：**
-  **Google Chrome**、**Microsoft Edge** および Brave や Arc など多くの Chromium ベースブラウザで利用できます。Firefox や Safari などの非 Chromium ブラウザには現時点で公式対応していません。
+  **Google Chrome** と **Microsoft Edge** を公式サポートしており、Brave や Arc など多くの Chromium ベースブラウザでも利用できます。Firefox や Safari などの非 Chromium ブラウザには現時点で公式対応していません。
 
 * **Google Gemini の仕様変更による影響について：**
   本拡張機能は Google Gemini のフロントエンド DOM 構造およびネットワーク応答に依存しています。Google 側による大幅な UI 刷新が行われた場合、ボタン配置や目次の解析に影響が出る可能性があります。不具合を見つけた際は、Issue にてお知らせいただければ速やかに対応します。

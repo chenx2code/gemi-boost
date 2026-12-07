@@ -4,8 +4,10 @@
   <p><b>Google Gemini 对话目录、Markdown 下载与 Obsidian 导出</b></p>
   <p><a href="README.md">English</a> · 简体中文 · <a href="README_zh-TW.md">繁體中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a></p>
   <p>
-    <a href="https://github.com/chenx2code/gemi-boost/releases"><img src="https://img.shields.io/github/v/release/chenx2code/gemi-boost?label=Release" alt="Latest Release" /></a>
+    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
+    <a href="https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp"><img src="https://badgen.net/edge-addons/v/mbkfokmdjdchlhfdlflkhljlocdidahp?icon=https%3A%2F%2Fapi.iconify.design%2Fbi%2Fbrowser-edge.svg%3Fcolor%3Dwhite" alt="Microsoft Edge Add-ons Version" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
+    <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Local--Only-lightgrey.svg" alt="Privacy Policy" /></a>
   </p>
 </div>
 
@@ -76,11 +78,22 @@
 
 ## 安装方法
 
-本扩展支持 **Google Chrome**、**Microsoft Edge** 及其他主流 Chromium 内核浏览器（如 Brave、Arc 等）。
+本扩展官方支持 **Google Chrome** 与 **Microsoft Edge**，同时兼容其他主流 Chromium 内核浏览器（如 Brave、Arc 等）。
 
-### 方法一：从 Release 手动安装（推荐）
+### 方法一：从官方应用商店安装（推荐）
 
-由于本扩展尚未上架官方应用商店，可通过离线包手动安装：
+最便捷的安装方式，无需开启开发者模式，且后续支持跟随商店**自动静默更新**：
+
+* **Google Chrome：** 前往 [Chrome 网上应用店](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke)，点击 **“添加至 Chrome”** (Add to Chrome)。
+* **Microsoft Edge：** 前往 [Microsoft Edge 外接程序商店](https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp)，点击 **“获取”** (Get)。
+
+安装完成后，在浏览器工具栏中点击拼图图标（扩展程序），找到 **Google Gemini 对话目录...** 并点击图钉固定，方便随时查看状态与配置。
+
+---
+
+### 方法二：从 Release 离线安装（无法访问商店时）
+
+如果网络环境无法直接访问官方应用商店，可下载离线包手动安装：
 
 1. **下载 ZIP 压缩包：**
    访问本项目的 [Releases 页面](https://github.com/chenx2code/gemi-boost/releases)，找到最新版本并下载 `gemi-boost-vX.X.X.zip`。
@@ -96,14 +109,14 @@
 
 ---
 
-### 方法二：从源码加载（开发者）
+### 方法三：从源码加载（开发者）
 
 1. **克隆仓库：**
    ```bash
    git clone https://github.com/chenx2code/gemi-boost.git
    ```
 2. **加载扩展：**
-   参照“方法一”中的步骤 3，在 `chrome://extensions/`（或 `edge://extensions/`）中选择克隆下来的项目根目录即可。
+   参照“方法二”中的步骤 3，在 `chrome://extensions/`（或 `edge://extensions/`）中选择克隆下来的项目根目录即可。
 
 ---
 
@@ -116,7 +129,7 @@
   一键导出功能依赖本机已安装的 **Obsidian 桌面版客户端（v1.7.2 及以上版本）**。如果是首次使用，浏览器可能会弹出是否允许打开 `obsidian://` 协议的系统授权提示，点击“允许”即可。
 
 * **浏览器兼容性说明：**
-  支持 **Google Chrome**、**Microsoft Edge** 及大多数其他 Chromium 内核浏览器（如 Brave、Arc）；暂未对 Firefox、Safari 等非 Chromium 浏览器提供官方适配。
+  官方支持 **Google Chrome** 与 **Microsoft Edge**（同时兼容大多数其他 Chromium 内核浏览器，如 Brave、Arc）；暂未对 Firefox、Safari 等非 Chromium 浏览器提供官方适配。
 
 * **Google Gemini 界面变动风险：**
   本扩展依赖 Google Gemini 当前的前端 DOM 结构与网络响应。如果 Google 官方进行了重大界面改版，可能会导致部分按钮位置或目录解析失效。遇此情况欢迎提交 Issue，我们将第一时间跟进更新。
