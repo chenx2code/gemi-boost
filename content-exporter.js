@@ -32,6 +32,7 @@ GemiBoost.Exporter = {
       );
     };
 
+    const exportStart = performance.now();
     this.isExporting = true;
     if (GemiBoost.UI) {
       GemiBoost.UI.hideImagePermissionNotice?.();
@@ -41,7 +42,9 @@ GemiBoost.Exporter = {
 
     try {
       // 1. Ensure conversation is fully loaded from top to bottom (or wait seamlessly if sync active)
+      const syncStart = performance.now();
       const isReady = await this.ensureFullHistoryLoaded('markdown');
+      const syncMs = Math.round(performance.now() - syncStart);
       if (!isReady) {
         if (GemiBoost.UI) {
           GemiBoost.UI.setExportButtonState('idle');
@@ -85,6 +88,10 @@ GemiBoost.Exporter = {
       let markdown = this.assembleMarkdown(conversationData, settings);
       const mdFilename = this.generateFilename(conversationData.title);
       let downloadedFilename = mdFilename;
+      let timings = { captureUrlsMs: 0, canvasMs: 0, fetchAssetsMs: 0 };
+      let zipBuildMs = 0;
+      let assetCount = 0;
+      let totalBytes = 0;
 
       // 4. Resolve non-text assets into a ZIP archive if enabled and any assets succeed
       if (assetCollector && assetCollector.tasks.length > 0) {
@@ -115,25 +122,43 @@ GemiBoost.Exporter = {
         }
 
         markdown = bundleRes.markdown;
+        timings = bundleRes.timings || timings;
 
         if (bundleRes.permissionSkippedCount > 0 && GemiBoost.UI?.showImagePermissionNotice) {
           GemiBoost.UI.showImagePermissionNotice(bundleRes.permissionSkippedCount);
         }
 
         if (bundleRes.zipEntries.length > 0) {
+          assetCount = bundleRes.zipEntries.length;
           const zipFilename = mdFilename.replace(/\.md$/i, '') + '.zip';
+          const zipStart = performance.now();
           const zipBlob = GemiBoost.Zip.build([
             { path: mdFilename, data: markdown },
             ...bundleRes.zipEntries
           ]);
+          zipBuildMs = Math.round(performance.now() - zipStart);
+          totalBytes = zipBlob.size;
           this.triggerBlobDownload(zipBlob, zipFilename, 60000);
           downloadedFilename = zipFilename;
         } else {
+          totalBytes = new Blob([markdown]).size;
           this.triggerDownload(markdown, mdFilename);
         }
       } else {
+        totalBytes = new Blob([markdown]).size;
         this.triggerDownload(markdown, mdFilename);
       }
+
+      console.info('[GemiBoost] Export timing (ms):', {
+        syncMs,
+        captureUrlsMs: timings.captureUrlsMs,
+        canvasMs: timings.canvasMs,
+        fetchAssetsMs: timings.fetchAssetsMs,
+        zipBuildMs,
+        totalMs: Math.round(performance.now() - exportStart),
+        assetCount,
+        totalBytes
+      });
 
       if (GemiBoost.UI) {
         const successTip = GemiBoost.I18n?.t(

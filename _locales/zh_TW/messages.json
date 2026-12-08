@@ -68,19 +68,19 @@
     "description": "選填圖片主機權限狀態列標題。"
   },
   "imagePermGrantedDesc": {
-    "message": "已授權：高畫質生成圖將自動封裝進 ZIP",
+    "message": "已允許：高畫質生成圖將自動封裝進 ZIP",
     "description": "已授予 Google 圖片讀取權限時的狀態說明。"
   },
   "imagePermMissingDesc": {
-    "message": "未授權：授權後即可離線打包生成圖片",
+    "message": "授予瀏覽器本機讀取權限以打包生成圖片",
     "description": "未授予 Google 圖片讀取權限時的狀態說明。"
   },
   "imagePermGrantBtn": {
-    "message": "授權",
+    "message": "允許",
     "description": "請求 Google 圖片讀取權限的按鈕文字。"
   },
   "imagePermGrantedBtn": {
-    "message": "已授權",
+    "message": "已允許",
     "description": "已取得 Google 圖片讀取權限時的按鈕文字。"
   },
   "notificationSectionTitle": {
@@ -248,7 +248,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "有 $COUNT$ 張圖片因尚未授權而保留為外連網址，請開啟擴充功能設定授權「讀取 Google 圖片」以離線打包。",
+    "message": "有 $COUNT$ 張圖片保留為外連網址，請開啟擴充功能設定並點擊「允許」以離線打包生成圖片。",
     "description": "因缺少選填主機權限而跳過打包生成圖片時的提示列文字。",
     "placeholders": {
       "count": {

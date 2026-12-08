@@ -1811,8 +1811,8 @@ GemiBoost.UI = {
       this.t(
         'exportImagePermissionNotice',
         [String(skippedCount)],
-        '$1 image(s) kept as external links. Open GemiBoost settings to authorize image bundling.'
-      ) || `${skippedCount} image(s) kept as external links. Open GemiBoost settings to authorize image bundling.`;
+        '$1 image(s) kept as external links. Open GemiBoost settings and click Allow under Google image access.'
+      ) || `${skippedCount} image(s) kept as external links. Open GemiBoost settings and click Allow under Google image access.`;
     textEl.textContent = msg;
     notice.classList.remove('is-hidden');
   },

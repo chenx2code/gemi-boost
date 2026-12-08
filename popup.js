@@ -3,7 +3,10 @@
 
 const CONFIG_SETTINGS = window.GemiBoost?.Config?.SETTINGS;
 const STORAGE_KEY = CONFIG_SETTINGS?.STORAGE_KEY || 'gemiboost_export_settings';
-const IMAGE_PERMISSION_ORIGIN = 'https://*.googleusercontent.com/*';
+const IMAGE_HOST_ORIGINS = window.GemiBoost?.Config?.IMAGE_HOST_ORIGINS || [
+  'https://*.googleusercontent.com/*',
+  'https://lh3.google.com/*'
+];
 const DEFAULT_SETTINGS = CONFIG_SETTINGS?.DEFAULTS || {
   includeLink: false,
   includeAccount: false,
@@ -68,13 +71,13 @@ document.addEventListener('DOMContentLoaded', () => {
     hasImageHostPerm = Boolean(granted);
     if (imagePermStatus) {
       imagePermStatus.textContent = hasImageHostPerm
-        ? t('imagePermGrantedDesc', 'Authorized: full-res Google images will be packed')
-        : t('imagePermMissingDesc', 'Optional: authorize to pack full-res images in ZIP');
+        ? t('imagePermGrantedDesc', 'Allowed: full-res Google images will be packed')
+        : t('imagePermMissingDesc', 'Browser permission to save generated images locally');
     }
     if (grantImagePermBtn) {
       grantImagePermBtn.textContent = hasImageHostPerm
-        ? t('imagePermGrantedBtn', 'Authorized')
-        : t('imagePermGrantBtn', 'Authorize');
+        ? t('imagePermGrantedBtn', 'Allowed')
+        : t('imagePermGrantBtn', 'Allow');
       grantImagePermBtn.disabled = hasImageHostPerm;
       grantImagePermBtn.classList.toggle('is-granted', hasImageHostPerm);
     }
@@ -82,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (typeof chrome !== 'undefined' && chrome.permissions?.contains) {
     try {
-      chrome.permissions.contains({ origins: [IMAGE_PERMISSION_ORIGIN] }, (granted) => {
+      chrome.permissions.contains({ origins: IMAGE_HOST_ORIGINS }, (granted) => {
         if (!chrome.runtime?.lastError) {
           updateImagePermUI(granted);
         }
@@ -395,7 +398,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chrome.permissions &&
       typeof chrome.permissions.request === 'function'
     ) {
-      chrome.permissions.request({ origins: [IMAGE_PERMISSION_ORIGIN] }, (granted) => {
+      chrome.permissions.request({ origins: IMAGE_HOST_ORIGINS }, (granted) => {
         if (!chrome.runtime?.lastError) {
           updateImagePermUI(granted);
         }

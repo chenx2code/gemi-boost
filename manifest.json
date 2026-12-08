@@ -11,7 +11,8 @@
     "notifications"
   ],
   "optional_host_permissions": [
-    "https://*.googleusercontent.com/*"
+    "https://*.googleusercontent.com/*",
+    "https://lh3.google.com/*"
   ],
   "background": {
     "service_worker": "background.js"

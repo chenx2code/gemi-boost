@@ -68,19 +68,19 @@
     "description": "Title for optional Google image host permission row."
   },
   "imagePermGrantedDesc": {
-    "message": "Authorized: full-res Google images will be packed",
+    "message": "Allowed: full-res Google images will be packed",
     "description": "Status text when optional Google image permission has been granted."
   },
   "imagePermMissingDesc": {
-    "message": "Optional: authorize to pack full-res images in ZIP",
+    "message": "Browser permission to save generated images locally",
     "description": "Status text when optional Google image permission has not been granted."
   },
   "imagePermGrantBtn": {
-    "message": "Authorize",
+    "message": "Allow",
     "description": "Button text to request optional Google image host permission."
   },
   "imagePermGrantedBtn": {
-    "message": "Authorized",
+    "message": "Allowed",
     "description": "Button text when optional Google image host permission is already granted."
   },
   "notificationSectionTitle": {
@@ -248,7 +248,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings to authorize image bundling.",
+    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings and click Allow under Google image access.",
     "description": "Banner notice shown when generated Google images were skipped due to missing optional permission.",
     "placeholders": {
       "count": {

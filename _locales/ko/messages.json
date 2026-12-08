@@ -72,7 +72,7 @@
     "description": "Google 이미지 접근 권한이 허용된 경우의 상태 설명."
   },
   "imagePermMissingDesc": {
-    "message": "미허용: 허용 시 생성 이미지를 오프라인으로 묶어 저장합니다",
+    "message": "생성 이미지를 로컬에 저장하기 위한 브라우저 권한",
     "description": "Google 이미지 접근 권한이 없는 경우의 상태 설명."
   },
   "imagePermGrantBtn": {
@@ -248,7 +248,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "이미지 $COUNT$개가 권한 미허용으로 외부 링크로 유지되었습니다. 확장 프로그램 설정에서 'Google 이미지 접근'을 허용해 주세요.",
+    "message": "이미지 $COUNT$개가 외부 링크로 유지되었습니다. 확장 프로그램 설정에서 '허용'을 클릭해 이미지를 ZIP에 포함하세요.",
     "description": "선택적 호스트 권한이 없어 Google 이미지를 건너뛰었을 때 표시되는 안내 배너.",
     "placeholders": {
       "count": {

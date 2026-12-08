@@ -22,8 +22,11 @@ function getBgMessage(key, fallback) {
   return fallback;
 }
 
-const IMAGE_PERMISSION_ORIGIN = 'https://*.googleusercontent.com/*';
-const ALLOWED_ASSET_HOST_RE = /(^|\.)googleusercontent\.com$/i;
+const IMAGE_HOST_ORIGINS = [
+  'https://*.googleusercontent.com/*',
+  'https://lh3.google.com/*'
+];
+const ALLOWED_ASSET_HOST_RE = /^(?:lh3\.google\.com|(?:[a-z0-9-]+\.)*googleusercontent\.com)$/i;
 const DEFAULT_MAX_BG_FETCH_BYTES = 80 * 1024 * 1024; // 80 MB
 const STREAM_CHUNK_BYTES = 2 * 1024 * 1024; // 2 MB
 
@@ -71,7 +74,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ granted: false });
         return;
       }
-      chrome.permissions.contains({ origins: [IMAGE_PERMISSION_ORIGIN] }, (granted) => {
+      chrome.permissions.contains({ origins: IMAGE_HOST_ORIGINS }, (granted) => {
         const lastError = chrome.runtime?.lastError;
         sendResponse({ granted: !lastError && Boolean(granted) });
       });
@@ -179,8 +182,7 @@ chrome.runtime.onConnect.addListener((port) => {
     activeControllers.set(requestId, controller);
 
     try {
-      const targetOrigin = `${new URL(url).origin}/*`;
-      const hasPerm = await chrome.permissions.contains({ origins: [targetOrigin] });
+      const hasPerm = await chrome.permissions.contains({ origins: IMAGE_HOST_ORIGINS });
       if (!hasPerm) {
         safePost({ type: 'ERROR', reason: 'permission_required' });
         return;

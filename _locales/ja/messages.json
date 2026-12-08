@@ -72,11 +72,11 @@
     "description": "Google 画像読み取り権限が付与されているときの説明。"
   },
   "imagePermMissingDesc": {
-    "message": "未許可：許可すると生成画像をオフライン保存できます",
+    "message": "生成画像をローカル保存するためのブラウザ権限",
     "description": "Google 画像読み取り権限が未付与のときの説明。"
   },
   "imagePermGrantBtn": {
-    "message": "許可する",
+    "message": "許可",
     "description": "Google 画像読み取り権限を要求するボタン文言。"
   },
   "imagePermGrantedBtn": {
@@ -248,7 +248,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "$COUNT$ 件の画像は未許可のため外部リンクのまま出力されました。拡張機能の設定から「Google 画像の読み取り」を許可してください。",
+    "message": "$COUNT$ 件の画像は外部リンクのまま出力されました。拡張機能の設定から「許可」をクリックすると画像を ZIP に同梱できます。",
     "description": "オプションホスト権限がないため生成画像をスキップした際の通知バー文言。",
     "placeholders": {
       "count": {

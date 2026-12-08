@@ -22,9 +22,9 @@ The extension requests only the minimum set of permissions necessary to function
   - All extracted content, bundled files, and metadata remain strictly on your local device (with transient account lookup state cleared immediately after export) and are never logged remotely or transmitted off your device.
   - The extension never accesses any other websites, domains, or tabs beyond what you explicitly authorize.
 
-- **Optional Host Access (`https://*.googleusercontent.com/*`)**:
-  - Declared as an optional host permission (`optional_host_permissions`) and **never requested automatically**. It is requested only when you explicitly click to authorize Google image bundling in the extension settings popup.
-  - Used strictly on-device in the extension background worker when you trigger a Markdown/ZIP export, so full-resolution Gemini-generated images hosted on `lh3.googleusercontent.com` can be fetched locally into your exported `.zip` archive instead of remaining cookie-dependent external URLs.
+- **Optional Host Access (`https://*.googleusercontent.com/*`, `https://lh3.google.com/*`)**:
+  - Declared as optional host permissions (`optional_host_permissions`) and **never requested automatically**. They are requested only when you explicitly click to allow Google image bundling in the extension settings popup.
+  - Used strictly on-device in the extension background worker when you trigger a Markdown/ZIP export, so full-resolution Gemini-generated images hosted on `lh3.googleusercontent.com` (and redirected through Google's `lh3.google.com` image CDN) can be fetched locally into your exported `.zip` archive instead of remaining cookie-dependent external URLs.
   - If not granted, exports continue working normally (videos, generated files, and Canvas artifacts still bundle locally with zero extra permissions, while images remain as external URLs).
 
 - **`storage` Permission**:
