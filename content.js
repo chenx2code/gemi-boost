@@ -272,8 +272,13 @@ GemiBoost.App = {
 
     // Immediately abort any background sync from previous chat and detach stale scroll spy listener
     GemiBoost.Sync.abortSync();
-    if (GemiBoost.UI && GemiBoost.UI.teardownScrollSpy) {
-      GemiBoost.UI.teardownScrollSpy();
+    if (GemiBoost.UI) {
+      if (GemiBoost.UI.teardownScrollSpy) {
+        GemiBoost.UI.teardownScrollSpy();
+      }
+      if (GemiBoost.UI.hideImagePermissionNotice) {
+        GemiBoost.UI.hideImagePermissionNotice();
+      }
     }
 
     this.lastSignature = '';
@@ -477,6 +482,9 @@ GemiBoost.App = {
 
   // Trigger or cancel full history sync (with instant fast-path when DOM is already complete)
   handleSync: function () {
+    if (GemiBoost.Exporter?.isCurrentlyExporting?.()) {
+      return;
+    }
     this._syncRouteIfChanged();
     if (GemiBoost.Sync && GemiBoost.Sync.isCurrentlySyncing()) {
       GemiBoost.Sync.abortSync();

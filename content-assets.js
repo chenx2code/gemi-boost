@@ -1,0 +1,1449 @@
+// content-assets.js
+// Unified non-text asset collector, downloader, Canvas extractor, and Markdown placeholder resolver
+
+window.GemiBoost = window.GemiBoost || {};
+
+(function () {
+  'use strict';
+
+  const ALLOWED_IMAGE_HOST_RE = /(^|\.)googleusercontent\.com$/i;
+  const ALLOWED_FILE_HOST_RE = /(^|\.)(usercontent\.google\.com|googleusercontent\.com|storage\.googleapis\.com)$/i;
+  const MAX_SINGLE_ASSET_BYTES = 80 * 1024 * 1024; // 80 MB
+  const MAX_TOTAL_ZIP_BYTES = 200 * 1024 * 1024; // 200 MB
+  const MAX_IMAGE_CONCURRENCY = 3;
+  const FILE_STEP_DELAY_MS = 120;
+  const CANVAS_WAIT_TIMEOUT_MS = 4500;
+  const CAPTURE_READY_TIMEOUT_MS = 1500;
+
+  const MIME_EXT_MAP = {
+    'image/png': '.png',
+    'image/jpeg': '.jpg',
+    'image/jpg': '.jpg',
+    'image/webp': '.webp',
+    'image/gif': '.gif',
+    'image/svg+xml': '.svg',
+    'image/avif': '.avif',
+    'image/bmp': '.bmp',
+    'image/x-icon': '.ico',
+    'video/mp4': '.mp4',
+    'video/webm': '.webm',
+    'video/quicktime': '.mov',
+    'audio/mpeg': '.mp3',
+    'audio/mp3': '.mp3',
+    'audio/wav': '.wav',
+    'audio/x-wav': '.wav',
+    'audio/ogg': '.ogg',
+    'audio/mp4': '.m4a',
+    'audio/aac': '.aac',
+    'audio/webm': '.weba',
+    'application/zip': '.zip',
+    'application/x-zip-compressed': '.zip',
+    'application/pdf': '.pdf',
+    'text/csv': '.csv',
+    'application/json': '.json',
+    'text/plain': '.txt',
+    'text/markdown': '.md',
+    'text/html': '.html',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+    'application/x-tar': '.tar',
+    'application/gzip': '.gz'
+  };
+
+  const KNOWN_FILE_BADGES = new Set([
+    'ZIP', 'PDF', 'CSV', 'TSV', 'XLSX', 'XLS', 'DOCX', 'DOC', 'PPTX', 'PPT',
+    'JSON', 'TXT', 'MD', 'HTML', 'HTM', 'SVG', 'PNG', 'JPG', 'JPEG', 'WEBP',
+    'GIF', 'MP4', 'WEBM', 'MOV', 'MP3', 'WAV', 'M4A', 'OGG', 'TAR', 'GZ',
+    '7Z', 'RAR', 'PY', 'JS', 'TS', 'JSX', 'TSX', 'CSS', 'XML', 'YAML', 'YML',
+    'SH', 'SQL', 'BIN'
+  ]);
+
+  let captureSeq = 0;
+
+  function createNonce() {
+    try {
+      if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+        const arr = new Uint32Array(2);
+        crypto.getRandomValues(arr);
+        return arr[0].toString(36) + arr[1].toString(36);
+      }
+    } catch (e) {}
+    return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  }
+
+  function isGoogleImageUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    try {
+      const u = new URL(rawUrl);
+      return u.protocol === 'https:' && ALLOWED_IMAGE_HOST_RE.test(u.hostname);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isSupportedImageSrc(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    return (
+      isGoogleImageUrl(rawUrl) ||
+      /^data:image\//i.test(rawUrl) ||
+      /^blob:/i.test(rawUrl)
+    );
+  }
+
+  function isAllowedDownloadHost(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
+    if (/^(?:blob:|data:)/i.test(rawUrl)) return true;
+    try {
+      const u = new URL(rawUrl);
+      return u.protocol === 'https:' && ALLOWED_FILE_HOST_RE.test(u.hostname);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function toFullResGoogleImageUrl(rawUrl, accountIndex) {
+    if (!isGoogleImageUrl(rawUrl)) return rawUrl;
+    try {
+      const u = new URL(rawUrl);
+      if (/=[^/]+$/.test(u.pathname)) {
+        u.pathname = u.pathname.replace(/=[^/]+$/, '=s0');
+      } else {
+        u.pathname = `${u.pathname}=s0`;
+      }
+      if (
+        accountIndex !== null &&
+        accountIndex !== undefined &&
+        /^\d+$/.test(String(accountIndex).trim()) &&
+        !u.searchParams.has('authuser')
+      ) {
+        u.searchParams.set('authuser', String(accountIndex).trim());
+      }
+      return u.toString();
+    } catch (e) {
+      return rawUrl;
+    }
+  }
+
+  function escapeMarkdownLabel(text) {
+    return String(text || '')
+      .replace(/[\r\n]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\[/g, '\\[')
+      .replace(/\]/g, '\\]');
+  }
+
+  const MD_URL_ESCAPE_MAP = {
+    '%': '%25',
+    ' ': '%20',
+    '(': '%28',
+    ')': '%29',
+    '[': '%5B',
+    ']': '%5D',
+    '#': '%23',
+    '?': '%3F'
+  };
+
+  function toMarkdownRelativeUrl(zipPath) {
+    return './' + String(zipPath || '')
+      .split('/')
+      .map((seg) => seg.replace(/[% ()[\]#?]/g, (ch) => MD_URL_ESCAPE_MAP[ch] || encodeURIComponent(ch)))
+      .join('/');
+  }
+
+  function sanitizeSegment(rawSeg, maxLen = 120) {
+    if (GemiBoost.Zip?.sanitizeSegment) {
+      return GemiBoost.Zip.sanitizeSegment(rawSeg, maxLen);
+    }
+    let cleaned = String(rawSeg || '')
+      .replace(/[:*?"<>|\\/\x00-\x1f\x7f]/g, '_')
+      .replace(/^[\s.]+|[\s.]+$/g, '');
+    if (!cleaned || cleaned === '.' || cleaned === '..') return '';
+    if (/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(cleaned)) {
+      cleaned = `_${cleaned}`;
+    }
+    if (maxLen > 0 && cleaned.length > maxLen) {
+      cleaned = cleaned.slice(0, maxLen).replace(/^[\s.]+|[\s.]+$/g, '');
+    }
+    return cleaned;
+  }
+
+  function splitBaseAndExt(fileName, fallbackExt = '') {
+    const clean = sanitizeSegment(fileName, 120);
+    if (!clean) {
+      return { base: '', ext: fallbackExt };
+    }
+    const dotIdx = clean.lastIndexOf('.');
+    if (dotIdx > 0 && clean.length - dotIdx <= 12) {
+      return {
+        base: clean.slice(0, dotIdx),
+        ext: clean.slice(dotIdx).toLowerCase()
+      };
+    }
+    return { base: clean, ext: fallbackExt };
+  }
+
+  function allocateUniqueZipPath(dir, rawName, fallbackBase, fallbackExt, usedPathsLower) {
+    const parsed = splitBaseAndExt(rawName, fallbackExt);
+    const base = sanitizeSegment(parsed.base || fallbackBase || 'asset', 100) || 'asset';
+    const ext = parsed.ext || fallbackExt || '';
+    const normalize = (p) => (GemiBoost.Zip?.normalizePath ? GemiBoost.Zip.normalizePath(p) : p);
+
+    let attempt = 1;
+    while (true) {
+      const suffix = attempt === 1 ? '' : `_${attempt}`;
+      const maxBaseLen = Math.max(12, 120 - ext.length - suffix.length);
+      const trimmedBase = base.slice(0, maxBaseLen).replace(/^[\s.]+|[\s.]+$/g, '') || 'asset';
+      const candidate = normalize(`${dir}/${trimmedBase}${suffix}${ext}`);
+      const lower = candidate.toLowerCase();
+      if (!usedPathsLower.has(lower)) {
+        usedPathsLower.add(lower);
+        return candidate;
+      }
+      attempt++;
+    }
+  }
+
+  function extFromMime(contentType, fallbackExt = '') {
+    if (!contentType || typeof contentType !== 'string') return fallbackExt;
+    const mime = contentType.split(';')[0].trim().toLowerCase();
+    return MIME_EXT_MAP[mime] || fallbackExt;
+  }
+
+  function extFromUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return '';
+    try {
+      const u = new URL(rawUrl, typeof location !== 'undefined' ? location.href : 'https://gemini.google.com');
+      const m = u.pathname.match(/\.([a-zA-Z0-9]{1,8})(?:$|[=])/);
+      return m ? `.${m[1].toLowerCase()}` : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // Safely decode UTF-8 URL-safe Base64 BardVeMetadataKey payload from Gemini jslog attributes
+  function parseMetadataKeyFromJslog(el) {
+    const targets = [];
+    if (el) {
+      targets.push(el);
+      if (typeof el.querySelector === 'function') {
+        const nested = el.querySelector('[jslog*="BardVeMetadataKey"]');
+        if (nested) targets.push(nested);
+      }
+    }
+
+    for (const target of targets) {
+      const jslog = target?.getAttribute?.('jslog') || '';
+      const m = jslog.match(/BardVeMetadataKey:([A-Za-z0-9+/=_-]+)/);
+      if (!m) continue;
+      try {
+        let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const binStr = atob(b64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+          bytes[i] = binStr.charCodeAt(i);
+        }
+        const parsed = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+        const re = /^((?:c|rc|r)_[a-zA-Z0-9]+_[a-zA-Z0-9-]+_(.+))$/;
+        let hit = null;
+        const walk = (node, depth = 0) => {
+          if (hit || !node || depth > 12) return;
+          if (typeof node === 'string') {
+            const match = node.match(re);
+            if (match) {
+              hit = { artifactId: match[1], fileName: match[2].trim() };
+            }
+            return;
+          }
+          if (Array.isArray(node)) {
+            for (let i = 0; i < node.length; i++) walk(node[i], depth + 1);
+          } else if (typeof node === 'object') {
+            Object.values(node).forEach((v) => walk(v, depth + 1));
+          }
+        };
+        walk(parsed, 0);
+        if (hit) return hit;
+      } catch (e) {}
+    }
+    return { artifactId: '', fileName: '' };
+  }
+
+  // Extract clean filename from <generated-file> DOM while stripping Material icons and visually-hidden labels
+  function extractGeneratedFileName(chipEl) {
+    if (!chipEl) return '';
+    try {
+      const clone = chipEl.cloneNode(true);
+      clone.querySelectorAll(
+        'mat-icon, gem-icon, .material-icons, .material-symbols-outlined, [class*="mat-icon"], svg, .cdk-visually-hidden, [class*="visually-hidden"]'
+      ).forEach((n) => n.remove());
+
+      const rawText = (clone.textContent || '')
+        .replace(/\u00a0/g, ' ')
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (rawText) {
+        const parts = rawText.split(' ').filter(Boolean);
+        if (parts.length >= 2) {
+          const lastUpper = parts[parts.length - 1].toUpperCase();
+          if (KNOWN_FILE_BADGES.has(lastUpper)) {
+            const baseName = parts.slice(0, -1).join(' ').trim();
+            const extLower = lastUpper.toLowerCase();
+            if (baseName) {
+              if (baseName.toLowerCase().endsWith(`.${extLower}`)) {
+                return baseName;
+              }
+              return `${baseName}.${extLower}`;
+            }
+          }
+        }
+        return rawText;
+      }
+
+      const ariaTarget = chipEl.querySelector?.('[aria-label]') || chipEl;
+      const aria = ariaTarget?.getAttribute?.('aria-label') || '';
+      if (aria) {
+        return GemiBoost.Utils?.stripAttachmentActionPrefix
+          ? GemiBoost.Utils.stripAttachmentActionPrefix(aria)
+          : aria.trim();
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  function extractCanvasLabel(chipEl) {
+    if (!chipEl) return '';
+    try {
+      const clone = chipEl.cloneNode(true);
+      clone.querySelectorAll(
+        'mat-icon, gem-icon, .material-icons, .material-symbols-outlined, [class*="mat-icon"], svg, .cdk-visually-hidden, [class*="visually-hidden"], button'
+      ).forEach((n) => n.remove());
+      return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function base64ToUint8Array(base64) {
+    if (!base64) return new Uint8Array(0);
+    const bin = atob(base64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      out[i] = bin.charCodeAt(i);
+    }
+    return out;
+  }
+
+  function concatUint8Arrays(chunks) {
+    let total = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      total += chunks[i].byteLength;
+    }
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      out.set(chunks[i], offset);
+      offset += chunks[i].byteLength;
+    }
+    return out;
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function isElementVisible(el) {
+    if (!el || !el.isConnected) return false;
+    if (typeof el.getBoundingClientRect !== 'function') return true;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 && rect.height <= 0) return false;
+    if (typeof getComputedStyle === 'function') {
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+    }
+    return true;
+  }
+
+  async function checkImagePermission() {
+    try {
+      if (typeof chrome === 'undefined' || !chrome.runtime?.id || typeof chrome.runtime.sendMessage !== 'function') {
+        return false;
+      }
+      const res = await new Promise((resolve) => {
+        try {
+          chrome.runtime.sendMessage({ type: 'CHECK_ASSET_PERMISSIONS' }, (reply) => {
+            if (chrome.runtime?.lastError) {
+              resolve({ granted: false });
+              return;
+            }
+            resolve(reply || { granted: false });
+          });
+        } catch (e) {
+          resolve({ granted: false });
+        }
+      });
+      return Boolean(res && res.granted);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  const STREAM_IDLE_TIMEOUT_MS = 30000;
+
+  function createAssetStreamClient() {
+    let port = null;
+    const pending = new Map();
+    let reqCounter = 0;
+
+    const clearEntryTimer = (entry) => {
+      if (entry && entry.timer !== null) {
+        clearTimeout(entry.timer);
+        entry.timer = null;
+      }
+    };
+
+    const failAll = (reason) => {
+      pending.forEach((entry) => {
+        clearEntryTimer(entry);
+        entry.reject(new Error(reason));
+      });
+      pending.clear();
+      port = null;
+    };
+
+    const armEntryTimeout = (requestId, entry) => {
+      clearEntryTimer(entry);
+      entry.timer = setTimeout(() => {
+        if (!pending.has(requestId)) return;
+        pending.delete(requestId);
+        try { port?.postMessage({ type: 'CANCEL_FETCH', requestId }); } catch (e) {}
+        entry.reject(new Error('proxy_timeout'));
+      }, STREAM_IDLE_TIMEOUT_MS);
+    };
+
+    const ensurePort = () => {
+      if (port) return port;
+      if (typeof chrome === 'undefined' || !chrome.runtime?.id || typeof chrome.runtime.connect !== 'function') {
+        throw new Error('extension_runtime_unavailable');
+      }
+      port = chrome.runtime.connect({ name: 'gemiboost-asset-stream' });
+      port.onDisconnect.addListener(() => {
+        failAll('port_disconnected');
+      });
+      port.onMessage.addListener((msg) => {
+        if (!msg || !msg.requestId) return;
+        const entry = pending.get(msg.requestId);
+        if (!entry) return;
+
+        if (msg.type === 'META') {
+          entry.contentType = msg.contentType || 'application/octet-stream';
+          armEntryTimeout(msg.requestId, entry);
+          return;
+        }
+        if (msg.type === 'CHUNK') {
+          try {
+            const bytes = base64ToUint8Array(msg.base64 || '');
+            entry.totalBytes += bytes.byteLength;
+            if (entry.totalBytes > entry.maxBytes) {
+              clearEntryTimer(entry);
+              pending.delete(msg.requestId);
+              try { port?.postMessage({ type: 'CANCEL_FETCH', requestId: msg.requestId }); } catch (e) {}
+              entry.reject(new Error('too_large'));
+              return;
+            }
+            entry.chunks.push(bytes);
+            armEntryTimeout(msg.requestId, entry);
+          } catch (e) {
+            clearEntryTimer(entry);
+            pending.delete(msg.requestId);
+            entry.reject(e);
+          }
+          return;
+        }
+        if (msg.type === 'DONE') {
+          clearEntryTimer(entry);
+          pending.delete(msg.requestId);
+          entry.resolve({
+            bytes: concatUint8Arrays(entry.chunks),
+            contentType: entry.contentType
+          });
+          return;
+        }
+        if (msg.type === 'ERROR') {
+          clearEntryTimer(entry);
+          pending.delete(msg.requestId);
+          entry.reject(new Error(msg.reason || 'proxy_error'));
+        }
+      });
+      return port;
+    };
+
+    return {
+      fetchBytes: (url, maxBytes = MAX_SINGLE_ASSET_BYTES) => {
+        return new Promise((resolve, reject) => {
+          let activePort = null;
+          try {
+            activePort = ensurePort();
+          } catch (err) {
+            reject(err);
+            return;
+          }
+          const requestId = `bg_${Date.now()}_${++reqCounter}`;
+          const entry = {
+            resolve,
+            reject,
+            chunks: [],
+            totalBytes: 0,
+            maxBytes,
+            contentType: 'application/octet-stream',
+            timer: null
+          };
+          pending.set(requestId, entry);
+          armEntryTimeout(requestId, entry);
+          try {
+            activePort.postMessage({
+              type: 'FETCH_ASSET',
+              requestId,
+              url,
+              maxBytes
+            });
+          } catch (err) {
+            clearEntryTimer(entry);
+            pending.delete(requestId);
+            reject(err);
+          }
+        });
+      },
+      disconnect: () => {
+        if (port) {
+          try { port.disconnect(); } catch (e) {}
+        }
+        failAll('aborted');
+      }
+    };
+  }
+
+  async function fetchInPageBytes(url, options = {}) {
+    const {
+      maxBytes = MAX_SINGLE_ASSET_BYTES,
+      signal = null,
+      allowHtml = false,
+      validateHost = false
+    } = options;
+    const isLocalScheme = /^(?:data:|blob:)/i.test(url);
+    const res = await fetch(url, {
+      credentials: isLocalScheme ? 'same-origin' : 'include',
+      redirect: 'follow',
+      signal
+    });
+    if (!res.ok) {
+      throw new Error(`http_${res.status}`);
+    }
+    if (validateHost && !isLocalScheme && res.url && !isAllowedDownloadHost(res.url)) {
+      throw new Error('disallowed_redirect');
+    }
+    const contentType = res.headers.get('content-type') || 'application/octet-stream';
+    if (!allowHtml && /^\s*text\/html\b/i.test(contentType)) {
+      throw new Error('unexpected_html');
+    }
+
+    const contentLengthHeader = Number(res.headers.get('content-length') || '0');
+    if (Number.isFinite(contentLengthHeader) && contentLengthHeader > maxBytes) {
+      try { await res.body?.cancel(); } catch (e) {}
+      throw new Error('too_large');
+    }
+
+    let bytes = null;
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      const chunks = [];
+      let total = 0;
+      try {
+        while (true) {
+          if (signal?.aborted) {
+            try { await reader.cancel(); } catch (e) {}
+            throw new Error('aborted');
+          }
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value || value.byteLength === 0) continue;
+          total += value.byteLength;
+          if (total > maxBytes) {
+            try { await reader.cancel(); } catch (e) {}
+            throw new Error('too_large');
+          }
+          chunks.push(value);
+        }
+      } finally {
+        try { reader.releaseLock(); } catch (e) {}
+      }
+      bytes = concatUint8Arrays(chunks);
+    } else {
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength > maxBytes) {
+        throw new Error('too_large');
+      }
+      bytes = new Uint8Array(buf);
+    }
+
+    if (!bytes || bytes.byteLength === 0) {
+      throw new Error('empty_response');
+    }
+
+    return { bytes, contentType };
+  }
+
+  // Handshake-protected MAIN-world capture (waits for CAPTURE_READY before triggering click)
+  function captureViaInterceptor(kind, triggerFn, options = {}) {
+    const { timeoutMs = CANVAS_WAIT_TIMEOUT_MS, isAborted = () => false } = options;
+    if (typeof window === 'undefined' || typeof window.postMessage !== 'function') {
+      return Promise.reject(new Error('window_unavailable'));
+    }
+
+    const captureId = `gb_cap_${Date.now()}_${++captureSeq}`;
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let readyReceived = false;
+      let readyTimer = null;
+      let captureTimer = null;
+      let abortPollTimer = null;
+
+      const cleanup = () => {
+        if (readyTimer !== null) clearTimeout(readyTimer);
+        if (captureTimer !== null) clearTimeout(captureTimer);
+        if (abortPollTimer !== null) clearInterval(abortPollTimer);
+        window.removeEventListener('message', onMessage);
+        try {
+          window.postMessage(
+            { source: 'gemiboost-isolated', type: 'STOP_CAPTURE', captureId },
+            window.location.origin
+          );
+        } catch (e) {}
+      };
+
+      const finishResolve = (payload) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(payload);
+      };
+
+      const finishReject = (err) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(err instanceof Error ? err : new Error(String(err)));
+      };
+
+      const onMessage = (event) => {
+        if (event.source !== window || event.origin !== window.location.origin) return;
+        const data = event.data;
+        if (!data || data.source !== 'gemiboost-main' || data.captureId !== captureId) return;
+
+        if (data.type === 'CAPTURE_READY') {
+          if (readyReceived || settled) return;
+          readyReceived = true;
+          if (readyTimer !== null) {
+            clearTimeout(readyTimer);
+            readyTimer = null;
+          }
+          if (isAborted()) {
+            finishReject(new Error('aborted'));
+            return;
+          }
+          captureTimer = setTimeout(() => finishReject(new Error('capture_timeout')), timeoutMs + 500);
+          try {
+            triggerFn();
+          } catch (err) {
+            finishReject(err);
+          }
+          return;
+        }
+
+        if (data.type === 'CAPTURE_RESULT') {
+          finishResolve(data);
+          return;
+        }
+
+        if (data.type === 'CAPTURE_ERROR') {
+          finishReject(new Error(data.error || 'capture_error'));
+        }
+      };
+
+      window.addEventListener('message', onMessage);
+      readyTimer = setTimeout(() => finishReject(new Error('interceptor_not_ready')), CAPTURE_READY_TIMEOUT_MS);
+      abortPollTimer = setInterval(() => {
+        if (isAborted()) {
+          finishReject(new Error('aborted'));
+        }
+      }, 150);
+
+      try {
+        window.postMessage(
+          {
+            source: 'gemiboost-isolated',
+            type: 'START_CAPTURE',
+            captureId,
+            kind,
+            timeoutMs
+          },
+          window.location.origin
+        );
+      } catch (err) {
+        finishReject(err);
+      }
+    });
+  }
+
+  async function waitUntil(predicate, timeoutMs, isAborted, intervalMs = 60) {
+    const start = Date.now();
+    while (!isAborted()) {
+      const value = predicate();
+      if (value) return value;
+      if (Date.now() - start >= timeoutMs) return null;
+      await GemiBoost.Utils.sleep(intervalMs);
+    }
+    return null;
+  }
+
+  function isNonChatCanvasNode(el) {
+    if (!el || !el.isConnected) return false;
+    return !el.closest('model-response, user-query, inline-preview, immersive-entry-chip, #gemiboost-toc-container');
+  }
+
+  function findSidePanelContext() {
+    const exportBtns = Array.from(document.querySelectorAll('button[jslog^="305700;"]'));
+    const sideExportBtn = exportBtns.find((btn) => isNonChatCanvasNode(btn) && isElementVisible(btn)) || null;
+
+    const editors = Array.from(document.querySelectorAll('immersive-editor .ProseMirror, immersive-editor'));
+    const sideEditor = editors.find((ed) => isNonChatCanvasNode(ed) && isElementVisible(ed)) || null;
+
+    const anchor = sideEditor || sideExportBtn;
+    if (!anchor) return null;
+
+    const panelRoot =
+      anchor.closest(
+        'immersive-panel, code-immersive-panel, [class*="immersive-panel"], [class*="artifact-panel"], [class*="side-panel"], mat-sidenav, aside'
+      ) || anchor.parentElement?.parentElement || anchor.parentElement;
+
+    return {
+      panelRoot,
+      sideExportBtn,
+      proseMirror: sideEditor
+        ? (sideEditor.matches?.('.ProseMirror') ? sideEditor : sideEditor.querySelector?.('.ProseMirror'))
+        : null
+    };
+  }
+
+  function findPanelCloseButton(anchorOrRoot) {
+    if (!anchorOrRoot || !anchorOrRoot.isConnected) return null;
+    if (anchorOrRoot.closest?.('#gemiboost-toc-container')) return null;
+
+    const matchCloseIn = (container) => {
+      if (!container || !container.isConnected || container.closest?.('#gemiboost-toc-container')) return null;
+      const explicitClose = container.querySelector(
+        [
+          'button[data-test-id*="close" i]',
+          'button[aria-label*="Close" i]',
+          'button[aria-label*="关闭" i]',
+          'button[aria-label*="關閉" i]',
+          'button[aria-label*="閉じる" i]',
+          'button[aria-label*="닫기" i]'
+        ].join(', ')
+      );
+      if (explicitClose && isNonChatCanvasNode(explicitClose) && isElementVisible(explicitClose)) {
+        return explicitClose;
+      }
+
+      const buttons = container.querySelectorAll('button, [role="button"]');
+      for (const btn of buttons) {
+        if (!isNonChatCanvasNode(btn) || !isElementVisible(btn)) continue;
+        const iconText = (
+          btn.querySelector('mat-icon, gem-icon')?.textContent ||
+          btn.querySelector('[fonticon]')?.getAttribute('fonticon') ||
+          btn.querySelector('[data-mat-icon-name]')?.getAttribute('data-mat-icon-name') ||
+          ''
+        ).trim().toLowerCase();
+        if (iconText === 'close' || iconText === 'clear') {
+          return btn;
+        }
+      }
+      return null;
+    };
+
+    const direct = matchCloseIn(anchorOrRoot);
+    if (direct) return direct;
+
+    let cur = anchorOrRoot.parentElement;
+    for (let hop = 0; cur && hop < 5; hop++, cur = cur.parentElement) {
+      if (cur.matches?.('bard-sidenav-container, main, body, html') || cur.querySelector?.('user-query, model-response')) {
+        break;
+      }
+      const found = matchCloseIn(cur);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  async function closeExistingSidePanel(isAborted) {
+    const ctx = findSidePanelContext();
+    if (!ctx) return;
+    const closeBtn = findPanelCloseButton(ctx.panelRoot);
+    if (!closeBtn) return;
+    closeBtn.click();
+    await waitUntil(() => !findSidePanelContext(), 2000, isAborted, 60);
+    await GemiBoost.Utils.sleep(80);
+  }
+
+  function findVisibleDownloadMenuItem() {
+    const items = Array.from(
+      document.querySelectorAll('gem-menu-item[data-test-id="download-code-menu-item"], [jslog^="347011;"]')
+    );
+    return items.find((item) => isElementVisible(item)) || null;
+  }
+
+  function isOverlayMenuOpen() {
+    const panels = document.querySelectorAll('.cdk-overlay-pane .mat-mdc-menu-panel, .cdk-overlay-pane [role="menu"]');
+    for (const panel of panels) {
+      if (isElementVisible(panel)) return true;
+    }
+    return Boolean(findVisibleDownloadMenuItem());
+  }
+
+  async function dismissOverlayMenu(isAborted) {
+    if (!isOverlayMenuOpen()) return;
+    try {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+    } catch (e) {}
+    await waitUntil(() => !isOverlayMenuOpen(), 600, isAborted, 40);
+  }
+
+  function formatAssetReplacement(task, result, isTableCell) {
+    const safeLabel = (s) => {
+      const escaped = escapeMarkdownLabel(s);
+      return isTableCell ? escaped.replace(/\|/g, '\\|') : escaped;
+    };
+
+    if (result.status === 'ok') {
+      const relUrl = toMarkdownRelativeUrl(result.zipPath);
+      const tableSafeUrl = isTableCell ? relUrl.replace(/\|/g, '%7C') : relUrl;
+      if (task.kind === 'image') {
+        return `![${safeLabel(task.alt || 'Generated Image')}](${tableSafeUrl})`;
+      }
+      if (isTableCell) {
+        return `[${safeLabel(result.displayName)}](${tableSafeUrl})`;
+      }
+      if (task.kind === 'video') {
+        return `> 🎬 **Generated Video:** [${safeLabel(result.displayName)}](${relUrl})`;
+      }
+      if (task.kind === 'audio') {
+        return `> 🎵 **Generated Audio:** [${safeLabel(result.displayName)}](${relUrl})`;
+      }
+      if (task.kind === 'file') {
+        return `> 📦 **Generated File:** [${safeLabel(result.displayName)}](${relUrl})`;
+      }
+      return `> 🧩 **Canvas:** [${safeLabel(result.displayName)}](${relUrl})`;
+    }
+
+    if (task.kind === 'image') {
+      const rawUrl = task.rawUrl || '';
+      const tableSafeRaw = isTableCell ? rawUrl.replace(/\|/g, '%7C') : rawUrl;
+      return `![${safeLabel(task.alt || 'Generated Image')}](${tableSafeRaw})`;
+    }
+
+    const reason = result.reason || 'unavailable';
+    const labelName = safeLabel(result.displayName || task.fileName || task.kind);
+    const kindHeader =
+      task.kind === 'video' ? 'Generated Video' :
+      task.kind === 'audio' ? 'Generated Audio' :
+      task.kind === 'canvas' ? 'Canvas' :
+      'Generated File';
+    if (isTableCell) {
+      return `(${kindHeader} Skipped: ${reason}: ${labelName})`;
+    }
+    return `> ⚠️ **${kindHeader} (Skipped: ${reason}):** ${labelName}`;
+  }
+
+  GemiBoost.Assets = {
+    isGoogleImageUrl,
+    isSupportedImageSrc,
+    isAllowedDownloadHost,
+    toFullResGoogleImageUrl,
+    parseMetadataKeyFromJslog,
+    extractGeneratedFileName,
+    extractCanvasLabel,
+    toMarkdownRelativeUrl,
+    escapeMarkdownLabel,
+
+    createCollector: function (options = {}) {
+      const accountIndex =
+        options.accountIndex !== undefined
+          ? options.accountIndex
+          : (GemiBoost.Utils?.getAccountIndex ? GemiBoost.Utils.getAccountIndex() : null);
+
+      const collector = {
+        nonce: createNonce(),
+        tasks: [],
+        refMap: new Map(),
+        perTurnSeq: new Map(),
+        refCounter: 0,
+        taskCounter: 0,
+        includeVideos: options.includeVideos !== false,
+        accountIndex,
+
+        nextTurnSeq: function (turnIndex, kind) {
+          const key = `${turnIndex}_${kind}`;
+          const next = (this.perTurnSeq.get(key) || 0) + 1;
+          this.perTurnSeq.set(key, next);
+          return next;
+        },
+
+        registerTask: function (spec) {
+          const id = ++this.taskCounter;
+          const placeholder = `%%GB_ASSET_${this.nonce}_${id}%%`;
+          const task = {
+            id,
+            placeholder,
+            ...spec
+          };
+          this.tasks.push(task);
+          return task;
+        }
+      };
+      return collector;
+    },
+
+    // Bind temporary data-gb-asset-ref markers onto live asset DOM nodes before cloning
+    markAssetRefs: function (modelEl, collector) {
+      if (!modelEl || !collector || typeof modelEl.querySelectorAll !== 'function') return [];
+      const marked = [];
+      const selector = 'full-width-image, generated-file, immersive-entry-chip, video-player, video, audio, img';
+      const nodes = modelEl.querySelectorAll(selector);
+
+      for (const el of nodes) {
+        const tag = el.tagName ? el.tagName.toLowerCase() : '';
+        if (tag === 'img' && el.closest('full-width-image, generated-file, immersive-entry-chip')) {
+          continue;
+        }
+        if ((tag === 'video-player' || tag === 'video' || tag === 'audio') && el.closest('generated-file')) {
+          continue;
+        }
+        if (tag === 'img' && GemiBoost.Markdown?.isUIIcon?.(el, {})) {
+          continue;
+        }
+        if (el.hasAttribute('data-gb-asset-ref')) continue;
+        const refId = `ref_${++collector.refCounter}`;
+        el.setAttribute('data-gb-asset-ref', refId);
+        collector.refMap.set(refId, el);
+        marked.push({ el, refId });
+      }
+      return marked;
+    },
+
+    clearAssetRefs: function (markedList, collector) {
+      if (!Array.isArray(markedList)) return;
+      for (const item of markedList) {
+        try {
+          item.el?.removeAttribute?.('data-gb-asset-ref');
+        } catch (e) {}
+        if (collector && item.refId) {
+          collector.refMap.delete(item.refId);
+        }
+      }
+    },
+
+    resolveAll: async function (collector, options = {}) {
+      const {
+        chatId,
+        accountScope,
+        routeEpoch,
+        markdown = '',
+        mdFilename = 'Conversation.md',
+        onProgress = null
+      } = options;
+
+      const isAborted = () => {
+        const curScope = GemiBoost.Utils?.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+        if (chatId && GemiBoost.Utils?.getChatId && GemiBoost.Utils.getChatId() !== chatId) return true;
+        if (accountScope && curScope !== accountScope) return true;
+        if (routeEpoch !== undefined && GemiBoost.App && GemiBoost.App._routeEpoch !== routeEpoch) return true;
+        return false;
+      };
+
+      const activeTasks = collector.tasks.filter((t) => markdown.includes(t.placeholder));
+      if (activeTasks.length === 0) {
+        return {
+          aborted: false,
+          markdown,
+          zipEntries: [],
+          permissionSkippedCount: 0
+        };
+      }
+
+      const scroller = GemiBoost.Utils?.getChatScrollContainer ? GemiBoost.Utils.getChatScrollContainer() : null;
+      const scrollAnchor =
+        scroller && GemiBoost.Utils?.captureScrollAnchor
+          ? GemiBoost.Utils.captureScrollAnchor(scroller)
+          : null;
+
+      const usedPathsLower = new Set();
+      const normRootMd = GemiBoost.Zip?.normalizePath ? GemiBoost.Zip.normalizePath(mdFilename) : mdFilename;
+      usedPathsLower.add(normRootMd.toLowerCase());
+
+      const encoder = new TextEncoder();
+      let totalBundledBytes = encoder.encode(markdown).byteLength;
+      const zipEntries = [];
+      const results = new Map();
+      const canvasCache = new Map();
+      let permissionSkippedCount = 0;
+      let completedCount = 0;
+
+      const reportProgress = () => {
+        if (typeof onProgress === 'function') {
+          try {
+            onProgress(completedCount, activeTasks.length);
+          } catch (e) {}
+        }
+      };
+
+      const commitEntry = (zipPath, dataBytes, order = 0) => {
+        const size = typeof dataBytes === 'string' ? encoder.encode(dataBytes).byteLength : dataBytes.byteLength;
+        if (size > MAX_SINGLE_ASSET_BYTES || totalBundledBytes + size > MAX_TOTAL_ZIP_BYTES) {
+          return false;
+        }
+        totalBundledBytes += size;
+        zipEntries.push({ path: zipPath, data: dataBytes, _order: order });
+        return true;
+      };
+
+      const hasGoogleImages = activeTasks.some((t) => t.kind === 'image' && isGoogleImageUrl(t.rawUrl));
+      const hasImagePermission = hasGoogleImages ? await checkImagePermission() : false;
+      const streamClient = hasGoogleImages && hasImagePermission ? createAssetStreamClient() : null;
+      const abortCtrl = new AbortController();
+
+      const abortPoll = setInterval(() => {
+        if (isAborted()) {
+          try { abortCtrl.abort(); } catch (e) {}
+          streamClient?.disconnect();
+        }
+      }, 150);
+
+      const imageTasks = activeTasks.filter((t) => t.kind === 'image');
+      for (const t of imageTasks) {
+        t.seq = collector.nextTurnSeq(t.turnIndex || 1, 'img');
+      }
+      const mediaTasks = activeTasks.filter((t) => t.kind === 'video' || t.kind === 'audio');
+      for (const t of mediaTasks) {
+        t.seq = collector.nextTurnSeq(t.turnIndex || 1, t.kind);
+      }
+
+      try {
+        // 1. Images (bounded concurrency; sequential numbering already assigned in DOM order)
+        let imgCursor = 0;
+        const processImageTask = async (task) => {
+          if (isAborted()) return;
+          try {
+            if (!isSupportedImageSrc(task.rawUrl)) {
+              results.set(task.id, { status: 'failed', reason: 'unsupported_url' });
+              return;
+            }
+            if (isGoogleImageUrl(task.rawUrl) && !hasImagePermission) {
+              permissionSkippedCount++;
+              results.set(task.id, { status: 'failed', reason: 'permission_required' });
+              return;
+            }
+
+            const fullResUrl = toFullResGoogleImageUrl(task.rawUrl, collector.accountIndex);
+            const candidates = fullResUrl && fullResUrl !== task.rawUrl
+              ? [fullResUrl, task.rawUrl]
+              : [task.rawUrl];
+
+            let fetched = null;
+            for (const url of candidates) {
+              if (isAborted()) return;
+              try {
+                fetched = await fetchInPageBytes(url, {
+                  maxBytes: MAX_SINGLE_ASSET_BYTES,
+                  signal: abortCtrl.signal,
+                  allowHtml: false,
+                  validateHost: !/^(?:data:|blob:)/i.test(url)
+                });
+                break;
+              } catch (inPageErr) {
+                const errMsg = String(inPageErr?.message || '');
+                const shouldSkipProxy =
+                  errMsg === 'aborted' ||
+                  errMsg === 'too_large' ||
+                  errMsg === 'unexpected_html' ||
+                  errMsg === 'disallowed_redirect' ||
+                  errMsg === 'empty_response' ||
+                  /^http_4\d\d$/.test(errMsg);
+                if (!shouldSkipProxy && isGoogleImageUrl(url) && streamClient && !isAborted()) {
+                  try {
+                    fetched = await streamClient.fetchBytes(url, MAX_SINGLE_ASSET_BYTES);
+                    break;
+                  } catch (proxyErr) {
+                    if (proxyErr?.message === 'permission_required') {
+                      permissionSkippedCount++;
+                      results.set(task.id, { status: 'failed', reason: 'permission_required' });
+                      return;
+                    }
+                  }
+                }
+              }
+            }
+
+            if (!fetched) {
+              results.set(task.id, { status: 'failed', reason: 'fetch_failed' });
+              return;
+            }
+
+            const ext = extFromMime(fetched.contentType, extFromUrl(task.rawUrl) || '.png');
+            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, 'img');
+            const baseName = `turn${pad2(task.turnIndex || 1)}_img${pad2(seq)}`;
+            const zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
+
+            if (!commitEntry(zipPath, fetched.bytes, task.id)) {
+              results.set(task.id, { status: 'failed', reason: 'size_limit' });
+              return;
+            }
+            results.set(task.id, {
+              status: 'ok',
+              zipPath,
+              displayName: zipPath.split('/').pop()
+            });
+          } finally {
+            completedCount++;
+            reportProgress();
+          }
+        };
+
+        const workers = Array.from({ length: Math.min(MAX_IMAGE_CONCURRENCY, imageTasks.length) }, async () => {
+          while (!isAborted()) {
+            const idx = imgCursor++;
+            if (idx >= imageTasks.length) break;
+            await processImageTask(imageTasks[idx]);
+          }
+        });
+        await Promise.all(workers);
+
+        // 2. Videos & Audio (serial)
+        for (const task of mediaTasks) {
+          if (isAborted()) break;
+          try {
+            const defaultExt = task.kind === 'audio' ? '.mp3' : '.mp4';
+            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, task.kind);
+            const fallbackName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}${defaultExt}`;
+
+            if (!collector.includeVideos && task.kind === 'video') {
+              results.set(task.id, { status: 'failed', reason: 'disabled', displayName: fallbackName });
+              continue;
+            }
+            if (!task.rawUrl) {
+              results.set(task.id, { status: 'failed', reason: 'missing_url', displayName: fallbackName });
+              continue;
+            }
+
+            const fetched = await fetchInPageBytes(task.rawUrl, {
+              maxBytes: MAX_SINGLE_ASSET_BYTES,
+              signal: abortCtrl.signal,
+              allowHtml: false,
+              validateHost: true
+            });
+
+            const ext = extFromMime(fetched.contentType, extFromUrl(task.rawUrl) || defaultExt);
+            const baseName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}`;
+            const zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
+
+            if (!commitEntry(zipPath, fetched.bytes, task.id)) {
+              results.set(task.id, { status: 'failed', reason: 'size_limit', displayName: fallbackName });
+              continue;
+            }
+            results.set(task.id, {
+              status: 'ok',
+              zipPath,
+              displayName: zipPath.split('/').pop()
+            });
+          } catch (err) {
+            results.set(task.id, { status: 'failed', reason: err?.message || 'fetch_failed' });
+          } finally {
+            completedCount++;
+            reportProgress();
+          }
+        }
+
+        // 3. Generated Files (<generated-file>, serial with 120ms spacing)
+        const fileTasks = activeTasks.filter((t) => t.kind === 'file');
+        for (let i = 0; i < fileTasks.length; i++) {
+          if (isAborted()) break;
+          const task = fileTasks[i];
+          const domName = task.fileName || extractGeneratedFileName(task.element) || `generated_file_${i + 1}`;
+          try {
+            const clickTarget =
+              task.element?.querySelector?.('.chip-lr.clickable, button, [role="button"]') ||
+              task.element;
+
+            if (!clickTarget || !clickTarget.isConnected) {
+              results.set(task.id, { status: 'failed', reason: 'detached', displayName: domName });
+              continue;
+            }
+
+            if (typeof clickTarget.scrollIntoView === 'function') {
+              clickTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
+
+            const capRes = await captureViaInterceptor(
+              'window_open',
+              () => clickTarget.click(),
+              { timeoutMs: CANVAS_WAIT_TIMEOUT_MS, isAborted }
+            );
+
+            if (isAborted()) break;
+            const downloadUrl = capRes?.url || '';
+            if (!downloadUrl) {
+              results.set(task.id, { status: 'failed', reason: 'no_url', displayName: domName });
+              continue;
+            }
+
+            const parsedDom = splitBaseAndExt(domName, '');
+            const allowHtml = parsedDom.ext === '.html' || parsedDom.ext === '.htm';
+            const fetched = await fetchInPageBytes(downloadUrl, {
+              maxBytes: MAX_SINGLE_ASSET_BYTES,
+              signal: abortCtrl.signal,
+              allowHtml,
+              validateHost: true
+            });
+
+            let finalName = domName;
+            if (!parsedDom.ext) {
+              const inferredExt = extFromMime(fetched.contentType, extFromUrl(downloadUrl) || '.bin');
+              finalName = `${domName}${inferredExt}`;
+            }
+
+            const zipPath = allocateUniqueZipPath('files', finalName, `file_${i + 1}`, '.bin', usedPathsLower);
+            if (!commitEntry(zipPath, fetched.bytes, task.id)) {
+              results.set(task.id, { status: 'failed', reason: 'size_limit', displayName: finalName });
+              continue;
+            }
+
+            results.set(task.id, {
+              status: 'ok',
+              zipPath,
+              displayName: zipPath.split('/').pop()
+            });
+          } catch (err) {
+            results.set(task.id, { status: 'failed', reason: err?.message || 'fetch_failed', displayName: domName });
+          } finally {
+            completedCount++;
+            reportProgress();
+          }
+
+          if (i + 1 < fileTasks.length && !isAborted()) {
+            await GemiBoost.Utils.sleep(FILE_STEP_DELAY_MS);
+          }
+        }
+
+        // 4. Canvases (<immersive-entry-chip>, serial)
+        const canvasTasks = activeTasks.filter((t) => t.kind === 'canvas');
+        for (let i = 0; i < canvasTasks.length; i++) {
+          if (isAborted()) break;
+          const task = canvasTasks[i];
+          const chipEl = task.element;
+          const meta = parseMetadataKeyFromJslog(chipEl);
+          const cardText = extractCanvasLabel(chipEl);
+          const fallbackCanvasName = task.fileName || meta.fileName || cardText || `canvas_${i + 1}`;
+          const cacheKey = meta.artifactId ? `${meta.artifactId}::${cardText}` : '';
+
+          try {
+            if (cacheKey && canvasCache.has(cacheKey)) {
+              const cached = canvasCache.get(cacheKey);
+              results.set(task.id, {
+                status: 'ok',
+                zipPath: cached.zipPath,
+                displayName: cached.displayName
+              });
+              continue;
+            }
+
+            if (!chipEl || !chipEl.isConnected) {
+              results.set(task.id, { status: 'failed', reason: 'detached', displayName: fallbackCanvasName });
+              continue;
+            }
+
+            const exportCodeViaButton = async (exportBtn) => {
+              exportBtn.click();
+              const menuItem = await waitUntil(() => findVisibleDownloadMenuItem(), 2000, isAborted, 50);
+              if (!menuItem) {
+                await dismissOverlayMenu(isAborted);
+                throw new Error('download_menu_missing');
+              }
+              const capRes = await captureViaInterceptor(
+                'blob_click',
+                () => menuItem.click(),
+                { timeoutMs: CANVAS_WAIT_TIMEOUT_MS, isAborted }
+              );
+              await dismissOverlayMenu(isAborted);
+              const bytes = capRes?.buffer ? new Uint8Array(capRes.buffer) : new Uint8Array(0);
+              if (bytes.byteLength === 0) {
+                throw new Error('empty_canvas_blob');
+              }
+              return {
+                bytes,
+                fileName: capRes.filename || meta.fileName || fallbackCanvasName
+              };
+            };
+
+            const saveCanvasResult = (rawFileName, data, defaultExt) => {
+              const parsed = splitBaseAndExt(rawFileName, '');
+              const targetName = parsed.ext ? rawFileName : `${rawFileName}${defaultExt}`;
+              const zipPath = allocateUniqueZipPath('canvas', targetName, `canvas_${i + 1}`, defaultExt, usedPathsLower);
+              if (!commitEntry(zipPath, data, task.id)) {
+                results.set(task.id, { status: 'failed', reason: 'size_limit', displayName: targetName });
+                return;
+              }
+              const displayName = zipPath.split('/').pop();
+              if (cacheKey) {
+                canvasCache.set(cacheKey, { zipPath, displayName });
+              }
+              results.set(task.id, {
+                status: 'ok',
+                zipPath,
+                displayName
+              });
+            };
+
+            // Branch A (Inline Preview): check .ProseMirror BEFORE button[jslog^="305700;"]
+            const inlinePreviewEl = chipEl.querySelector('inline-preview');
+            if (inlinePreviewEl && typeof inlinePreviewEl.scrollIntoView === 'function') {
+              inlinePreviewEl.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
+            const inlineProseMirror = chipEl.querySelector('inline-preview .ProseMirror, inline-preview immersive-editor .ProseMirror');
+            const inlineExportBtn = chipEl.querySelector('inline-preview button[jslog^="305700;"]');
+
+            if (inlineProseMirror && isElementVisible(inlineProseMirror)) {
+              const mdText = GemiBoost.Markdown.elementToMarkdown(inlineProseMirror, {
+                includeThinking: false,
+                assetCollector: null
+              });
+              saveCanvasResult(fallbackCanvasName, mdText, '.md');
+              continue;
+            }
+
+            if (inlineExportBtn && isElementVisible(inlineExportBtn)) {
+              const codeRes = await exportCodeViaButton(inlineExportBtn);
+              saveCanvasResult(codeRes.fileName, codeRes.bytes, '.html');
+              continue;
+            }
+
+            // Branch B (Collapsed Chip): close any open side panel, click Open, inspect side panel
+            await closeExistingSidePanel(isAborted);
+            if (isAborted()) break;
+
+            const openBtn = chipEl.querySelector(
+              'gem-processing-card button, gem-button button, button, [role="button"]'
+            );
+            if (!openBtn || !openBtn.isConnected) {
+              results.set(task.id, { status: 'failed', reason: 'open_button_missing', displayName: fallbackCanvasName });
+              continue;
+            }
+
+            if (typeof openBtn.scrollIntoView === 'function') {
+              openBtn.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
+            openBtn.click();
+
+            const panelCtx = await waitUntil(() => {
+              const ctx = findSidePanelContext();
+              if (!ctx) return null;
+              if (ctx.proseMirror) return ctx;
+              if (ctx.sideExportBtn && !ctx.sideExportBtn.disabled && ctx.sideExportBtn.getAttribute('aria-disabled') !== 'true') {
+                return ctx;
+              }
+              return null;
+            }, CANVAS_WAIT_TIMEOUT_MS, isAborted, 70);
+
+            if (isAborted()) break;
+            if (!panelCtx) {
+              results.set(task.id, { status: 'failed', reason: 'panel_timeout', displayName: fallbackCanvasName });
+              continue;
+            }
+
+            try {
+              if (panelCtx.proseMirror) {
+                const mdText = GemiBoost.Markdown.elementToMarkdown(panelCtx.proseMirror, {
+                  includeThinking: false,
+                  assetCollector: null
+                });
+                saveCanvasResult(fallbackCanvasName, mdText, '.md');
+              } else if (panelCtx.sideExportBtn) {
+                const codeRes = await exportCodeViaButton(panelCtx.sideExportBtn);
+                saveCanvasResult(codeRes.fileName, codeRes.bytes, '.html');
+              }
+            } finally {
+              if (!isAborted()) {
+                await dismissOverlayMenu(isAborted);
+                const closeBtn = findPanelCloseButton(panelCtx.panelRoot || findSidePanelContext()?.panelRoot);
+                if (closeBtn) {
+                  closeBtn.click();
+                  await waitUntil(() => !findSidePanelContext(), 2000, isAborted, 60);
+                  await GemiBoost.Utils.sleep(60);
+                }
+              }
+            }
+          } catch (err) {
+            results.set(task.id, {
+              status: 'failed',
+              reason: err?.message || 'canvas_error',
+              displayName: fallbackCanvasName
+            });
+          } finally {
+            completedCount++;
+            reportProgress();
+          }
+        }
+      } finally {
+        clearInterval(abortPoll);
+        try { abortCtrl.abort(); } catch (e) {}
+        streamClient?.disconnect();
+
+        if (!isAborted()) {
+          await dismissOverlayMenu(isAborted);
+          if (scroller && scrollAnchor && GemiBoost.Utils?.restoreScrollAnchor) {
+            GemiBoost.Utils.restoreScrollAnchor(scroller, scrollAnchor);
+          }
+        }
+      }
+
+      if (isAborted()) {
+        return {
+          aborted: true,
+          markdown,
+          zipEntries: [],
+          permissionSkippedCount: 0
+        };
+      }
+
+      let finalMarkdown = markdown;
+      for (const task of activeTasks) {
+        const res = results.get(task.id) || { status: 'failed', reason: 'skipped' };
+        const replacement = formatAssetReplacement(task, res, !!task.inTableCell);
+        finalMarkdown = finalMarkdown.split(task.placeholder).join(replacement);
+      }
+
+      const orderedEntries = zipEntries
+        .slice()
+        .sort((a, b) => a._order - b._order)
+        .map(({ path, data }) => ({ path, data }));
+
+      return {
+        aborted: false,
+        markdown: finalMarkdown,
+        zipEntries: orderedEntries,
+        permissionSkippedCount
+      };
+    }
+  };
+})();

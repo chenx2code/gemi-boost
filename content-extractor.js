@@ -2281,7 +2281,7 @@ GemiBoost.Extractor = {
   },
 
   // Extract all (user-query, model-response) pairs in chronological order
-  extractConversationData: function (settings = {}) {
+  extractConversationData: function (settings = {}, assetCollector = null) {
     const title = this.extractChatTitle();
     const account = settings.includeAccount ? this.extractUserAccount() : '';
     const userPrompts = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
@@ -2291,14 +2291,36 @@ GemiBoost.Extractor = {
     const turns = [];
 
     userPrompts.forEach((promptEl, index) => {
-      // 1. Find associated model response for this DOM turn
-      const modelEl = this.findAssociatedModelResponse(promptEl, index, modelResponses);
-      const modelMarkdown = modelEl
-        ? (GemiBoost.Markdown ? GemiBoost.Markdown.elementToMarkdown(modelEl, markdownOptions) : modelEl.textContent || '')
-        : '';
+      // 1. Determine continuation status before serializing so asset turn indices align with merged logical turns
+      const isContinuation = this.isContinuationPlaceholderQuery(promptEl, index, userPrompts) && turns.length > 0;
+      const effectiveTurnIndex = isContinuation ? turns.length : turns.length + 1;
 
-      // 2. Merge synthetic continuation turns (e.g. Task/subagent follow-up responses) into the previous turn
-      if (this.isContinuationPlaceholderQuery(promptEl, index, userPrompts) && turns.length > 0) {
+      // 2. Find associated model response for this DOM turn and serialize with optional asset collector
+      const modelEl = this.findAssociatedModelResponse(promptEl, index, modelResponses);
+      let modelMarkdown = '';
+      if (modelEl) {
+        if (GemiBoost.Markdown) {
+          const markedRefs = assetCollector && GemiBoost.Assets?.markAssetRefs
+            ? GemiBoost.Assets.markAssetRefs(modelEl, assetCollector)
+            : [];
+          try {
+            modelMarkdown = GemiBoost.Markdown.elementToMarkdown(modelEl, {
+              ...markdownOptions,
+              assetCollector,
+              turnIndex: effectiveTurnIndex
+            });
+          } finally {
+            if (markedRefs.length > 0 && GemiBoost.Assets?.clearAssetRefs) {
+              GemiBoost.Assets.clearAssetRefs(markedRefs, assetCollector);
+            }
+          }
+        } else {
+          modelMarkdown = modelEl.textContent || '';
+        }
+      }
+
+      // 3. Merge synthetic continuation turns (e.g. Task/subagent follow-up responses) into the previous turn
+      if (isContinuation) {
         const trimmedContinuation = (modelMarkdown || '').trim();
         if (trimmedContinuation) {
           const prevTurn = turns[turns.length - 1];
@@ -2309,7 +2331,7 @@ GemiBoost.Extractor = {
         return;
       }
 
-      // 3. Extract user message and attachments
+      // 4. Extract user message and attachments
       const userTurn = this.extractUserTurn(promptEl);
 
       turns.push({

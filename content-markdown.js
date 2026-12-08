@@ -35,8 +35,28 @@ GemiBoost.Markdown = {
       '.action-buttons'
     ];
 
+    const shouldPreserveButton = (btn) => {
+      if (!btn || btn.tagName?.toLowerCase() !== 'button') return false;
+      if (btn.matches?.('full-width-image, generated-file, video-player, immersive-entry-chip')) {
+        return true;
+      }
+      if (btn.querySelector?.('full-width-image, generated-file, video-player, immersive-entry-chip')) {
+        return true;
+      }
+      const imgs = btn.querySelectorAll?.('img') || [];
+      for (const img of imgs) {
+        if (!this.isUIIcon(img, options)) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     ignoredSelectors.forEach((sel) => {
-      element.querySelectorAll(sel).forEach((el) => el.remove());
+      element.querySelectorAll(sel).forEach((el) => {
+        if (sel === 'button' && shouldPreserveButton(el)) return;
+        el.remove();
+      });
     });
 
     // If includeThinking is false (default), strip all thinking containers before serialization
@@ -137,7 +157,7 @@ GemiBoost.Markdown = {
 
     // 6. Tables
     if (tagName === 'table') {
-      return this.serializeTable(el);
+      return this.serializeTable(el, context);
     }
 
     // 7. Headings
@@ -219,10 +239,123 @@ GemiBoost.Markdown = {
       return `[${text}](${href})`;
     }
 
-    // 14. Images & UI Icons
+    // 14. Generated non-text assets & Images & UI Icons
+    if (tagName === 'full-width-image') {
+      const liveEl = this.resolveLiveAssetNode(el, context);
+      const imgEl = liveEl?.querySelector?.('img') || el.querySelector?.('img');
+      const src = imgEl?.getAttribute?.('src') || '';
+      if (!src) return '';
+      const alt = this.cleanImageAlt(imgEl?.getAttribute?.('alt') || '', 'Generated Image', false);
+
+      if (context.assetCollector && GemiBoost.Assets?.isSupportedImageSrc?.(src)) {
+        const task = context.assetCollector.registerTask({
+          kind: 'image',
+          element: imgEl,
+          rawUrl: src,
+          alt,
+          turnIndex: context.turnIndex || 1,
+          inTableCell: Boolean(context.inTableCell)
+        });
+        return context.inTableCell ? task.placeholder : `\n\n${task.placeholder}\n\n`;
+      }
+      const escapedAlt = this.escapeMarkdownTextLabel(alt);
+      const mdImg = `![${escapedAlt}](${context.inTableCell ? src.replace(/\|/g, '%7C') : src})`;
+      return context.inTableCell ? mdImg : `\n\n${mdImg}\n\n`;
+    }
+
+    if (tagName === 'generated-file') {
+      const liveEl = this.resolveLiveAssetNode(el, context);
+      const videoEl = liveEl?.querySelector?.('video') || el.querySelector?.('video');
+      const audioEl = !videoEl ? (liveEl?.querySelector?.('audio') || el.querySelector?.('audio')) : null;
+      if (videoEl || audioEl) {
+        const mediaEl = videoEl || audioEl;
+        const mediaKind = videoEl ? 'video' : 'audio';
+        const src = mediaEl.currentSrc || mediaEl.getAttribute?.('src') || '';
+        if (context.assetCollector && src) {
+          const task = context.assetCollector.registerTask({
+            kind: mediaKind,
+            element: mediaEl,
+            rawUrl: src,
+            turnIndex: context.turnIndex || 1,
+            inTableCell: Boolean(context.inTableCell)
+          });
+          return context.inTableCell ? task.placeholder : `\n\n${task.placeholder}\n\n`;
+        }
+        const label = videoEl ? 'Generated Video' : 'Generated Audio';
+        return context.inTableCell ? `[${label}]` : `\n\n> ${videoEl ? '🎬' : '🎵'} **${label}**\n\n`;
+      }
+
+      const rawName =
+        (GemiBoost.Assets?.extractGeneratedFileName ? GemiBoost.Assets.extractGeneratedFileName(liveEl) : '') ||
+        'Generated File';
+      if (context.assetCollector) {
+        const task = context.assetCollector.registerTask({
+          kind: 'file',
+          element: liveEl,
+          fileName: rawName,
+          turnIndex: context.turnIndex || 1,
+          inTableCell: Boolean(context.inTableCell)
+        });
+        return context.inTableCell ? task.placeholder : `\n\n${task.placeholder}\n\n`;
+      }
+      const safeName = this.escapeMarkdownTextLabel(rawName);
+      return context.inTableCell ? `[${safeName}]` : `\n\n> 📦 **Generated File:** ${safeName}\n\n`;
+    }
+
+    if (tagName === 'video-player' || tagName === 'video' || tagName === 'audio') {
+      const liveEl = this.resolveLiveAssetNode(el, context);
+      const mediaEl =
+        tagName === 'video-player'
+          ? (liveEl?.querySelector?.('video') || el.querySelector?.('video') || liveEl)
+          : liveEl;
+      const isAudio = tagName === 'audio';
+      const mediaKind = isAudio ? 'audio' : 'video';
+      const src = mediaEl?.currentSrc || mediaEl?.getAttribute?.('src') || '';
+      if (context.assetCollector && src) {
+        const task = context.assetCollector.registerTask({
+          kind: mediaKind,
+          element: mediaEl,
+          rawUrl: src,
+          turnIndex: context.turnIndex || 1,
+          inTableCell: Boolean(context.inTableCell)
+        });
+        return context.inTableCell ? task.placeholder : `\n\n${task.placeholder}\n\n`;
+      }
+      const label = isAudio ? 'Generated Audio' : 'Generated Video';
+      return context.inTableCell ? `[${label}]` : `\n\n> ${isAudio ? '🎵' : '🎬'} **${label}**\n\n`;
+    }
+
+    if (tagName === 'immersive-entry-chip') {
+      const liveEl = this.resolveLiveAssetNode(el, context);
+      const meta = GemiBoost.Assets?.parseMetadataKeyFromJslog
+        ? GemiBoost.Assets.parseMetadataKeyFromJslog(liveEl)
+        : { artifactId: '', fileName: '' };
+      const label =
+        meta.fileName ||
+        (GemiBoost.Assets?.extractCanvasLabel ? GemiBoost.Assets.extractCanvasLabel(liveEl) : '') ||
+        'Canvas';
+      const hasActionOrPreview = Boolean(
+        liveEl?.querySelector?.('inline-preview, gem-processing-card button, gem-button button, button, [role="button"]')
+      );
+      if (context.assetCollector && hasActionOrPreview) {
+        const task = context.assetCollector.registerTask({
+          kind: 'canvas',
+          element: liveEl,
+          artifactId: meta.artifactId,
+          fileName: label,
+          turnIndex: context.turnIndex || 1,
+          inTableCell: Boolean(context.inTableCell)
+        });
+        return context.inTableCell ? task.placeholder : `\n\n${task.placeholder}\n\n`;
+      }
+      const safeLabel = this.escapeMarkdownTextLabel(label);
+      return context.inTableCell ? `[Canvas: ${safeLabel}]` : `\n\n> 🧩 **Canvas:** ${safeLabel}\n\n`;
+    }
+
+    // 15. Images & UI Icons
     if (tagName === 'img') {
       const src = el.getAttribute('src') || '';
-      const alt = el.getAttribute('alt') || 'image';
+      const rawAlt = el.getAttribute('alt') || '';
       if (!src) return '';
 
       // Check if this image is a micro UI/branding/service/file icon
@@ -237,7 +370,22 @@ GemiBoost.Markdown = {
         return `${emoji} `;
       }
 
-      return `![${alt}](${src})`;
+      const alt = this.cleanImageAlt(rawAlt, 'image', false);
+      if (context.assetCollector && GemiBoost.Assets?.isSupportedImageSrc?.(src)) {
+        const liveEl = this.resolveLiveAssetNode(el, context);
+        const task = context.assetCollector.registerTask({
+          kind: 'image',
+          element: liveEl,
+          rawUrl: src,
+          alt,
+          turnIndex: context.turnIndex || 1,
+          inTableCell: Boolean(context.inTableCell)
+        });
+        return task.placeholder;
+      }
+
+      const escapedAlt = this.escapeMarkdownTextLabel(alt);
+      return `![${escapedAlt}](${context.inTableCell ? src.replace(/\|/g, '%7C') : src})`;
     }
 
     // 15. Horizontal rules
@@ -252,6 +400,34 @@ GemiBoost.Markdown = {
 
     // Default container traversal
     return this.serializeChildren(el, context);
+  },
+
+  // Resolve live DOM element via temporary data-gb-asset-ref marker
+  resolveLiveAssetNode: function (clonedEl, context = {}) {
+    if (!clonedEl || typeof clonedEl.getAttribute !== 'function') return clonedEl;
+    const refId = clonedEl.getAttribute('data-gb-asset-ref');
+    if (refId && context.assetCollector?.refMap?.has(refId)) {
+      return context.assetCollector.refMap.get(refId);
+    }
+    return clonedEl;
+  },
+
+  escapeMarkdownTextLabel: function (text) {
+    return String(text || '')
+      .replace(/[\r\n]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/\[/g, '\\[')
+      .replace(/\]/g, '\\]');
+  },
+
+  // Strip polluted URL strings or placeholder labels from image alt attributes
+  cleanImageAlt: function (rawAlt, fallback = 'Generated Image', escapeBrackets = true) {
+    const trimmed = String(rawAlt || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!trimmed) return fallback;
+    if (/^https?:\/\//i.test(trimmed)) return fallback;
+    if (GemiBoost.Utils?.isPlaceholderImageLabel?.(trimmed)) return fallback;
+    return (escapeBrackets ? this.escapeMarkdownTextLabel(trimmed) : trimmed) || fallback;
   },
 
   // Detect if an <img> element is a small UI, branding, service, or file-type icon
@@ -286,14 +462,18 @@ GemiBoost.Markdown = {
       return true;
     }
 
-    // 3. Alt text indicating an icon or Google service
+    // 3. Alt text indicating an icon or Google service (skip for Gemini generated image endpoints)
+    const isGeneratedMediaEndpoint = /^https:\/\/lh3\.googleusercontent\.com\/(?:gg|gg-dl|rd-gg|rd-gg-dl)\//i.test(src);
     if (
-      alt.includes('icon') ||
-      alt.includes('logo') ||
-      alt.includes('google drive') ||
-      alt.includes('google docs') ||
-      alt.includes('google sheets') ||
-      alt.includes('google search')
+      !isGeneratedMediaEndpoint &&
+      (
+        alt.includes('icon') ||
+        alt.includes('logo') ||
+        alt.includes('google drive') ||
+        alt.includes('google docs') ||
+        alt.includes('google sheets') ||
+        alt.includes('google search')
+      )
     ) {
       return true;
     }
@@ -505,8 +685,9 @@ GemiBoost.Markdown = {
     let maxCols = 0;
 
     rows.forEach((row) => {
+      const cellContext = { ...context, inTableCell: true };
       const cells = Array.from(row.querySelectorAll('th, td')).map((cell) => {
-        const text = this.serializeChildren(cell, context).trim();
+        const text = this.serializeChildren(cell, cellContext).trim();
         return text.replace(/\|/g, '\\|').replace(/\n+/g, '<br>');
       });
       if (cells.length > maxCols) {

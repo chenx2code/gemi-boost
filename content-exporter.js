@@ -17,13 +17,24 @@ GemiBoost.Exporter = {
 
     const chatId = GemiBoost.Utils.getChatId();
     const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+    const startEpoch = GemiBoost.App ? GemiBoost.App._routeEpoch : 0;
     if (!chatId) {
       console.warn('[GemiBoost] Not on an active chat page.');
       return;
     }
 
+    const isRouteChanged = () => {
+      const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+      return (
+        GemiBoost.Utils.getChatId() !== chatId ||
+        curScope !== accountScope ||
+        (GemiBoost.App && GemiBoost.App._routeEpoch !== startEpoch)
+      );
+    };
+
     this.isExporting = true;
     if (GemiBoost.UI) {
+      GemiBoost.UI.hideImagePermissionNotice?.();
       const preparingTip = GemiBoost.I18n?.t('exportPreparing', null, 'Preparing Markdown download...') || 'Preparing Markdown download...';
       GemiBoost.UI.setExportButtonState('exporting', preparingTip);
     }
@@ -46,16 +57,22 @@ GemiBoost.Exporter = {
       // Load user export preferences (from popup switches)
       const settings = await this.loadExportSettings();
       await this.prepareAccountForExport(settings);
-      const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
-      if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
+      if (isRouteChanged()) {
         if (GemiBoost.UI) {
           GemiBoost.UI.setExportButtonState('idle');
         }
         return;
       }
 
+      const shouldBundle = settings.bundleAssets !== false && Boolean(GemiBoost.Assets && GemiBoost.Zip);
+      const assetCollector = shouldBundle
+        ? GemiBoost.Assets.createCollector({
+            includeVideos: settings.includeVideosInZip !== false
+          })
+        : null;
+
       // 2. Extract conversation turns from live DOM (delegated to Extractor)
-      const conversationData = this.extractConversationData(settings);
+      const conversationData = this.extractConversationData(settings, assetCollector);
       if (!conversationData || conversationData.turns.length === 0) {
         console.warn('[GemiBoost] No conversation turns found to export.');
         if (GemiBoost.UI) {
@@ -65,18 +82,65 @@ GemiBoost.Exporter = {
       }
 
       // 3. Assemble Markdown document
-      const markdown = this.assembleMarkdown(conversationData, settings);
+      let markdown = this.assembleMarkdown(conversationData, settings);
+      const mdFilename = this.generateFilename(conversationData.title);
+      let downloadedFilename = mdFilename;
 
-      // 4. Download file
-      const filename = this.generateFilename(conversationData.title);
-      this.triggerDownload(markdown, filename);
+      // 4. Resolve non-text assets into a ZIP archive if enabled and any assets succeed
+      if (assetCollector && assetCollector.tasks.length > 0) {
+        const bundleRes = await GemiBoost.Assets.resolveAll(assetCollector, {
+          chatId,
+          accountScope,
+          routeEpoch: startEpoch,
+          markdown,
+          mdFilename,
+          onProgress: (done, total) => {
+            if (GemiBoost.UI && !isRouteChanged()) {
+              const progressTip =
+                GemiBoost.I18n?.t(
+                  'exportDownloadingAssets',
+                  [String(done), String(total)],
+                  'Downloading assets ($1/$2)...'
+                ) || `Downloading assets (${done}/${total})...`;
+              GemiBoost.UI.setExportButtonState('exporting', progressTip);
+            }
+          }
+        });
+
+        if (bundleRes.aborted || isRouteChanged()) {
+          if (GemiBoost.UI) {
+            GemiBoost.UI.setExportButtonState('idle');
+          }
+          return;
+        }
+
+        markdown = bundleRes.markdown;
+
+        if (bundleRes.permissionSkippedCount > 0 && GemiBoost.UI?.showImagePermissionNotice) {
+          GemiBoost.UI.showImagePermissionNotice(bundleRes.permissionSkippedCount);
+        }
+
+        if (bundleRes.zipEntries.length > 0) {
+          const zipFilename = mdFilename.replace(/\.md$/i, '') + '.zip';
+          const zipBlob = GemiBoost.Zip.build([
+            { path: mdFilename, data: markdown },
+            ...bundleRes.zipEntries
+          ]);
+          this.triggerBlobDownload(zipBlob, zipFilename, 60000);
+          downloadedFilename = zipFilename;
+        } else {
+          this.triggerDownload(markdown, mdFilename);
+        }
+      } else {
+        this.triggerDownload(markdown, mdFilename);
+      }
 
       if (GemiBoost.UI) {
         const successTip = GemiBoost.I18n?.t(
           'exportSuccessDetail',
-          [String(conversationData.turns.length), filename],
+          [String(conversationData.turns.length), downloadedFilename],
           'Downloaded $1 turns to $2'
-        ) || `Downloaded ${conversationData.turns.length} turns to ${filename}`;
+        ) || `Downloaded ${conversationData.turns.length} turns to ${downloadedFilename}`;
         GemiBoost.UI.setExportButtonState('success', successTip);
         if (GemiBoost.UI.scheduleButtonReset) {
           GemiBoost.UI.scheduleButtonReset('export', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
@@ -304,15 +368,17 @@ GemiBoost.Exporter = {
         resolve({
           includeLink: false,
           includeAccount: false,
-          includePromptNumber: true
+          includePromptNumber: true,
+          bundleAssets: true,
+          includeVideosInZip: true
         });
       }
     });
   },
 
   // Extract all (user-query, model-response) pairs in chronological order (delegates to Extractor)
-  extractConversationData: function (settings = {}) {
-    return GemiBoost.Extractor.extractConversationData(settings);
+  extractConversationData: function (settings = {}, assetCollector = null) {
+    return GemiBoost.Extractor.extractConversationData(settings, assetCollector);
   },
 
   // Extract user Google account email from DOM if available (delegates to Extractor)
@@ -525,9 +591,8 @@ GemiBoost.Exporter = {
     return query ? `obsidian://${action}?${query}` : `obsidian://${action}`;
   },
 
-  // Trigger client-side file download via dynamic Blob URL
-  triggerDownload: function (content, filename) {
-    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  // Trigger client-side download for any Blob with configurable URL revocation delay
+  triggerBlobDownload: function (blob, filename, revokeDelayMs = 60000) {
     const url = URL.createObjectURL(blob);
 
     const a = document.createElement('a');
@@ -539,9 +604,20 @@ GemiBoost.Exporter = {
     a.click();
 
     setTimeout(() => {
-      document.body.removeChild(a);
+      if (a.parentNode) {
+        a.parentNode.removeChild(a);
+      }
+    }, 1000);
+
+    setTimeout(() => {
       URL.revokeObjectURL(url);
-    }, 100);
+    }, revokeDelayMs);
+  },
+
+  // Trigger client-side file download via dynamic Blob URL
+  triggerDownload: function (content, filename) {
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+    this.triggerBlobDownload(blob, filename, 1000);
   },
 
   // Main entry point for exporting conversation directly to Obsidian
@@ -589,8 +665,8 @@ GemiBoost.Exporter = {
         return;
       }
 
-      // 2. Extract conversation turns from live DOM (delegated to Extractor)
-      const conversationData = this.extractConversationData(settings);
+      // 2. Extract conversation turns from live DOM (never collect ZIP assets for Obsidian URI export)
+      const conversationData = this.extractConversationData(settings, null);
       if (!conversationData || conversationData.turns.length === 0) {
         console.warn('[GemiBoost] No conversation turns found to export to Obsidian.');
         if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {

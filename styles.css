@@ -408,6 +408,52 @@ body[data-theme="dark"],
   }
 }
 
+/* Image permission notice banner (mounted between header and TOC list) */
+.gemiboost-toc-perm-notice {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  background-color: var(--gb-primary-container);
+  color: var(--gb-on-primary-container);
+  border-bottom: 1px solid var(--gb-border);
+  font-size: 11.5px;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.gemiboost-toc-perm-notice.is-hidden {
+  display: none;
+}
+
+.gemiboost-toc-perm-notice-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.gemiboost-toc-perm-notice-close {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0.78;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.gemiboost-toc-perm-notice-close:hover {
+  opacity: 1;
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
 /* List container */
 #gemiboost-toc-list {
   list-style: none;
