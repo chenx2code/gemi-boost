@@ -47,6 +47,42 @@
     "message": "在提問標題前加上序號（如 ## 1.）",
     "description": "是否在提問標題前加上輪次序號開關說明。"
   },
+  "settingBundleAssetsTitle": {
+    "message": "打包媒體與 Canvas",
+    "description": "是否將圖片、影片、檔案與 Canvas 打包為 ZIP 開關標題。"
+  },
+  "settingBundleAssetsDesc": {
+    "message": "匯出時自動收齊圖片、影片、檔案與 Canvas 進 ZIP",
+    "description": "是否將非文字產物打包為 ZIP 開關說明。"
+  },
+  "settingIncludeVideosTitle": {
+    "message": "ZIP 中包含生成影片",
+    "description": "是否在 ZIP 中包含生成影片開關標題。"
+  },
+  "settingIncludeVideosDesc": {
+    "message": "將 Veo 生成影片下載至 assets/（單檔 ≤ 80 MB）",
+    "description": "是否在 ZIP 中包含生成影片開關說明。"
+  },
+  "imagePermTitle": {
+    "message": "讀取 Google 圖片",
+    "description": "選填圖片主機權限狀態列標題。"
+  },
+  "imagePermGrantedDesc": {
+    "message": "已授權：高畫質生成圖將自動封裝進 ZIP",
+    "description": "已授予 Google 圖片讀取權限時的狀態說明。"
+  },
+  "imagePermMissingDesc": {
+    "message": "未授權：授權後即可離線打包生成圖片",
+    "description": "未授予 Google 圖片讀取權限時的狀態說明。"
+  },
+  "imagePermGrantBtn": {
+    "message": "授權",
+    "description": "請求 Google 圖片讀取權限的按鈕文字。"
+  },
+  "imagePermGrantedBtn": {
+    "message": "已授權",
+    "description": "已取得 Google 圖片讀取權限時的按鈕文字。"
+  },
   "notificationSectionTitle": {
     "message": "通知設定",
     "description": "彈出視窗中通知設定區塊的標題。"
@@ -196,6 +232,30 @@
   "exportLoading": {
     "message": "正在下載 Markdown 檔案…",
     "description": "下載 Markdown 按鈕載入中預設提示文字。"
+  },
+  "exportDownloadingAssets": {
+    "message": "正在打包非文字產物 ($DONE$/$TOTAL$)…",
+    "description": "打包圖片、影片、檔案與 Canvas 進 ZIP 時的進度提示文字。",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "12"
+      }
+    }
+  },
+  "exportImagePermissionNotice": {
+    "message": "有 $COUNT$ 張圖片因尚未授權而保留為外連網址，請開啟擴充功能設定授權「讀取 Google 圖片」以離線打包。",
+    "description": "因缺少選填主機權限而跳過打包生成圖片時的提示列文字。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
   },
   "exportSuccess": {
     "message": "已下載 Markdown 檔案",

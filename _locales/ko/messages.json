@@ -47,6 +47,42 @@
     "message": "각 제목 앞에 순번(예: ## 1.) 추가",
     "description": "프롬프트 제목에 순번을 붙이는 설정 설명."
   },
+  "settingBundleAssetsTitle": {
+    "message": "미디어 및 Canvas ZIP 묶기",
+    "description": "이미지, 동영상, 파일, Canvas를 ZIP으로 묶는 설정 제목."
+  },
+  "settingBundleAssetsDesc": {
+    "message": "내보낼 때 이미지·동영상·파일·Canvas를 ZIP에 포함",
+    "description": "비텍스트 결과물을 ZIP으로 묶는 설정 설명."
+  },
+  "settingIncludeVideosTitle": {
+    "message": "ZIP에 동영상 포함",
+    "description": "생성된 동영상을 ZIP에 포함하는 설정 제목."
+  },
+  "settingIncludeVideosDesc": {
+    "message": "Veo 생성 동영상을 assets/에 저장 (개당 80 MB 이하)",
+    "description": "생성된 동영상을 ZIP에 포함하는 설정 설명."
+  },
+  "imagePermTitle": {
+    "message": "Google 이미지 접근",
+    "description": "선택적 Google 이미지 호스트 권한 행 제목."
+  },
+  "imagePermGrantedDesc": {
+    "message": "허용됨: 고화질 생성 이미지가 ZIP에 함께 저장됩니다",
+    "description": "Google 이미지 접근 권한이 허용된 경우의 상태 설명."
+  },
+  "imagePermMissingDesc": {
+    "message": "미허용: 허용 시 생성 이미지를 오프라인으로 묶어 저장합니다",
+    "description": "Google 이미지 접근 권한이 없는 경우의 상태 설명."
+  },
+  "imagePermGrantBtn": {
+    "message": "허용",
+    "description": "Google 이미지 접근 권한 요청 버튼 텍스트."
+  },
+  "imagePermGrantedBtn": {
+    "message": "허용됨",
+    "description": "Google 이미지 접근 권한이 이미 허용된 경우의 버튼 텍스트."
+  },
   "notificationSectionTitle": {
     "message": "알림 설정",
     "description": "팝업 내 알림 설정 섹션 제목."
@@ -196,6 +232,30 @@
   "exportLoading": {
     "message": "Markdown 파일 다운로드 중...",
     "description": "Markdown 다운로드 진행 중 기본 툴팁."
+  },
+  "exportDownloadingAssets": {
+    "message": "에셋 다운로드 중 ($DONE$/$TOTAL$)...",
+    "description": "비텍스트 에셋을 ZIP으로 묶는 중 표시되는 진행률 툴팁.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "12"
+      }
+    }
+  },
+  "exportImagePermissionNotice": {
+    "message": "이미지 $COUNT$개가 권한 미허용으로 외부 링크로 유지되었습니다. 확장 프로그램 설정에서 'Google 이미지 접근'을 허용해 주세요.",
+    "description": "선택적 호스트 권한이 없어 Google 이미지를 건너뛰었을 때 표시되는 안내 배너.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
   },
   "exportSuccess": {
     "message": "Markdown을 다운로드했습니다",

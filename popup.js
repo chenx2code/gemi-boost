@@ -1,12 +1,15 @@
 // popup.js
-// Handles reading, saving, and internationalizing GemiBoost settings in Google Material style
+// Handles reading, saving, permission requests, and internationalizing GemiBoost settings in Google Material style
 
 const CONFIG_SETTINGS = window.GemiBoost?.Config?.SETTINGS;
 const STORAGE_KEY = CONFIG_SETTINGS?.STORAGE_KEY || 'gemiboost_export_settings';
+const IMAGE_PERMISSION_ORIGIN = 'https://*.googleusercontent.com/*';
 const DEFAULT_SETTINGS = CONFIG_SETTINGS?.DEFAULTS || {
   includeLink: false,
   includeAccount: false,
   includePromptNumber: true,
+  bundleAssets: true,
+  includeVideosInZip: true,
   enableNotifications: true,
   obsidianFolder: 'Gemini',
   obsidianVault: '',
@@ -22,6 +25,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const linkToggle = document.getElementById('includeLink');
   const accountToggle = document.getElementById('includeAccount');
   const promptNumberToggle = document.getElementById('includePromptNumber');
+  const bundleAssetsToggle = document.getElementById('bundleAssets');
+  const includeVideosRow = document.getElementById('includeVideosRow');
+  const includeVideosToggle = document.getElementById('includeVideosInZip');
+  const imagePermRow = document.getElementById('imagePermRow');
+  const imagePermStatus = document.getElementById('imagePermStatus');
+  const grantImagePermBtn = document.getElementById('grantImagePermBtn');
   const notificationsToggle = document.getElementById('enableNotifications');
   const versionChip = document.getElementById('versionChip');
   const obsidianPromptFolder = document.getElementById('obsidianPromptFolder');
@@ -53,6 +62,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // Fallback kept from HTML
   }
 
+  let hasImageHostPerm = false;
+
+  const updateImagePermUI = (granted) => {
+    hasImageHostPerm = Boolean(granted);
+    if (imagePermStatus) {
+      imagePermStatus.textContent = hasImageHostPerm
+        ? t('imagePermGrantedDesc', 'Authorized: full-res Google images will be packed')
+        : t('imagePermMissingDesc', 'Optional: authorize to pack full-res images in ZIP');
+    }
+    if (grantImagePermBtn) {
+      grantImagePermBtn.textContent = hasImageHostPerm
+        ? t('imagePermGrantedBtn', 'Authorized')
+        : t('imagePermGrantBtn', 'Authorize');
+      grantImagePermBtn.disabled = hasImageHostPerm;
+      grantImagePermBtn.classList.toggle('is-granted', hasImageHostPerm);
+    }
+  };
+
+  if (typeof chrome !== 'undefined' && chrome.permissions?.contains) {
+    try {
+      chrome.permissions.contains({ origins: [IMAGE_PERMISSION_ORIGIN] }, (granted) => {
+        if (!chrome.runtime?.lastError) {
+          updateImagePermUI(granted);
+        }
+      });
+    } catch (e) {}
+  }
+
   // Material Design 3 disabled state handler for dependent target folder field
   const updateFolderRowDisabledState = (isPromptMode) => {
     if (obsidianFolderRow && obsidianFolder) {
@@ -66,12 +103,48 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  // Disable dependent video/permission rows when ZIP bundling is turned off
+  const updateBundleDependentRowsState = (isBundleEnabled) => {
+    if (includeVideosRow && includeVideosToggle) {
+      includeVideosRow.classList.toggle('is-disabled', !isBundleEnabled);
+      includeVideosToggle.disabled = !isBundleEnabled;
+    }
+    if (imagePermRow) {
+      imagePermRow.classList.toggle('is-disabled', !isBundleEnabled);
+    }
+  };
+
+  const allControls = [
+    linkToggle,
+    accountToggle,
+    promptNumberToggle,
+    bundleAssetsToggle,
+    includeVideosToggle,
+    notificationsToggle,
+    obsidianPromptFolder,
+    obsidianFolder,
+    obsidianVault
+  ].filter(Boolean);
+
+  const setControlsBootDisabled = (disabled) => {
+    allControls.forEach((ctrl) => {
+      ctrl.disabled = disabled;
+    });
+  };
+
   // Populate UI inputs from settings object (skipping keys already edited by user before async load)
   const applySettingsToUI = (settings, skipKeys = null) => {
     const canSet = (k) => !skipKeys || !skipKeys.has(k);
     if (linkToggle && canSet('includeLink')) linkToggle.checked = !!settings.includeLink;
     if (accountToggle && canSet('includeAccount')) accountToggle.checked = !!settings.includeAccount;
     if (promptNumberToggle && canSet('includePromptNumber')) promptNumberToggle.checked = !!settings.includePromptNumber;
+    const isBundle = bundleAssetsToggle && !canSet('bundleAssets')
+      ? bundleAssetsToggle.checked
+      : (settings.bundleAssets !== undefined ? !!settings.bundleAssets : true);
+    if (bundleAssetsToggle && canSet('bundleAssets')) bundleAssetsToggle.checked = isBundle;
+    if (includeVideosToggle && canSet('includeVideosInZip')) {
+      includeVideosToggle.checked = settings.includeVideosInZip !== undefined ? !!settings.includeVideosInZip : true;
+    }
     if (notificationsToggle && canSet('enableNotifications')) {
       notificationsToggle.checked = settings.enableNotifications !== undefined ? !!settings.enableNotifications : true;
     }
@@ -83,7 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
       obsidianFolder.value = settings.obsidianFolder || DEFAULT_SETTINGS.obsidianFolder || 'Gemini';
     }
     if (obsidianVault && canSet('obsidianVault')) obsidianVault.value = settings.obsidianVault || '';
+    setControlsBootDisabled(false);
     updateFolderRowDisabledState(isPrompt);
+    updateBundleDependentRowsState(isBundle);
   };
 
   // Track non-popup settings (e.g. obsidianFolderHistory, obsidianSilent) so toggling UI options preserves them
@@ -133,6 +208,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let legacyCleanupPending = false;
   const dirtyKeys = new Set();
 
+  if (storage) {
+    setControlsBootDisabled(true);
+  }
+
   const cleanupLegacyFlatKeys = (keysToRemove) => {
     if (!storage || !Array.isArray(keysToRemove) || keysToRemove.length === 0) {
       legacyCleanupPending = false;
@@ -179,6 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } else if (res && presentLegacyKeys.length > 0) {
       settings = {
+        ...DEFAULT_SETTINGS,
         includeLink: res.includeLink !== undefined ? !!res.includeLink : DEFAULT_SETTINGS.includeLink,
         includeAccount: res.includeAccount !== undefined ? !!res.includeAccount : DEFAULT_SETTINGS.includeAccount,
         includePromptNumber: res.includePromptNumber !== undefined ? !!res.includePromptNumber : DEFAULT_SETTINGS.includePromptNumber,
@@ -263,6 +343,8 @@ document.addEventListener('DOMContentLoaded', () => {
       includeLink: linkToggle ? linkToggle.checked : false,
       includeAccount: accountToggle ? accountToggle.checked : false,
       includePromptNumber: promptNumberToggle ? promptNumberToggle.checked : (DEFAULT_SETTINGS.includePromptNumber ?? true),
+      bundleAssets: bundleAssetsToggle ? bundleAssetsToggle.checked : (DEFAULT_SETTINGS.bundleAssets ?? true),
+      includeVideosInZip: includeVideosToggle ? includeVideosToggle.checked : (DEFAULT_SETTINGS.includeVideosInZip ?? true),
       enableNotifications: notificationsToggle ? notificationsToggle.checked : true,
       obsidianPromptFolder: obsidianPromptFolder ? obsidianPromptFolder.checked : true,
       obsidianFolder: obsidianFolder ? obsidianFolder.value.trim() || 'Gemini' : 'Gemini',
@@ -307,9 +389,41 @@ document.addEventListener('DOMContentLoaded', () => {
     commitSettings(collectCurrentSettings());
   };
 
+  const requestImagePermissionSync = () => {
+    if (
+      typeof chrome !== 'undefined' &&
+      chrome.permissions &&
+      typeof chrome.permissions.request === 'function'
+    ) {
+      chrome.permissions.request({ origins: [IMAGE_PERMISSION_ORIGIN] }, (granted) => {
+        if (!chrome.runtime?.lastError) {
+          updateImagePermUI(granted);
+        }
+      });
+    }
+  };
+
   if (linkToggle) linkToggle.addEventListener('change', (e) => saveSettings(e || 'includeLink'));
   if (accountToggle) accountToggle.addEventListener('change', (e) => saveSettings(e || 'includeAccount'));
   if (promptNumberToggle) promptNumberToggle.addEventListener('change', (e) => saveSettings(e || 'includePromptNumber'));
+  if (bundleAssetsToggle) {
+    bundleAssetsToggle.addEventListener('change', () => {
+      updateBundleDependentRowsState(bundleAssetsToggle.checked);
+      // Persist synchronously BEFORE calling chrome.permissions.request() (popup blurs and closes on prompt)
+      saveSettings('bundleAssets');
+      if (bundleAssetsToggle.checked && !hasImageHostPerm) {
+        requestImagePermissionSync();
+      }
+    });
+  }
+  if (includeVideosToggle) includeVideosToggle.addEventListener('change', (e) => saveSettings(e || 'includeVideosInZip'));
+  if (grantImagePermBtn) {
+    grantImagePermBtn.addEventListener('click', () => {
+      if (!hasImageHostPerm) {
+        requestImagePermissionSync();
+      }
+    });
+  }
   if (notificationsToggle) notificationsToggle.addEventListener('change', (e) => saveSettings(e || 'enableNotifications'));
   if (obsidianPromptFolder) {
     obsidianPromptFolder.addEventListener('change', () => {

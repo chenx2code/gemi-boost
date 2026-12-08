@@ -1453,6 +1453,8 @@ GemiBoost.Storage = {
       includeLink: !!settings.includeLink,
       includeAccount: !!settings.includeAccount,
       includePromptNumber: settings.includePromptNumber !== undefined ? !!settings.includePromptNumber : true,
+      bundleAssets: settings.bundleAssets !== undefined ? !!settings.bundleAssets : true,
+      includeVideosInZip: settings.includeVideosInZip !== undefined ? !!settings.includeVideosInZip : true,
       enableNotifications: settings.enableNotifications !== undefined ? !!settings.enableNotifications : true,
       obsidianFolder: settings.obsidianFolder !== undefined ? String(settings.obsidianFolder) : 'Gemini',
       obsidianVault: settings.obsidianVault !== undefined ? String(settings.obsidianVault) : '',

@@ -282,11 +282,40 @@ body {
   transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1), filter 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 
+.setting-row.is-disabled,
 .setting-field-row.is-disabled {
   opacity: 0.42;
   pointer-events: none;
   cursor: not-allowed;
   filter: grayscale(0.5);
+}
+
+.m3-perm-btn {
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--md-sys-color-primary);
+  background-color: var(--md-sys-color-icon-bg);
+  color: var(--md-sys-color-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.m3-perm-btn:hover:not(:disabled) {
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-surface);
+}
+
+.m3-perm-btn.is-granted,
+.m3-perm-btn:disabled {
+  border-color: var(--md-sys-color-outline-variant);
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-success);
+  cursor: default;
 }
 
 .setting-field-row.is-disabled .m3-text-input {

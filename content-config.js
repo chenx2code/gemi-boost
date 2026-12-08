@@ -168,6 +168,8 @@ GemiBoost.Config = {
       includeLink: false,
       includeAccount: false,
       includePromptNumber: true,
+      bundleAssets: true,
+      includeVideosInZip: true,
       enableNotifications: true,
       obsidianFolder: 'Gemini',
       obsidianVault: '',

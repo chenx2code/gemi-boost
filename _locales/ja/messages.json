@@ -47,6 +47,42 @@
     "message": "見出しに連番（例：## 1.）を追加",
     "description": "プロンプト見出しに連番を付ける設定の説明。"
   },
+  "settingBundleAssetsTitle": {
+    "message": "メディアと Canvas を ZIP 化",
+    "description": "画像・動画・ファイル・Canvas を ZIP にまとめる設定タイトル。"
+  },
+  "settingBundleAssetsDesc": {
+    "message": "画像・動画・生成ファイル・Canvas を ZIP に同梱",
+    "description": "非テキスト成果物を ZIP に同梱する設定の説明。"
+  },
+  "settingIncludeVideosTitle": {
+    "message": "ZIP に動画を含める",
+    "description": "生成動画を ZIP に含める設定タイトル。"
+  },
+  "settingIncludeVideosDesc": {
+    "message": "Veo 生成動画を assets/ に保存（1件あたり 80 MB 以下）",
+    "description": "生成動画を ZIP に含める設定の説明。"
+  },
+  "imagePermTitle": {
+    "message": "Google 画像の読み取り",
+    "description": "オプションの画像ホスト権限行のタイトル。"
+  },
+  "imagePermGrantedDesc": {
+    "message": "許可済み：高解像度の生成画像を ZIP に保存します",
+    "description": "Google 画像読み取り権限が付与されているときの説明。"
+  },
+  "imagePermMissingDesc": {
+    "message": "未許可：許可すると生成画像をオフライン保存できます",
+    "description": "Google 画像読み取り権限が未付与のときの説明。"
+  },
+  "imagePermGrantBtn": {
+    "message": "許可する",
+    "description": "Google 画像読み取り権限を要求するボタン文言。"
+  },
+  "imagePermGrantedBtn": {
+    "message": "許可済み",
+    "description": "Google 画像読み取り権限が付与済みの場合のボタン文言。"
+  },
   "notificationSectionTitle": {
     "message": "通知設定",
     "description": "ポップアップ内の通知設定セクション見出し。"
@@ -196,6 +232,30 @@
   "exportLoading": {
     "message": "Markdown ファイルをダウンロード中…",
     "description": "Markdown ダウンロード処理中のデフォルトツールチップ。"
+  },
+  "exportDownloadingAssets": {
+    "message": "アセットを取得中 ($DONE$/$TOTAL$)…",
+    "description": "ZIP 梱包時のアセットダウンロード進捗ツールチップ。",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "12"
+      }
+    }
+  },
+  "exportImagePermissionNotice": {
+    "message": "$COUNT$ 件の画像は未許可のため外部リンクのまま出力されました。拡張機能の設定から「Google 画像の読み取り」を許可してください。",
+    "description": "オプションホスト権限がないため生成画像をスキップした際の通知バー文言。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
   },
   "exportSuccess": {
     "message": "Markdown をダウンロードしました",

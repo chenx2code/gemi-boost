@@ -47,6 +47,42 @@
     "message": "Add sequence numbers (e.g., ## 1.) to prompt headings",
     "description": "Setting description for numbering prompt headings in Markdown export."
   },
+  "settingBundleAssetsTitle": {
+    "message": "Bundle media & Canvas",
+    "description": "Setting title for bundling images, videos, files, and Canvas into a ZIP archive."
+  },
+  "settingBundleAssetsDesc": {
+    "message": "Package images, videos, files, and Canvas into a ZIP",
+    "description": "Setting description for bundling non-text assets into a ZIP archive."
+  },
+  "settingIncludeVideosTitle": {
+    "message": "Include videos in ZIP",
+    "description": "Setting title for including generated videos in the exported ZIP archive."
+  },
+  "settingIncludeVideosDesc": {
+    "message": "Download generated Veo videos into assets/ (≤ 80 MB each)",
+    "description": "Setting description for including generated videos in the exported ZIP archive."
+  },
+  "imagePermTitle": {
+    "message": "Google image access",
+    "description": "Title for optional Google image host permission row."
+  },
+  "imagePermGrantedDesc": {
+    "message": "Authorized: full-res Google images will be packed",
+    "description": "Status text when optional Google image permission has been granted."
+  },
+  "imagePermMissingDesc": {
+    "message": "Optional: authorize to pack full-res images in ZIP",
+    "description": "Status text when optional Google image permission has not been granted."
+  },
+  "imagePermGrantBtn": {
+    "message": "Authorize",
+    "description": "Button text to request optional Google image host permission."
+  },
+  "imagePermGrantedBtn": {
+    "message": "Authorized",
+    "description": "Button text when optional Google image host permission is already granted."
+  },
   "notificationSectionTitle": {
     "message": "Notifications",
     "description": "Section header for background alert settings."
@@ -196,6 +232,30 @@
   "exportLoading": {
     "message": "Downloading Markdown file...",
     "description": "Default loading tooltip for the Markdown download button."
+  },
+  "exportDownloadingAssets": {
+    "message": "Downloading assets ($DONE$/$TOTAL$)...",
+    "description": "Progress tooltip while bundling non-text assets into ZIP.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "12"
+      }
+    }
+  },
+  "exportImagePermissionNotice": {
+    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings to authorize image bundling.",
+    "description": "Banner notice shown when generated Google images were skipped due to missing optional permission.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
   },
   "exportSuccess": {
     "message": "Markdown downloaded",
