@@ -822,6 +822,15 @@ window.GemiBoost = window.GemiBoost || {};
     await waitUntil(() => !isOverlayMenuOpen(), 600, isAborted, 40);
   }
 
+  function escapeHtmlAttr(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
   function formatAssetReplacement(task, result, isTableCell) {
     const safeLabel = (s) => {
       const escaped = escapeMarkdownLabel(s);
@@ -835,13 +844,27 @@ window.GemiBoost = window.GemiBoost || {};
         return `![${safeLabel(task.alt || 'Generated Image')}](${tableSafeUrl})`;
       }
       if (isTableCell) {
+        if (task.kind === 'video') {
+          return `[🎬 ${safeLabel(result.displayName)}](${tableSafeUrl})`;
+        }
+        if (task.kind === 'audio') {
+          return `[🎵 ${safeLabel(result.displayName)}](${tableSafeUrl})`;
+        }
         return `[${safeLabel(result.displayName)}](${tableSafeUrl})`;
       }
       if (task.kind === 'video') {
-        return `> 🎬 **Generated Video:** [${safeLabel(result.displayName)}](${relUrl})`;
+        const safeSrc = escapeHtmlAttr(relUrl);
+        return (
+          `<video src="${safeSrc}" controls preload="metadata" playsinline style="max-width: 100%; max-height: 540px;"></video>\n\n` +
+          `> 🎬 **Generated Video:** [${safeLabel(result.displayName)}](${relUrl})`
+        );
       }
       if (task.kind === 'audio') {
-        return `> 🎵 **Generated Audio:** [${safeLabel(result.displayName)}](${relUrl})`;
+        const safeSrc = escapeHtmlAttr(relUrl);
+        return (
+          `<audio src="${safeSrc}" controls preload="metadata"></audio>\n\n` +
+          `> 🎵 **Generated Audio:** [${safeLabel(result.displayName)}](${relUrl})`
+        );
       }
       if (task.kind === 'file') {
         return `> 📦 **Generated File:** [${safeLabel(result.displayName)}](${relUrl})`;

@@ -270,7 +270,11 @@ GemiBoost.Markdown = {
       if (videoEl || audioEl) {
         const mediaEl = videoEl || audioEl;
         const mediaKind = videoEl ? 'video' : 'audio';
-        const src = mediaEl.currentSrc || mediaEl.getAttribute?.('src') || '';
+        const src =
+          mediaEl.currentSrc ||
+          mediaEl.getAttribute?.('src') ||
+          mediaEl.querySelector?.('source')?.getAttribute?.('src') ||
+          '';
         if (context.assetCollector && src) {
           const task = context.assetCollector.registerTask({
             kind: mediaKind,
@@ -310,7 +314,11 @@ GemiBoost.Markdown = {
           : liveEl;
       const isAudio = tagName === 'audio';
       const mediaKind = isAudio ? 'audio' : 'video';
-      const src = mediaEl?.currentSrc || mediaEl?.getAttribute?.('src') || '';
+      const src =
+        mediaEl?.currentSrc ||
+        mediaEl?.getAttribute?.('src') ||
+        mediaEl?.querySelector?.('source')?.getAttribute?.('src') ||
+        '';
       if (context.assetCollector && src) {
         const task = context.assetCollector.registerTask({
           kind: mediaKind,
