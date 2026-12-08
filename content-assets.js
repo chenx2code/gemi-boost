@@ -831,14 +831,16 @@ window.GemiBoost = window.GemiBoost || {};
       .replace(/>/g, '&gt;');
   }
 
-  function formatAssetReplacement(task, result, isTableCell) {
+  function formatAssetReplacement(task, result, isTableCell, options = {}) {
+    const profile = options && options.profile === 'obsidian' ? 'obsidian' : 'standard';
     const safeLabel = (s) => {
       const escaped = escapeMarkdownLabel(s);
       return isTableCell ? escaped.replace(/\|/g, '\\|') : escaped;
     };
 
     if (result.status === 'ok') {
-      const relUrl = toMarkdownRelativeUrl(result.zipPath);
+      const zipPath = result.zipPath || task.zipPath || '';
+      const relUrl = toMarkdownRelativeUrl(zipPath);
       const tableSafeUrl = isTableCell ? relUrl.replace(/\|/g, '%7C') : relUrl;
       if (task.kind === 'image') {
         return `![${safeLabel(task.alt || 'Generated Image')}](${tableSafeUrl})`;
@@ -853,18 +855,18 @@ window.GemiBoost = window.GemiBoost || {};
         return `[${safeLabel(result.displayName)}](${tableSafeUrl})`;
       }
       if (task.kind === 'video') {
+        if (profile === 'obsidian') {
+          return `![${safeLabel(result.displayName)}](${relUrl})`;
+        }
         const safeSrc = escapeHtmlAttr(relUrl);
-        return (
-          `<video src="${safeSrc}" controls preload="metadata" playsinline style="max-width: 100%; max-height: 540px;"></video>\n\n` +
-          `> 🎬 **Generated Video:** [${safeLabel(result.displayName)}](${relUrl})`
-        );
+        return `<video src="${safeSrc}" controls preload="metadata" playsinline style="max-width: 100%; max-height: 540px;"></video>`;
       }
       if (task.kind === 'audio') {
+        if (profile === 'obsidian') {
+          return `![${safeLabel(result.displayName)}](${relUrl})`;
+        }
         const safeSrc = escapeHtmlAttr(relUrl);
-        return (
-          `<audio src="${safeSrc}" controls preload="metadata"></audio>\n\n` +
-          `> 🎵 **Generated Audio:** [${safeLabel(result.displayName)}](${relUrl})`
-        );
+        return `<audio src="${safeSrc}" controls preload="metadata"></audio>`;
       }
       if (task.kind === 'file') {
         return `> 📦 **Generated File:** [${safeLabel(result.displayName)}](${relUrl})`;
@@ -901,6 +903,7 @@ window.GemiBoost = window.GemiBoost || {};
     extractCanvasLabel,
     toMarkdownRelativeUrl,
     escapeMarkdownLabel,
+    formatAssetReplacement,
 
     createCollector: function (options = {}) {
       const accountIndex =
@@ -986,6 +989,7 @@ window.GemiBoost = window.GemiBoost || {};
         routeEpoch,
         markdown = '',
         mdFilename = 'Conversation.md',
+        profile = 'standard',
         onProgress = null
       } = options;
 
@@ -1530,7 +1534,7 @@ window.GemiBoost = window.GemiBoost || {};
       let finalMarkdown = markdown;
       for (const task of activeTasks) {
         const res = results.get(task.id) || { status: 'failed', reason: 'skipped' };
-        const replacement = formatAssetReplacement(task, res, !!task.inTableCell);
+        const replacement = formatAssetReplacement(task, res, !!task.inTableCell, { profile });
         finalMarkdown = finalMarkdown.split(task.placeholder).join(replacement);
       }
 
