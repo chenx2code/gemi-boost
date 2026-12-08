@@ -14,6 +14,8 @@ on:
                   - "content-storage.js"
                   - "content-extractor.js"
                   - "content-markdown.js"
+                  - "content-zip.js"
+                  - "content-assets.js"
                   - "content-sync.js"
                   - "content-exporter.js"
                   - "content-ui.js"
@@ -76,6 +78,8 @@ jobs:
                             content-storage.js \
                             content-extractor.js \
                             content-markdown.js \
+                            content-zip.js \
+                            content-assets.js \
                             content-sync.js \
                             content-exporter.js \
                             content-ui.js \

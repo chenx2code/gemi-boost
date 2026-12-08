@@ -10,6 +10,9 @@
     "storage",
     "notifications"
   ],
+  "optional_host_permissions": [
+    "https://*.googleusercontent.com/*"
+  ],
   "background": {
     "service_worker": "background.js"
   },
@@ -46,6 +49,8 @@
         "content-storage.js",
         "content-extractor.js",
         "content-markdown.js",
+        "content-zip.js",
+        "content-assets.js",
         "content-sync.js",
         "content-exporter.js",
         "content-ui.js",

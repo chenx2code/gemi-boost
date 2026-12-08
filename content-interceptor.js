@@ -437,12 +437,64 @@
     };
   }
 
-  // Capture local File names when Gemini creates blob: preview URLs for newly uploaded images
+  // Ephemeral export-time download capture state (armed only during active GemiBoost asset export)
+  const MAX_CAPTURED_BLOBS = 10;
+  const DEFAULT_CAPTURE_TIMEOUT_MS = 4500;
+  const ALLOWED_WINDOW_OPEN_URL_RE = /^(?:blob:|https:\/\/(?:[a-z0-9-]+\.)?(?:usercontent\.google\.com|googleusercontent\.com|storage\.googleapis\.com)\/)/i;
+  let activeDownloadCapture = null; // { id, kind, timer }
+  const capturedBlobs = new Map();
+
+  function postToIsolated(payload, transferables) {
+    try {
+      if (Array.isArray(transferables) && transferables.length > 0) {
+        window.postMessage({ source: 'gemiboost-main', ...payload }, window.location.origin, transferables);
+      } else {
+        window.postMessage({ source: 'gemiboost-main', ...payload }, window.location.origin);
+      }
+    } catch (e) {}
+  }
+
+  function clearActiveCapture(expectedId = null) {
+    if (!activeDownloadCapture) return;
+    if (expectedId && activeDownloadCapture.id !== expectedId) return;
+    if (activeDownloadCapture.timer !== null) {
+      clearTimeout(activeDownloadCapture.timer);
+    }
+    activeDownloadCapture = null;
+    capturedBlobs.clear();
+  }
+
+  function armDownloadCapture(captureId, kind, timeoutMs) {
+    clearActiveCapture();
+    const safeTimeout = Math.max(500, Math.min(20000, Number(timeoutMs) || DEFAULT_CAPTURE_TIMEOUT_MS));
+    const timer = setTimeout(() => {
+      if (activeDownloadCapture && activeDownloadCapture.id === captureId) {
+        clearActiveCapture(captureId);
+      }
+    }, safeTimeout);
+    activeDownloadCapture = { id: captureId, kind, timer };
+  }
+
+  function storeCapturedBlob(blobUrl, blobObj) {
+    if (typeof blobUrl !== 'string' || !blobUrl.startsWith('blob:')) return;
+    if (typeof Blob === 'undefined' || !(blobObj instanceof Blob)) return;
+    if (!capturedBlobs.has(blobUrl) && capturedBlobs.size >= MAX_CAPTURED_BLOBS) {
+      const oldestKey = capturedBlobs.keys().next().value;
+      if (oldestKey) capturedBlobs.delete(oldestKey);
+    }
+    capturedBlobs.set(blobUrl, blobObj);
+  }
+
+  // Capture local File names when Gemini creates blob: preview URLs for newly uploaded images,
+  // and retain Blob references briefly when blob_click capture is armed for Canvas export
   if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
     const origCreateObjectURL = URL.createObjectURL;
     URL.createObjectURL = function (obj) {
       const blobUrl = origCreateObjectURL.call(this, obj);
       try {
+        if (activeDownloadCapture && activeDownloadCapture.kind === 'blob_click') {
+          storeCapturedBlob(blobUrl, obj);
+        }
         if (
           typeof blobUrl === 'string' &&
           blobUrl.startsWith('blob:') &&
@@ -458,11 +510,119 @@
     };
   }
 
-  // Replay accumulated entries, RPC activity state, or on-demand account email on ISOLATED world request
+  // Intercept programmatic <a href="blob:..."> clicks during armed Canvas code export
+  if (typeof HTMLAnchorElement !== 'undefined' && HTMLAnchorElement.prototype && typeof HTMLAnchorElement.prototype.click === 'function') {
+    const origAnchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (...args) {
+      if (
+        activeDownloadCapture &&
+        activeDownloadCapture.kind === 'blob_click' &&
+        typeof this.href === 'string' &&
+        this.href.startsWith('blob:')
+      ) {
+        const captureId = activeDownloadCapture.id;
+        const blobUrl = this.href;
+        const filename = typeof this.download === 'string' ? this.download : '';
+        const blobObj = capturedBlobs.get(blobUrl) || null;
+        clearActiveCapture(captureId);
+
+        const bufferPromise = blobObj
+          ? blobObj.arrayBuffer()
+          : fetch(blobUrl).then((res) => {
+              if (!res.ok) throw new Error(`blob_http_${res.status}`);
+              return res.arrayBuffer();
+            });
+
+        bufferPromise.then(
+          (buf) => {
+            postToIsolated(
+              {
+                type: 'CAPTURE_RESULT',
+                captureId,
+                kind: 'blob_click',
+                filename,
+                buffer: buf
+              },
+              [buf]
+            );
+          },
+          (err) => {
+            postToIsolated({
+              type: 'CAPTURE_ERROR',
+              captureId,
+              kind: 'blob_click',
+              error: String(err)
+            });
+          }
+        );
+        return;
+      }
+      return origAnchorClick.apply(this, args);
+    };
+  }
+
+  // Intercept window.open() during armed generated-file export to capture download URL without opening tabs
+  if (typeof window.open === 'function') {
+    const origWindowOpen = window.open;
+    window.open = function (url, ...rest) {
+      if (activeDownloadCapture && activeDownloadCapture.kind === 'window_open') {
+        const captureId = activeDownloadCapture.id;
+        clearActiveCapture(captureId);
+
+        let resolvedUrl = '';
+        try {
+          const rawUrl = typeof url === 'string' ? url : (url ? String(url) : '');
+          resolvedUrl = rawUrl ? new URL(rawUrl, window.location.href).href : '';
+        } catch (e) {
+          resolvedUrl = typeof url === 'string' ? url : '';
+        }
+
+        if (resolvedUrl && ALLOWED_WINDOW_OPEN_URL_RE.test(resolvedUrl)) {
+          postToIsolated({
+            type: 'CAPTURE_RESULT',
+            captureId,
+            kind: 'window_open',
+            url: resolvedUrl
+          });
+        } else {
+          postToIsolated({
+            type: 'CAPTURE_ERROR',
+            captureId,
+            kind: 'window_open',
+            error: 'unsupported_url',
+            url: resolvedUrl
+          });
+        }
+        return null;
+      }
+      return origWindowOpen.call(this, url, ...rest);
+    };
+  }
+
+  // Replay accumulated entries, RPC activity state, on-demand account email, or capture handshake on ISOLATED request
   window.addEventListener('message', (event) => {
     if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data;
     if (!data || data.source !== 'gemiboost-isolated') return;
+
+    if (data.type === 'START_CAPTURE') {
+      const captureId = typeof data.captureId === 'string' ? data.captureId : '';
+      const kind = data.kind === 'window_open' || data.kind === 'blob_click' ? data.kind : '';
+      if (!captureId || !kind) return;
+      armDownloadCapture(captureId, kind, data.timeoutMs);
+      postToIsolated({
+        type: 'CAPTURE_READY',
+        captureId,
+        kind
+      });
+      return;
+    }
+
+    if (data.type === 'STOP_CAPTURE') {
+      const captureId = typeof data.captureId === 'string' ? data.captureId : null;
+      clearActiveCapture(captureId);
+      return;
+    }
 
     if (data.type === 'REQUEST_PAGE_ACCOUNT') {
       emitPageAccount();
