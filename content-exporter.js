@@ -101,14 +101,15 @@ GemiBoost.Exporter = {
           routeEpoch: startEpoch,
           markdown,
           mdFilename,
-          onProgress: (done, total) => {
+          onProgress: (done, total, downloadedBytes = 0) => {
             if (GemiBoost.UI && !isRouteChanged()) {
+              const mbText = `${((Number(downloadedBytes) || 0) / (1024 * 1024)).toFixed(1)} MB`;
               const progressTip =
                 GemiBoost.I18n?.t(
                   'exportDownloadingAssets',
-                  [String(done), String(total)],
-                  'Downloading assets ($1/$2)...'
-                ) || `Downloading assets (${done}/${total})...`;
+                  [String(done), String(total), mbText],
+                  'Downloading assets ($1/$2 · $3)...'
+                ) || `Downloading assets (${done}/${total} · ${mbText})...`;
               GemiBoost.UI.setExportButtonState('exporting', progressTip);
             }
           }

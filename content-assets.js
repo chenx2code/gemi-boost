@@ -11,7 +11,8 @@ window.GemiBoost = window.GemiBoost || {};
   const MAX_SINGLE_ASSET_BYTES = 80 * 1024 * 1024; // 80 MB
   const MAX_TOTAL_ZIP_BYTES = 200 * 1024 * 1024; // 200 MB
   const MAX_IMAGE_CONCURRENCY = 5;
-  const MAX_LARGE_FILE_CONCURRENCY = 2;
+  const MAX_LARGE_FILE_CONCURRENCY = 4;
+  const PROGRESS_THROTTLE_MS = 250;
   const FILE_CAPTURE_DELAY_MS = 50;
   const CANVAS_WAIT_TIMEOUT_MS = 4500;
   const CAPTURE_READY_TIMEOUT_MS = 1500;
@@ -456,6 +457,9 @@ window.GemiBoost = window.GemiBoost || {};
               return;
             }
             entry.chunks.push(bytes);
+            if (entry.onBytesDelta && bytes.byteLength > 0) {
+              try { entry.onBytesDelta(bytes.byteLength); } catch (e) {}
+            }
             armEntryTimeout(msg.requestId, entry);
           } catch (e) {
             clearEntryTimer(entry);
@@ -483,7 +487,7 @@ window.GemiBoost = window.GemiBoost || {};
     };
 
     return {
-      fetchBytes: (url, maxBytes = MAX_SINGLE_ASSET_BYTES) => {
+      fetchBytes: (url, maxBytes = MAX_SINGLE_ASSET_BYTES, onBytesDelta = null) => {
         return new Promise((resolve, reject) => {
           let activePort = null;
           try {
@@ -499,6 +503,7 @@ window.GemiBoost = window.GemiBoost || {};
             chunks: [],
             totalBytes: 0,
             maxBytes,
+            onBytesDelta: typeof onBytesDelta === 'function' ? onBytesDelta : null,
             contentType: 'application/octet-stream',
             timer: null
           };
@@ -532,7 +537,8 @@ window.GemiBoost = window.GemiBoost || {};
       maxBytes = MAX_SINGLE_ASSET_BYTES,
       signal = null,
       allowHtml = false,
-      validateHost = false
+      validateHost = false,
+      onBytesDelta = null
     } = options;
     const isLocalScheme = /^(?:data:|blob:)/i.test(url);
     const res = await fetch(url, {
@@ -577,6 +583,9 @@ window.GemiBoost = window.GemiBoost || {};
             throw new Error('too_large');
           }
           chunks.push(value);
+          if (typeof onBytesDelta === 'function') {
+            try { onBytesDelta(value.byteLength); } catch (e) {}
+          }
         }
       } finally {
         try { reader.releaseLock(); } catch (e) {}
@@ -588,6 +597,9 @@ window.GemiBoost = window.GemiBoost || {};
         throw new Error('too_large');
       }
       bytes = new Uint8Array(buf);
+      if (typeof onBytesDelta === 'function' && bytes.byteLength > 0) {
+        try { onBytesDelta(bytes.byteLength); } catch (e) {}
+      }
     }
 
     if (!bytes || bytes.byteLength === 0) {
@@ -595,6 +607,55 @@ window.GemiBoost = window.GemiBoost || {};
     }
 
     return { bytes, contentType };
+  }
+
+  // Bounded async producer-consumer queue so Stage A can enqueue file URLs straight into the running download pool
+  function createAsyncWorkQueue(initialItems = []) {
+    const items = Array.isArray(initialItems) ? initialItems.slice() : [];
+    const waiters = [];
+    let finished = false;
+    let aborted = false;
+
+    const wakeWaiters = () => {
+      while (waiters.length > 0) {
+        const resolve = waiters.shift();
+        resolve(null);
+      }
+    };
+
+    return {
+      push: (item) => {
+        if (finished || aborted || !item) return;
+        if (waiters.length > 0) {
+          const resolve = waiters.shift();
+          resolve(item);
+        } else {
+          items.push(item);
+        }
+      },
+      finish: () => {
+        if (finished) return;
+        finished = true;
+        wakeWaiters();
+      },
+      abort: () => {
+        if (aborted) return;
+        aborted = true;
+        finished = true;
+        items.length = 0;
+        wakeWaiters();
+      },
+      next: () => {
+        if (aborted) return Promise.resolve(null);
+        if (items.length > 0) {
+          return Promise.resolve(items.shift());
+        }
+        if (finished) return Promise.resolve(null);
+        return new Promise((resolve) => {
+          waiters.push(resolve);
+        });
+      }
+    };
   }
 
   // Handshake-protected MAIN-world capture (waits for CAPTURE_READY before triggering click)
@@ -1029,13 +1090,51 @@ window.GemiBoost = window.GemiBoost || {};
       const canvasCache = new Map();
       let permissionSkippedCount = 0;
       let completedCount = 0;
+      let downloadedBytes = 0;
+      let lastProgressAt = 0;
+      let progressTimer = null;
 
-      const reportProgress = () => {
+      const clearProgressTimer = () => {
+        if (progressTimer !== null) {
+          clearTimeout(progressTimer);
+          progressTimer = null;
+        }
+      };
+
+      const emitProgressNow = () => {
+        clearProgressTimer();
+        if (isAborted()) return;
+        lastProgressAt = Date.now();
         if (typeof onProgress === 'function') {
           try {
-            onProgress(completedCount, activeTasks.length);
+            onProgress(completedCount, activeTasks.length, downloadedBytes);
           } catch (e) {}
         }
+      };
+
+      const reportProgress = (immediate = true) => {
+        if (typeof onProgress !== 'function') return;
+        if (immediate) {
+          emitProgressNow();
+          return;
+        }
+        const elapsed = Date.now() - lastProgressAt;
+        if (elapsed >= PROGRESS_THROTTLE_MS) {
+          emitProgressNow();
+        } else if (progressTimer === null) {
+          progressTimer = setTimeout(() => {
+            progressTimer = null;
+            if (!isAborted()) {
+              emitProgressNow();
+            }
+          }, Math.max(0, PROGRESS_THROTTLE_MS - elapsed));
+        }
+      };
+
+      const addDownloadedBytes = (delta) => {
+        if (!Number.isFinite(delta) || delta <= 0) return;
+        downloadedBytes += delta;
+        reportProgress(false);
       };
 
       const commitEntry = (zipPath, dataBytes, order = 0) => {
@@ -1053,13 +1152,6 @@ window.GemiBoost = window.GemiBoost || {};
       const streamClient = hasGoogleImages && hasImagePermission ? createAssetStreamClient() : null;
       const abortCtrl = new AbortController();
 
-      const abortPoll = setInterval(() => {
-        if (isAborted()) {
-          try { abortCtrl.abort(); } catch (e) {}
-          streamClient?.disconnect();
-        }
-      }, 150);
-
       const imageTasks = activeTasks.filter((t) => t.kind === 'image');
       for (const t of imageTasks) {
         t.seq = collector.nextTurnSeq(t.turnIndex || 1, 'img');
@@ -1071,285 +1163,240 @@ window.GemiBoost = window.GemiBoost || {};
       const fileTasks = activeTasks.filter((t) => t.kind === 'file');
       const canvasTasks = activeTasks.filter((t) => t.kind === 'canvas');
 
+      const queuedMediaTasks = [];
+      for (const task of mediaTasks) {
+        const defaultExt = task.kind === 'audio' ? '.mp3' : '.mp4';
+        const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, task.kind);
+        const fallbackName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}${defaultExt}`;
+        task._fallbackName = fallbackName;
+        if (!collector.includeVideos && task.kind === 'video') {
+          results.set(task.id, { status: 'failed', reason: 'disabled', displayName: fallbackName });
+          completedCount++;
+          continue;
+        }
+        if (!task.rawUrl) {
+          results.set(task.id, { status: 'failed', reason: 'missing_url', displayName: fallbackName });
+          completedCount++;
+          continue;
+        }
+        task.sourceUrl = task.rawUrl;
+        queuedMediaTasks.push(task);
+      }
+
+      const largeQueue = createAsyncWorkQueue(queuedMediaTasks);
+      if (fileTasks.length === 0) {
+        largeQueue.finish();
+      }
+
+      const abortPoll = setInterval(() => {
+        if (isAborted()) {
+          clearProgressTimer();
+          largeQueue.abort();
+          try { abortCtrl.abort(); } catch (e) {}
+          streamClient?.disconnect();
+        }
+      }, 150);
+
       let captureUrlsMs = 0;
       let fetchAssetsMs = 0;
       let canvasMs = 0;
 
-      try {
-        // Stage A: Serially capture <generated-file> download URLs (fast click-only pass before concurrent fetch)
-        const captureStart = performance.now();
-        for (let i = 0; i < fileTasks.length; i++) {
-          if (isAborted()) break;
-          const task = fileTasks[i];
-          const domName = task.fileName || extractGeneratedFileName(task.element) || `generated_file_${i + 1}`;
-          task._domName = domName;
-          task._fileIndex = i;
-          try {
-            const clickTarget =
-              task.element?.querySelector?.('.chip-lr.clickable, button, [role="button"]') ||
-              task.element;
+      const inFlightFetchMap = new Map();
 
-            if (!clickTarget || !clickTarget.isConnected) {
-              results.set(task.id, { status: 'failed', reason: 'detached', displayName: domName });
-              completedCount++;
-              reportProgress();
-              continue;
-            }
-
-            if (typeof clickTarget.scrollIntoView === 'function') {
-              clickTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
-            }
-
-            const capRes = await captureViaInterceptor(
-              'window_open',
-              () => clickTarget.click(),
-              { timeoutMs: CANVAS_WAIT_TIMEOUT_MS, isAborted }
-            );
-
-            if (isAborted()) break;
-            const downloadUrl = capRes?.url || '';
-            if (!downloadUrl) {
-              results.set(task.id, { status: 'failed', reason: 'no_url', displayName: domName });
-              completedCount++;
-              reportProgress();
-              continue;
-            }
-            task.sourceUrl = downloadUrl;
-          } catch (err) {
-            results.set(task.id, { status: 'failed', reason: err?.message || 'capture_failed', displayName: domName });
-            completedCount++;
-            reportProgress();
-          }
-
-          if (i + 1 < fileTasks.length && !isAborted()) {
-            await GemiBoost.Utils.sleep(FILE_CAPTURE_DELAY_MS);
-          }
+      const coalescedFetch = (url, fetcherFn) => {
+        if (inFlightFetchMap.has(url)) {
+          return inFlightFetchMap.get(url);
         }
-        captureUrlsMs = Math.round(performance.now() - captureStart);
-
-        // Stage B: Unified concurrent download pools with URL coalescing
-        // - Google-hosted images go directly to background streamClient (eliminates guaranteed in-page CORS console errors)
-        // - Large media/files run at max 2 concurrency to bound peak memory and honor the 200MB ZIP budget
-        const fetchStart = performance.now();
-        const inFlightFetchMap = new Map();
-
-        const coalescedFetch = (url, fetcherFn) => {
-          if (inFlightFetchMap.has(url)) {
-            return inFlightFetchMap.get(url);
-          }
-          const promise = Promise.resolve()
-            .then(fetcherFn)
-            .catch((err) => {
-              inFlightFetchMap.delete(url);
-              throw err;
-            });
-          inFlightFetchMap.set(url, promise);
-          return promise;
-        };
-
-        const fetchImageTask = async (task) => {
-          if (isAborted()) return;
-          try {
-            if (!isSupportedImageSrc(task.rawUrl)) {
-              results.set(task.id, { status: 'failed', reason: 'unsupported_url' });
-              return;
-            }
-            if (isGoogleImageUrl(task.rawUrl) && !hasImagePermission) {
-              permissionSkippedCount++;
-              results.set(task.id, { status: 'failed', reason: 'permission_required' });
-              return;
-            }
-
-            const fullResUrl = toFullResGoogleImageUrl(task.rawUrl, collector.accountIndex);
-            const candidates = fullResUrl && fullResUrl !== task.rawUrl
-              ? [fullResUrl, task.rawUrl]
-              : [task.rawUrl];
-
-            let fetched = null;
-            for (const url of candidates) {
-              if (isAborted()) return;
-              if (isGoogleImageUrl(url)) {
-                if (!streamClient) continue;
-                try {
-                  fetched = await coalescedFetch(url, async () => {
-                    const res = await streamClient.fetchBytes(url, MAX_SINGLE_ASSET_BYTES);
-                    return { ...res, resolvedUrl: url };
-                  });
-                  break;
-                } catch (proxyErr) {
-                  if (proxyErr?.message === 'permission_required') {
-                    permissionSkippedCount++;
-                    results.set(task.id, { status: 'failed', reason: 'permission_required' });
-                    return;
-                  }
-                }
-              } else {
-                try {
-                  fetched = await coalescedFetch(url, async () => {
-                    const res = await fetchInPageBytes(url, {
-                      maxBytes: MAX_SINGLE_ASSET_BYTES,
-                      signal: abortCtrl.signal,
-                      allowHtml: false,
-                      validateHost: false
-                    });
-                    return { ...res, resolvedUrl: url };
-                  });
-                  break;
-                } catch (localErr) {}
-              }
-            }
-
-            if (!fetched) {
-              results.set(task.id, { status: 'failed', reason: 'fetch_failed' });
-              return;
-            }
-            task._fetched = fetched;
-          } finally {
-            completedCount++;
-            reportProgress();
-          }
-        };
-
-        const largeTasks = [];
-        for (const task of mediaTasks) {
-          const defaultExt = task.kind === 'audio' ? '.mp3' : '.mp4';
-          const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, task.kind);
-          const fallbackName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}${defaultExt}`;
-          task._fallbackName = fallbackName;
-          if (!collector.includeVideos && task.kind === 'video') {
-            results.set(task.id, { status: 'failed', reason: 'disabled', displayName: fallbackName });
-            completedCount++;
-            reportProgress();
-            continue;
-          }
-          if (!task.rawUrl) {
-            results.set(task.id, { status: 'failed', reason: 'missing_url', displayName: fallbackName });
-            completedCount++;
-            reportProgress();
-            continue;
-          }
-          task.sourceUrl = task.rawUrl;
-          largeTasks.push(task);
-        }
-        for (const task of fileTasks) {
-          if (task.sourceUrl && !results.has(task.id)) {
-            largeTasks.push(task);
-          }
-        }
-
-        const fetchLargeTask = async (task) => {
-          if (isAborted()) return;
-          const displayHint = task._domName || task._fallbackName || task.fileName || task.kind;
-          try {
-            const parsedDom = task.kind === 'file' ? splitBaseAndExt(displayHint, '') : { ext: '' };
-            const allowHtml = task.kind === 'file' && (parsedDom.ext === '.html' || parsedDom.ext === '.htm');
-            const fetched = await coalescedFetch(task.sourceUrl, async () => {
-              const res = await fetchInPageBytes(task.sourceUrl, {
-                maxBytes: MAX_SINGLE_ASSET_BYTES,
-                signal: abortCtrl.signal,
-                allowHtml,
-                validateHost: true
-              });
-              return { ...res, resolvedUrl: task.sourceUrl };
-            });
-            task._fetched = fetched;
-          } catch (err) {
-            results.set(task.id, {
-              status: 'failed',
-              reason: err?.message || 'fetch_failed',
-              displayName: displayHint
-            });
-          } finally {
-            completedCount++;
-            reportProgress();
-          }
-        };
-
-        const runPool = (items, concurrency, workerFn) => {
-          if (items.length === 0) return Promise.resolve();
-          let cursor = 0;
-          const count = Math.min(concurrency, items.length);
-          return Promise.all(
-            Array.from({ length: count }, async () => {
-              while (!isAborted()) {
-                const idx = cursor++;
-                if (idx >= items.length) break;
-                await workerFn(items[idx]);
-              }
-            })
-          );
-        };
-
-        await Promise.all([
-          runPool(imageTasks, MAX_IMAGE_CONCURRENCY, fetchImageTask),
-          runPool(largeTasks, MAX_LARGE_FILE_CONCURRENCY, fetchLargeTask)
-        ]);
-        fetchAssetsMs = Math.round(performance.now() - fetchStart);
-
-        // Commit fetched assets in deterministic DOM order and reuse zipPath for identical resolved URLs
-        const committedByKey = new Map();
-        const downloadableTasks = [...imageTasks, ...mediaTasks, ...fileTasks].sort((a, b) => a.id - b.id);
-        for (const task of downloadableTasks) {
-          if (isAborted()) break;
-          if (!task._fetched || results.has(task.id)) {
-            task._fetched = null;
-            continue;
-          }
-          const fetched = task._fetched;
-          task._fetched = null;
-
-          const dedupeKey = `${task.kind}::${fetched.resolvedUrl}`;
-          if (committedByKey.has(dedupeKey)) {
-            const reused = committedByKey.get(dedupeKey);
-            results.set(task.id, {
-              status: 'ok',
-              zipPath: reused.zipPath,
-              displayName: reused.displayName
-            });
-            continue;
-          }
-
-          let zipPath = '';
-          let fallbackDisplay = '';
-          if (task.kind === 'image') {
-            const ext = extFromMime(fetched.contentType, extFromUrl(task.rawUrl) || '.png');
-            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, 'img');
-            const baseName = `turn${pad2(task.turnIndex || 1)}_img${pad2(seq)}`;
-            zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
-            fallbackDisplay = zipPath.split('/').pop();
-          } else if (task.kind === 'video' || task.kind === 'audio') {
-            const defaultExt = task.kind === 'audio' ? '.mp3' : '.mp4';
-            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, task.kind);
-            const baseName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}`;
-            const ext = extFromMime(fetched.contentType, extFromUrl(task.sourceUrl) || defaultExt);
-            zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
-            fallbackDisplay = task._fallbackName || zipPath.split('/').pop();
-          } else {
-            const domName = task._domName || `generated_file_${(task._fileIndex || 0) + 1}`;
-            const parsedDom = splitBaseAndExt(domName, '');
-            let finalName = domName;
-            if (!parsedDom.ext) {
-              const inferredExt = extFromMime(fetched.contentType, extFromUrl(task.sourceUrl) || '.bin');
-              finalName = `${domName}${inferredExt}`;
-            }
-            zipPath = allocateUniqueZipPath('files', finalName, `file_${(task._fileIndex || 0) + 1}`, '.bin', usedPathsLower);
-            fallbackDisplay = finalName;
-          }
-
-          if (!commitEntry(zipPath, fetched.bytes, task.id)) {
-            results.set(task.id, { status: 'failed', reason: 'size_limit', displayName: fallbackDisplay });
-            continue;
-          }
-          const displayName = zipPath.split('/').pop();
-          committedByKey.set(dedupeKey, { zipPath, displayName });
-          results.set(task.id, {
-            status: 'ok',
-            zipPath,
-            displayName
+        const promise = Promise.resolve()
+          .then(fetcherFn)
+          .catch((err) => {
+            inFlightFetchMap.delete(url);
+            throw err;
           });
+        inFlightFetchMap.set(url, promise);
+        return promise;
+      };
+
+      const fetchImageTask = async (task) => {
+        if (isAborted()) return;
+        try {
+          if (!isSupportedImageSrc(task.rawUrl)) {
+            results.set(task.id, { status: 'failed', reason: 'unsupported_url' });
+            return;
+          }
+          if (isGoogleImageUrl(task.rawUrl) && !hasImagePermission) {
+            permissionSkippedCount++;
+            results.set(task.id, { status: 'failed', reason: 'permission_required' });
+            return;
+          }
+
+          const fullResUrl = toFullResGoogleImageUrl(task.rawUrl, collector.accountIndex);
+          const candidates = fullResUrl && fullResUrl !== task.rawUrl
+            ? [fullResUrl, task.rawUrl]
+            : [task.rawUrl];
+
+          let fetched = null;
+          for (const url of candidates) {
+            if (isAborted()) return;
+            if (isGoogleImageUrl(url)) {
+              if (!streamClient) continue;
+              try {
+                fetched = await coalescedFetch(url, async () => {
+                  const res = await streamClient.fetchBytes(url, MAX_SINGLE_ASSET_BYTES, addDownloadedBytes);
+                  return { ...res, resolvedUrl: url };
+                });
+                break;
+              } catch (proxyErr) {
+                if (proxyErr?.message === 'permission_required') {
+                  permissionSkippedCount++;
+                  results.set(task.id, { status: 'failed', reason: 'permission_required' });
+                  return;
+                }
+              }
+            } else {
+              try {
+                fetched = await coalescedFetch(url, async () => {
+                  const res = await fetchInPageBytes(url, {
+                    maxBytes: MAX_SINGLE_ASSET_BYTES,
+                    signal: abortCtrl.signal,
+                    allowHtml: false,
+                    validateHost: false,
+                    onBytesDelta: addDownloadedBytes
+                  });
+                  return { ...res, resolvedUrl: url };
+                });
+                break;
+              } catch (localErr) {}
+            }
+          }
+
+          if (!fetched) {
+            results.set(task.id, { status: 'failed', reason: 'fetch_failed' });
+            return;
+          }
+          task._fetched = fetched;
+        } finally {
+          completedCount++;
+          reportProgress(true);
+        }
+      };
+
+      const fetchLargeTask = async (task) => {
+        if (isAborted()) return;
+        const displayHint = task._domName || task._fallbackName || task.fileName || task.kind;
+        try {
+          const parsedDom = task.kind === 'file' ? splitBaseAndExt(displayHint, '') : { ext: '' };
+          const allowHtml = task.kind === 'file' && (parsedDom.ext === '.html' || parsedDom.ext === '.htm');
+          const fetched = await coalescedFetch(task.sourceUrl, async () => {
+            const res = await fetchInPageBytes(task.sourceUrl, {
+              maxBytes: MAX_SINGLE_ASSET_BYTES,
+              signal: abortCtrl.signal,
+              allowHtml,
+              validateHost: true,
+              onBytesDelta: addDownloadedBytes
+            });
+            return { ...res, resolvedUrl: task.sourceUrl };
+          });
+          task._fetched = fetched;
+        } catch (err) {
+          results.set(task.id, {
+            status: 'failed',
+            reason: err?.message || 'fetch_failed',
+            displayName: displayHint
+          });
+        } finally {
+          completedCount++;
+          reportProgress(true);
+        }
+      };
+
+      const runPool = (items, concurrency, workerFn) => {
+        if (items.length === 0) return Promise.resolve();
+        let cursor = 0;
+        const count = Math.min(concurrency, items.length);
+        return Promise.all(
+          Array.from({ length: count }, async () => {
+            while (!isAborted()) {
+              const idx = cursor++;
+              if (idx >= items.length) break;
+              await workerFn(items[idx]);
+            }
+          })
+        );
+      };
+
+      const runDynamicPool = (queue, maxConcurrency, workerFn) => {
+        if (maxConcurrency <= 0) return Promise.resolve();
+        return Promise.all(
+          Array.from({ length: maxConcurrency }, async () => {
+            while (!isAborted()) {
+              const item = await queue.next();
+              if (!item) break;
+              await workerFn(item);
+            }
+          })
+        );
+      };
+
+      // Dual-track orchestration:
+      // - Track 1 (UI serial queue): Stage A (<generated-file> capture, pushing URLs into largeQueue immediately) -> Stage C (Canvases)
+      // - Track 2 (Network concurrent pools): images (5) + largeQueue videos/audio/files (4), starting at t=0ms
+      const runUiTrack = async () => {
+        const captureStart = performance.now();
+        try {
+          for (let i = 0; i < fileTasks.length; i++) {
+            if (isAborted()) break;
+            const task = fileTasks[i];
+            const domName = task.fileName || extractGeneratedFileName(task.element) || `generated_file_${i + 1}`;
+            task._domName = domName;
+            task._fileIndex = i;
+            try {
+              const clickTarget =
+                task.element?.querySelector?.('.chip-lr.clickable, button, [role="button"]') ||
+                task.element;
+
+              if (!clickTarget || !clickTarget.isConnected) {
+                results.set(task.id, { status: 'failed', reason: 'detached', displayName: domName });
+                completedCount++;
+                reportProgress(true);
+                continue;
+              }
+
+              if (typeof clickTarget.scrollIntoView === 'function') {
+                clickTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
+              }
+
+              const capRes = await captureViaInterceptor(
+                'window_open',
+                () => clickTarget.click(),
+                { timeoutMs: CANVAS_WAIT_TIMEOUT_MS, isAborted }
+              );
+
+              if (isAborted()) break;
+              const downloadUrl = capRes?.url || '';
+              if (!downloadUrl) {
+                results.set(task.id, { status: 'failed', reason: 'no_url', displayName: domName });
+                completedCount++;
+                reportProgress(true);
+                continue;
+              }
+              task.sourceUrl = downloadUrl;
+              largeQueue.push(task);
+            } catch (err) {
+              results.set(task.id, { status: 'failed', reason: err?.message || 'capture_failed', displayName: domName });
+              completedCount++;
+              reportProgress(true);
+            }
+
+            if (i + 1 < fileTasks.length && !isAborted()) {
+              await GemiBoost.Utils.sleep(FILE_CAPTURE_DELAY_MS);
+            }
+          }
+        } finally {
+          captureUrlsMs = fileTasks.length > 0 ? Math.round(performance.now() - captureStart) : 0;
+          largeQueue.finish();
         }
 
-        // Stage C: Canvases (<immersive-entry-chip>, serial)
         const canvasStart = performance.now();
         for (let i = 0; i < canvasTasks.length; i++) {
           if (isAborted()) break;
@@ -1403,7 +1450,9 @@ window.GemiBoost = window.GemiBoost || {};
               const parsed = splitBaseAndExt(rawFileName, '');
               const targetName = parsed.ext ? rawFileName : `${rawFileName}${defaultExt}`;
               const zipPath = allocateUniqueZipPath('canvas', targetName, `canvas_${i + 1}`, defaultExt, usedPathsLower);
-              if (!commitEntry(zipPath, data, task.id)) {
+              const dataBytes = typeof data === 'string' ? encoder.encode(data) : data;
+              addDownloadedBytes(dataBytes.byteLength);
+              if (!commitEntry(zipPath, dataBytes, task.id)) {
                 results.set(task.id, { status: 'failed', reason: 'size_limit', displayName: targetName });
                 return;
               }
@@ -1504,12 +1553,94 @@ window.GemiBoost = window.GemiBoost || {};
             });
           } finally {
             completedCount++;
-            reportProgress();
+            reportProgress(true);
           }
         }
-        canvasMs = Math.round(performance.now() - canvasStart);
+        canvasMs = canvasTasks.length > 0 ? Math.round(performance.now() - canvasStart) : 0;
+      };
+
+      const runNetworkTrack = async () => {
+        const potentialLargeCount = queuedMediaTasks.length + fileTasks.length;
+        if (imageTasks.length === 0 && potentialLargeCount === 0) return;
+        const fetchStart = performance.now();
+        const largeSlots = Math.min(MAX_LARGE_FILE_CONCURRENCY, potentialLargeCount);
+        await Promise.all([
+          runPool(imageTasks, MAX_IMAGE_CONCURRENCY, fetchImageTask),
+          runDynamicPool(largeQueue, largeSlots, fetchLargeTask)
+        ]);
+        fetchAssetsMs = Math.round(performance.now() - fetchStart);
+      };
+
+      try {
+        emitProgressNow();
+        await Promise.all([runUiTrack(), runNetworkTrack()]);
+
+        // Commit fetched assets in deterministic DOM order and reuse zipPath for identical resolved URLs
+        const committedByKey = new Map();
+        const downloadableTasks = [...imageTasks, ...mediaTasks, ...fileTasks].sort((a, b) => a.id - b.id);
+        for (const task of downloadableTasks) {
+          if (isAborted()) break;
+          if (!task._fetched || results.has(task.id)) {
+            task._fetched = null;
+            continue;
+          }
+          const fetched = task._fetched;
+          task._fetched = null;
+
+          const dedupeKey = `${task.kind}::${fetched.resolvedUrl}`;
+          if (committedByKey.has(dedupeKey)) {
+            const reused = committedByKey.get(dedupeKey);
+            results.set(task.id, {
+              status: 'ok',
+              zipPath: reused.zipPath,
+              displayName: reused.displayName
+            });
+            continue;
+          }
+
+          let zipPath = '';
+          let fallbackDisplay = '';
+          if (task.kind === 'image') {
+            const ext = extFromMime(fetched.contentType, extFromUrl(task.rawUrl) || '.png');
+            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, 'img');
+            const baseName = `turn${pad2(task.turnIndex || 1)}_img${pad2(seq)}`;
+            zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
+            fallbackDisplay = zipPath.split('/').pop();
+          } else if (task.kind === 'video' || task.kind === 'audio') {
+            const defaultExt = task.kind === 'audio' ? '.mp3' : '.mp4';
+            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, task.kind);
+            const baseName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}`;
+            const ext = extFromMime(fetched.contentType, extFromUrl(task.sourceUrl) || defaultExt);
+            zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
+            fallbackDisplay = task._fallbackName || zipPath.split('/').pop();
+          } else {
+            const domName = task._domName || `generated_file_${(task._fileIndex || 0) + 1}`;
+            const parsedDom = splitBaseAndExt(domName, '');
+            let finalName = domName;
+            if (!parsedDom.ext) {
+              const inferredExt = extFromMime(fetched.contentType, extFromUrl(task.sourceUrl) || '.bin');
+              finalName = `${domName}${inferredExt}`;
+            }
+            zipPath = allocateUniqueZipPath('files', finalName, `file_${(task._fileIndex || 0) + 1}`, '.bin', usedPathsLower);
+            fallbackDisplay = finalName;
+          }
+
+          if (!commitEntry(zipPath, fetched.bytes, task.id)) {
+            results.set(task.id, { status: 'failed', reason: 'size_limit', displayName: fallbackDisplay });
+            continue;
+          }
+          const displayName = zipPath.split('/').pop();
+          committedByKey.set(dedupeKey, { zipPath, displayName });
+          results.set(task.id, {
+            status: 'ok',
+            zipPath,
+            displayName
+          });
+        }
       } finally {
         clearInterval(abortPoll);
+        clearProgressTimer();
+        largeQueue.abort();
         try { abortCtrl.abort(); } catch (e) {}
         streamClient?.disconnect();
 

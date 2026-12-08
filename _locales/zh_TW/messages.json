@@ -234,7 +234,7 @@
     "description": "下載 Markdown 按鈕載入中預設提示文字。"
   },
   "exportDownloadingAssets": {
-    "message": "正在打包非文字產物 ($DONE$/$TOTAL$)…",
+    "message": "正在打包非文字產物 ($DONE$/$TOTAL$ · $SIZE$)…",
     "description": "打包圖片、影片、檔案與 Canvas 進 ZIP 時的進度提示文字。",
     "placeholders": {
       "done": {
@@ -244,6 +244,10 @@
       "total": {
         "content": "$2",
         "example": "12"
+      },
+      "size": {
+        "content": "$3",
+        "example": "28.4 MB"
       }
     }
   },

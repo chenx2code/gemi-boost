@@ -234,7 +234,7 @@
     "description": "Markdown 다운로드 진행 중 기본 툴팁."
   },
   "exportDownloadingAssets": {
-    "message": "에셋 다운로드 중 ($DONE$/$TOTAL$)...",
+    "message": "에셋 다운로드 중 ($DONE$/$TOTAL$ · $SIZE$)...",
     "description": "비텍스트 에셋을 ZIP으로 묶는 중 표시되는 진행률 툴팁.",
     "placeholders": {
       "done": {
@@ -244,6 +244,10 @@
       "total": {
         "content": "$2",
         "example": "12"
+      },
+      "size": {
+        "content": "$3",
+        "example": "28.4 MB"
       }
     }
   },

@@ -234,7 +234,7 @@
     "description": "Default loading tooltip for the Markdown download button."
   },
   "exportDownloadingAssets": {
-    "message": "Downloading assets ($DONE$/$TOTAL$)...",
+    "message": "Downloading assets ($DONE$/$TOTAL$ · $SIZE$)...",
     "description": "Progress tooltip while bundling non-text assets into ZIP.",
     "placeholders": {
       "done": {
@@ -244,6 +244,10 @@
       "total": {
         "content": "$2",
         "example": "12"
+      },
+      "size": {
+        "content": "$3",
+        "example": "28.4 MB"
       }
     }
   },

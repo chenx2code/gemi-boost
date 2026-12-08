@@ -234,7 +234,7 @@
     "description": "Markdown ダウンロード処理中のデフォルトツールチップ。"
   },
   "exportDownloadingAssets": {
-    "message": "アセットを取得中 ($DONE$/$TOTAL$)…",
+    "message": "アセットを取得中 ($DONE$/$TOTAL$ · $SIZE$)…",
     "description": "ZIP 梱包時のアセットダウンロード進捗ツールチップ。",
     "placeholders": {
       "done": {
@@ -244,6 +244,10 @@
       "total": {
         "content": "$2",
         "example": "12"
+      },
+      "size": {
+        "content": "$3",
+        "example": "28.4 MB"
       }
     }
   },
