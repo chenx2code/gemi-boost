@@ -15,6 +15,8 @@ window.GemiBoost = window.GemiBoost || {};
   const PROGRESS_THROTTLE_MS = 250;
   const FILE_CAPTURE_DELAY_MS = 50;
   const CANVAS_WAIT_TIMEOUT_MS = 4500;
+  const CANVAS_EDITOR_SETTLE_MS = 280;
+  const CANVAS_CLOSE_TIMEOUT_MS = 800;
   const CAPTURE_READY_TIMEOUT_MS = 1500;
 
   const MIME_EXT_MAP = {
@@ -316,14 +318,24 @@ window.GemiBoost = window.GemiBoost || {};
     return '';
   }
 
+  const CANVAS_LABEL_STRIP_SELECTOR =
+    'mat-icon, gem-icon, .material-icons, .material-symbols-outlined, [class*="mat-icon"], svg, .cdk-visually-hidden, [class*="visually-hidden"], button, [role="button"]';
+
+  function stripCanvasNoise(node, stripInlinePreview = false) {
+    const clone = node.cloneNode(true);
+    const sel = stripInlinePreview ? `inline-preview, ${CANVAS_LABEL_STRIP_SELECTOR}` : CANVAS_LABEL_STRIP_SELECTOR;
+    clone.querySelectorAll(sel).forEach((n) => n.remove());
+    return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
   function extractCanvasLabel(chipEl) {
     if (!chipEl) return '';
     try {
-      const clone = chipEl.cloneNode(true);
-      clone.querySelectorAll(
-        'mat-icon, gem-icon, .material-icons, .material-symbols-outlined, [class*="mat-icon"], svg, .cdk-visually-hidden, [class*="visually-hidden"], button'
-      ).forEach((n) => n.remove());
-      return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+      const outerLabel = stripCanvasNoise(chipEl, true);
+      if (outerLabel) return outerLabel;
+
+      const titleNode = chipEl.querySelector?.('.title-container, .title, [class*="title"]');
+      return titleNode ? stripCanvasNoise(titleNode, false) : '';
     } catch (e) {
       return '';
     }
@@ -771,9 +783,49 @@ window.GemiBoost = window.GemiBoost || {};
     return null;
   }
 
+  const NON_CHAT_EXCLUDED_SELECTOR = 'model-response, user-query, inline-preview, immersive-entry-chip, #gemiboost-toc-container';
+  const SIDE_PANEL_ROOT_SELECTOR =
+    'immersive-panel, code-immersive-panel, [class*="immersive-panel"], [class*="artifact-panel"], [class*="side-panel"], [class*="canvas-panel"], mat-sidenav, aside';
+
   function isNonChatCanvasNode(el) {
     if (!el || !el.isConnected) return false;
-    return !el.closest('model-response, user-query, inline-preview, immersive-entry-chip, #gemiboost-toc-container');
+    return !el.closest(NON_CHAT_EXCLUDED_SELECTOR);
+  }
+
+  function isProseMirrorReady(pm) {
+    if (!pm || !isElementVisible(pm)) return false;
+    if (pm.getAttribute?.('aria-busy') === 'true') return false;
+    return (pm.textContent || '').trim().length > 0;
+  }
+
+  function detectInlineCanvasContext(chipEl) {
+    if (!chipEl || !chipEl.isConnected) return null;
+    const inlineRoot = chipEl.querySelector('inline-preview');
+    if (!inlineRoot || !isElementVisible(inlineRoot)) return null;
+
+    const proseMirror = inlineRoot.querySelector('immersive-editor .ProseMirror, .ProseMirror');
+    const isEditorReady = isProseMirrorReady(proseMirror);
+    const hasEditorContainer = Boolean(
+      proseMirror || inlineRoot.querySelector('immersive-editor, [aria-busy="true"]')
+    );
+
+    const exportBtns = Array.from(inlineRoot.querySelectorAll('button[jslog^="305700;"]'));
+    const exportBtn =
+      exportBtns.find((btn) => isElementVisible(btn) && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true') ||
+      null;
+    const isExportReady = Boolean(exportBtn);
+
+    if (!isEditorReady && !isExportReady) return null;
+    return {
+      mode: 'inline',
+      root: inlineRoot,
+      panelRoot: inlineRoot,
+      proseMirror: isEditorReady ? proseMirror : null,
+      exportBtn,
+      isEditorReady,
+      isExportReady,
+      hasEditorContainer
+    };
   }
 
   function findSidePanelContext() {
@@ -786,60 +838,195 @@ window.GemiBoost = window.GemiBoost || {};
     const anchor = sideEditor || sideExportBtn;
     if (!anchor) return null;
 
-    const panelRoot =
-      anchor.closest(
-        'immersive-panel, code-immersive-panel, [class*="immersive-panel"], [class*="artifact-panel"], [class*="side-panel"], mat-sidenav, aside'
-      ) || anchor.parentElement?.parentElement || anchor.parentElement;
+    const panelRoot = anchor.closest(SIDE_PANEL_ROOT_SELECTOR) || anchor.parentElement?.parentElement || anchor.parentElement;
+    const pm = sideEditor
+      ? (sideEditor.matches?.('.ProseMirror') ? sideEditor : sideEditor.querySelector?.('.ProseMirror'))
+      : null;
+    const isEditorReady = isProseMirrorReady(pm);
+    const readyExportBtn =
+      sideExportBtn && !sideExportBtn.disabled && sideExportBtn.getAttribute('aria-disabled') !== 'true'
+        ? sideExportBtn
+        : null;
+    const hasEditorContainer = Boolean(
+      sideEditor || panelRoot?.querySelector?.('immersive-editor, .ProseMirror, [aria-busy="true"]')
+    );
 
     return {
+      mode: 'sidepanel',
+      root: panelRoot,
       panelRoot,
-      sideExportBtn,
-      proseMirror: sideEditor
-        ? (sideEditor.matches?.('.ProseMirror') ? sideEditor : sideEditor.querySelector?.('.ProseMirror'))
-        : null
+      sideExportBtn: readyExportBtn,
+      exportBtn: readyExportBtn,
+      proseMirror: isEditorReady ? pm : null,
+      isEditorReady,
+      isExportReady: Boolean(readyExportBtn),
+      hasEditorContainer
     };
   }
 
-  function findPanelCloseButton(anchorOrRoot) {
-    if (!anchorOrRoot || !anchorOrRoot.isConnected) return null;
-    if (anchorOrRoot.closest?.('#gemiboost-toc-container')) return null;
+  // Detect either newly expanded in-chip <inline-preview> (new Gemini UI) or docked right side panel (legacy/wide layout)
+  function detectOpenedCanvas(chipEl) {
+    const inlineCtx = detectInlineCanvasContext(chipEl);
+    if (inlineCtx) return inlineCtx;
+
+    const sideCtx = findSidePanelContext();
+    if (sideCtx && (sideCtx.isEditorReady || sideCtx.isExportReady)) {
+      return sideCtx;
+    }
+    return null;
+  }
+
+  function findCollapsedOpenButton(chipEl) {
+    if (!chipEl || !chipEl.isConnected) return null;
+    const selectors = [
+      'gem-button.open-button button',
+      'gem-processing-card button',
+      'gem-button button',
+      'button',
+      '[role="button"]'
+    ];
+    for (const sel of selectors) {
+      const candidates = Array.from(chipEl.querySelectorAll(sel));
+      const match = candidates.find(
+        (btn) => !btn.closest?.('inline-preview') && btn.isConnected && isElementVisible(btn) && !btn.disabled
+      );
+      if (match) return match;
+    }
+    return null;
+  }
+
+  // Wait via MutationObserver + poll fallback, allowing async .ProseMirror content to populate after toolbar Export mounts
+  function waitForCanvasOpened(chipEl, timeoutMs, isAborted) {
+    return new Promise((resolve) => {
+      let settled = false;
+      let observer = null;
+      let pollTimer = null;
+      let exportSeenAt = null;
+      const startTime = Date.now();
+
+      const finish = (ctx) => {
+        if (settled) return;
+        settled = true;
+        if (observer) {
+          try { observer.disconnect(); } catch (e) {}
+          observer = null;
+        }
+        if (pollTimer !== null) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+        resolve(ctx);
+      };
+
+      const evaluate = () => {
+        if (settled) return;
+        if (isAborted()) {
+          finish(null);
+          return;
+        }
+
+        const ctx = detectOpenedCanvas(chipEl);
+        if (ctx) {
+          if (ctx.isEditorReady) {
+            finish(ctx);
+            return;
+          }
+          if (ctx.isExportReady) {
+            const now = Date.now();
+            if (exportSeenAt === null) {
+              exportSeenAt = now;
+            }
+            const settleBudget = ctx.hasEditorContainer ? 1000 : CANVAS_EDITOR_SETTLE_MS;
+            const remaining = timeoutMs - (now - startTime);
+            if (now - exportSeenAt >= settleBudget || remaining <= 60) {
+              finish(ctx);
+              return;
+            }
+          }
+        }
+
+        if (Date.now() - startTime >= timeoutMs) {
+          finish(ctx && (ctx.isEditorReady || ctx.isExportReady) ? ctx : null);
+        }
+      };
+
+      evaluate();
+      if (settled) return;
+
+      if (typeof MutationObserver === 'function' && typeof document !== 'undefined' && document.body) {
+        try {
+          observer = new MutationObserver(() => evaluate());
+          observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            characterData: true
+          });
+        } catch (e) {
+          observer = null;
+        }
+      }
+
+      pollTimer = setInterval(evaluate, 50);
+    });
+  }
+
+  function findCanvasCloseButton(openedRoot, mode = 'sidepanel') {
+    if (!openedRoot || !openedRoot.isConnected) return null;
+    if (openedRoot.closest?.('#gemiboost-toc-container')) return null;
+
+    const isEligibleBtn = (btn) => {
+      if (!btn || !btn.isConnected || !isElementVisible(btn)) return false;
+      if (btn.closest?.('#gemiboost-toc-container')) return false;
+      if (mode === 'sidepanel' && !isNonChatCanvasNode(btn)) return false;
+      const jslog = btn.getAttribute?.('jslog') || '';
+      if (jslog.startsWith('305700;')) return false;
+      return true;
+    };
 
     const matchCloseIn = (container) => {
       if (!container || !container.isConnected || container.closest?.('#gemiboost-toc-container')) return null;
-      const explicitClose = container.querySelector(
-        [
-          'button[data-test-id*="close" i]',
-          'button[aria-label*="Close" i]',
-          'button[aria-label*="关闭" i]',
-          'button[aria-label*="關閉" i]',
-          'button[aria-label*="閉じる" i]',
-          'button[aria-label*="닫기" i]'
-        ].join(', ')
-      );
-      if (explicitClose && isNonChatCanvasNode(explicitClose) && isElementVisible(explicitClose)) {
-        return explicitClose;
-      }
+      const toolbar =
+        container.querySelector?.('.title-container, .toolbar, header, [class*="toolbar"], [class*="header"]') ||
+        container;
+      const scopes = toolbar === container ? [container] : [toolbar, container];
 
-      const buttons = container.querySelectorAll('button, [role="button"]');
-      for (const btn of buttons) {
-        if (!isNonChatCanvasNode(btn) || !isElementVisible(btn)) continue;
-        const iconText = (
-          btn.querySelector('mat-icon, gem-icon')?.textContent ||
-          btn.querySelector('[fonticon]')?.getAttribute('fonticon') ||
-          btn.querySelector('[data-mat-icon-name]')?.getAttribute('data-mat-icon-name') ||
-          ''
-        ).trim().toLowerCase();
-        if (iconText === 'close' || iconText === 'clear') {
-          return btn;
+      for (const scope of scopes) {
+        const candidates = Array.from(scope.querySelectorAll('button, [role="button"]')).filter(isEligibleBtn);
+
+        for (const btn of candidates) {
+          const icon = btn.querySelector?.('mat-icon, gem-icon, [fonticon], [data-mat-icon-name]');
+          const iconHint = [
+            icon?.getAttribute?.('fonticon'),
+            icon?.getAttribute?.('data-mat-icon-name'),
+            icon?.textContent,
+            btn.closest?.('gem-icon-button')?.getAttribute?.('fonticonname')
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          if (/\b(?:close|clear)\b/.test(iconHint)) {
+            return btn;
+          }
+        }
+
+        for (const btn of candidates) {
+          const testId = btn.getAttribute?.('data-test-id') || '';
+          const aria = btn.getAttribute?.('aria-label') || '';
+          if (/close/i.test(testId) || /close|collapse|minimize|关闭|收起|關閉|收合|閉じる|닫기/i.test(aria)) {
+            return btn;
+          }
         }
       }
       return null;
     };
 
-    const direct = matchCloseIn(anchorOrRoot);
+    const direct = matchCloseIn(openedRoot);
     if (direct) return direct;
 
-    let cur = anchorOrRoot.parentElement;
+    if (mode !== 'sidepanel') return null;
+
+    let cur = openedRoot.parentElement;
     for (let hop = 0; cur && hop < 5; hop++, cur = cur.parentElement) {
       if (cur.matches?.('bard-sidenav-container, main, body, html') || cur.querySelector?.('user-query, model-response')) {
         break;
@@ -850,14 +1037,27 @@ window.GemiBoost = window.GemiBoost || {};
     return null;
   }
 
+  async function closeOpenedCanvas(opened, chipEl, isAborted) {
+    if (!opened) return;
+    const closeBtn = findCanvasCloseButton(opened.root || opened.panelRoot, opened.mode || 'sidepanel');
+    if (!closeBtn) return;
+
+    closeBtn.click();
+    if (opened.mode === 'inline') {
+      await waitUntil(() => {
+        const inlineRoot = chipEl?.querySelector?.('inline-preview');
+        return !inlineRoot || !isElementVisible(inlineRoot);
+      }, CANVAS_CLOSE_TIMEOUT_MS, isAborted, 50);
+    } else {
+      await waitUntil(() => !findSidePanelContext(), 2000, isAborted, 60);
+    }
+    await GemiBoost.Utils.sleep(60);
+  }
+
   async function closeExistingSidePanel(isAborted) {
     const ctx = findSidePanelContext();
     if (!ctx) return;
-    const closeBtn = findPanelCloseButton(ctx.panelRoot);
-    if (!closeBtn) return;
-    closeBtn.click();
-    await waitUntil(() => !findSidePanelContext(), 2000, isAborted, 60);
-    await GemiBoost.Utils.sleep(80);
+    await closeOpenedCanvas(ctx, null, isAborted);
   }
 
   function findVisibleDownloadMenuItem() {
@@ -1398,18 +1598,32 @@ window.GemiBoost = window.GemiBoost || {};
         }
 
         const canvasStart = performance.now();
-        for (let i = 0; i < canvasTasks.length; i++) {
+        // Process already-expanded inline Canvases before collapsed chips so earlier turns hit canvasCache
+        const indexedCanvases = canvasTasks.map((task, idx) => ({
+          task,
+          origIdx: idx,
+          hasInline: Boolean(task.element?.querySelector?.('inline-preview'))
+        }));
+        const orderedCanvases = [
+          ...indexedCanvases.filter((entry) => entry.hasInline),
+          ...indexedCanvases.filter((entry) => !entry.hasInline)
+        ];
+
+        for (let i = 0; i < orderedCanvases.length; i++) {
           if (isAborted()) break;
-          const task = canvasTasks[i];
+          const { task, origIdx } = orderedCanvases[i];
           const chipEl = task.element;
           const meta = parseMetadataKeyFromJslog(chipEl);
           const cardText = extractCanvasLabel(chipEl);
-          const fallbackCanvasName = task.fileName || meta.fileName || cardText || `canvas_${i + 1}`;
-          const cacheKey = meta.artifactId ? `${meta.artifactId}::${cardText}` : '';
+          const fallbackCanvasName = task.fileName || meta.fileName || cardText || `canvas_${origIdx + 1}`;
+          const cacheKey = meta.artifactId ? `${meta.artifactId}::${meta.fileName || cardText}` : '';
 
           try {
             if (cacheKey && canvasCache.has(cacheKey)) {
               const cached = canvasCache.get(cacheKey);
+              if (cached.entry && task.id < cached.entry._order) {
+                cached.entry._order = task.id;
+              }
               results.set(task.id, {
                 status: 'ok',
                 zipPath: cached.zipPath,
@@ -1449,7 +1663,7 @@ window.GemiBoost = window.GemiBoost || {};
             const saveCanvasResult = (rawFileName, data, defaultExt) => {
               const parsed = splitBaseAndExt(rawFileName, '');
               const targetName = parsed.ext ? rawFileName : `${rawFileName}${defaultExt}`;
-              const zipPath = allocateUniqueZipPath('canvas', targetName, `canvas_${i + 1}`, defaultExt, usedPathsLower);
+              const zipPath = allocateUniqueZipPath('canvas', targetName, `canvas_${origIdx + 1}`, defaultExt, usedPathsLower);
               const dataBytes = typeof data === 'string' ? encoder.encode(data) : data;
               addDownloadedBytes(dataBytes.byteLength);
               if (!commitEntry(zipPath, dataBytes, task.id)) {
@@ -1458,7 +1672,7 @@ window.GemiBoost = window.GemiBoost || {};
               }
               const displayName = zipPath.split('/').pop();
               if (cacheKey) {
-                canvasCache.set(cacheKey, { zipPath, displayName });
+                canvasCache.set(cacheKey, { zipPath, displayName, entry: zipEntries[zipEntries.length - 1] });
               }
               results.set(task.id, {
                 status: 'ok',
@@ -1467,82 +1681,64 @@ window.GemiBoost = window.GemiBoost || {};
               });
             };
 
-            // Branch A (Inline Preview): check .ProseMirror BEFORE button[jslog^="305700;"]
+            // Branch A: Check already-visible inline preview inside chipEl BEFORE clicking Open
             const inlinePreviewEl = chipEl.querySelector('inline-preview');
             if (inlinePreviewEl && typeof inlinePreviewEl.scrollIntoView === 'function') {
               inlinePreviewEl.scrollIntoView({ block: 'center', behavior: 'instant' });
             }
-            const inlineProseMirror = chipEl.querySelector('inline-preview .ProseMirror, inline-preview immersive-editor .ProseMirror');
-            const inlineExportBtn = chipEl.querySelector('inline-preview button[jslog^="305700;"]');
 
-            if (inlineProseMirror && isElementVisible(inlineProseMirror)) {
-              const mdText = GemiBoost.Markdown.elementToMarkdown(inlineProseMirror, {
-                includeThinking: false,
-                assetCollector: null
-              });
-              saveCanvasResult(fallbackCanvasName, mdText, '.md');
-              continue;
+            let opened = detectInlineCanvasContext(chipEl);
+            let openedByScript = false;
+
+            if (!opened && inlinePreviewEl && isElementVisible(inlinePreviewEl)) {
+              opened = await waitForCanvasOpened(chipEl, CANVAS_WAIT_TIMEOUT_MS, isAborted);
             }
 
-            if (inlineExportBtn && isElementVisible(inlineExportBtn)) {
-              const codeRes = await exportCodeViaButton(inlineExportBtn);
-              saveCanvasResult(codeRes.fileName, codeRes.bytes, '.html');
-              continue;
-            }
+            // Branch B: Collapsed chip -> click Open and await either in-chip <inline-preview> OR external side panel
+            if (!opened) {
+              await closeExistingSidePanel(isAborted);
+              if (isAborted()) break;
 
-            // Branch B (Collapsed Chip): close any open side panel, click Open, inspect side panel
-            await closeExistingSidePanel(isAborted);
-            if (isAborted()) break;
-
-            const openBtn = chipEl.querySelector(
-              'gem-processing-card button, gem-button button, button, [role="button"]'
-            );
-            if (!openBtn || !openBtn.isConnected) {
-              results.set(task.id, { status: 'failed', reason: 'open_button_missing', displayName: fallbackCanvasName });
-              continue;
-            }
-
-            if (typeof openBtn.scrollIntoView === 'function') {
-              openBtn.scrollIntoView({ block: 'center', behavior: 'instant' });
-            }
-            openBtn.click();
-
-            const panelCtx = await waitUntil(() => {
-              const ctx = findSidePanelContext();
-              if (!ctx) return null;
-              if (ctx.proseMirror) return ctx;
-              if (ctx.sideExportBtn && !ctx.sideExportBtn.disabled && ctx.sideExportBtn.getAttribute('aria-disabled') !== 'true') {
-                return ctx;
+              const openBtn = findCollapsedOpenButton(chipEl);
+              if (!openBtn || !openBtn.isConnected) {
+                results.set(task.id, { status: 'failed', reason: 'open_button_missing', displayName: fallbackCanvasName });
+                continue;
               }
-              return null;
-            }, CANVAS_WAIT_TIMEOUT_MS, isAborted, 70);
 
-            if (isAborted()) break;
-            if (!panelCtx) {
-              results.set(task.id, { status: 'failed', reason: 'panel_timeout', displayName: fallbackCanvasName });
-              continue;
+              if (typeof openBtn.scrollIntoView === 'function') {
+                openBtn.scrollIntoView({ block: 'center', behavior: 'instant' });
+              }
+              openBtn.click();
+              openedByScript = true;
+
+              opened = await waitForCanvasOpened(chipEl, CANVAS_WAIT_TIMEOUT_MS, isAborted);
+              if (isAborted()) break;
+              if (!opened) {
+                results.set(task.id, { status: 'failed', reason: 'panel_timeout', displayName: fallbackCanvasName });
+                continue;
+              }
             }
 
             try {
-              if (panelCtx.proseMirror) {
-                const mdText = GemiBoost.Markdown.elementToMarkdown(panelCtx.proseMirror, {
+              const rawPm = opened.proseMirror || opened.root?.querySelector?.('immersive-editor .ProseMirror, .ProseMirror');
+              const proseMirror = isProseMirrorReady(rawPm) ? rawPm : null;
+
+              if (proseMirror) {
+                const mdText = GemiBoost.Markdown.elementToMarkdown(proseMirror, {
                   includeThinking: false,
                   assetCollector: null
                 });
                 saveCanvasResult(fallbackCanvasName, mdText, '.md');
-              } else if (panelCtx.sideExportBtn) {
-                const codeRes = await exportCodeViaButton(panelCtx.sideExportBtn);
+              } else if (opened.exportBtn) {
+                const codeRes = await exportCodeViaButton(opened.exportBtn);
                 saveCanvasResult(codeRes.fileName, codeRes.bytes, '.html');
+              } else {
+                results.set(task.id, { status: 'failed', reason: 'panel_timeout', displayName: fallbackCanvasName });
               }
             } finally {
-              if (!isAborted()) {
+              if (openedByScript && !isAborted()) {
                 await dismissOverlayMenu(isAborted);
-                const closeBtn = findPanelCloseButton(panelCtx.panelRoot || findSidePanelContext()?.panelRoot);
-                if (closeBtn) {
-                  closeBtn.click();
-                  await waitUntil(() => !findSidePanelContext(), 2000, isAborted, 60);
-                  await GemiBoost.Utils.sleep(60);
-                }
+                await closeOpenedCanvas(opened, chipEl, isAborted);
               }
             }
           } catch (err) {
