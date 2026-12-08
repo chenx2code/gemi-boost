@@ -129,7 +129,8 @@ GemiBoost.Exporter = {
           GemiBoost.UI.showImagePermissionNotice(bundleRes.permissionSkippedCount);
         }
 
-        if (bundleRes.zipEntries.length > 0) {
+        const shouldBuildZip = Boolean(bundleRes.zipEntries.length > 0 && bundleRes.hasExternalAssets !== false);
+        if (shouldBuildZip) {
           assetCount = bundleRes.zipEntries.length;
           const zipFilename = mdFilename.replace(/\.md$/i, '') + '.zip';
           const zipStart = performance.now();
