@@ -32,7 +32,8 @@ GemiBoost.Markdown = {
       '.code-block-decoration button',
       'share-button',
       '.response-actions',
-      '.action-buttons'
+      '.action-buttons',
+      'remy-goal-status-footer'
     ];
 
     const shouldPreserveButton = (btn) => {
@@ -356,30 +357,14 @@ GemiBoost.Markdown = {
         });
         return context.inTableCell ? task.placeholder : `\n\n${task.placeholder}\n\n`;
       }
-      if (!context.inTableCell) {
-        const inlinePm = liveEl?.querySelector?.('inline-preview immersive-editor .ProseMirror, inline-preview .ProseMirror');
-        const isPmReady = Boolean(
-          inlinePm &&
-          inlinePm.getAttribute?.('aria-busy') !== 'true' &&
-          (inlinePm.textContent || '').trim().length > 0
-        );
-        if (isPmReady) {
-          const rawMd = this.elementToMarkdown(inlinePm, {
-            includeThinking: false,
-            assetCollector: null
-          });
-          const demotedMd = this.demoteAIHeadings(rawMd).trim();
-          if (demotedMd) {
-            const summaryLabel = label === 'Canvas' || /\.[a-zA-Z]{1,8}$/.test(label) ? label : `${label}.md`;
-            const detailsBlock = GemiBoost.Assets?.buildCanvasDetailsBlock
-              ? GemiBoost.Assets.buildCanvasDetailsBlock(summaryLabel, demotedMd)
-              : `<details>\n<summary>📄 Canvas: ${summaryLabel.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</summary>\n\n${demotedMd}\n\n</details>`;
-            return `\n\n${detailsBlock}\n\n`;
-          }
-        }
-      }
+      const hasInlineDoc = Boolean(
+        liveEl?.querySelector?.('inline-preview immersive-editor .ProseMirror, inline-preview .ProseMirror')
+      );
+      const isMdCanvas = hasInlineDoc || /\.md$/i.test(label);
       const safeLabel = this.escapeMarkdownTextLabel(label);
-      return context.inTableCell ? `[Canvas: ${safeLabel}]` : `\n\n> 🧩 **Canvas:** ${safeLabel}\n\n`;
+      return context.inTableCell
+        ? `[Canvas: ${safeLabel}]`
+        : `\n\n> ${isMdCanvas ? '📄' : '🧩'} **Canvas:** ${safeLabel}\n\n`;
     }
 
     // 15. Images & UI Icons

@@ -1092,19 +1092,6 @@ window.GemiBoost = window.GemiBoost || {};
       .replace(/>/g, '&gt;');
   }
 
-  function escapeHtmlText(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  }
-
-  function buildCanvasDetailsBlock(summaryName, inlineMarkdown) {
-    const safeSummary = escapeHtmlText(summaryName || 'Canvas');
-    // Blank lines around body are required by CommonMark/Typora/Obsidian to parse inner Markdown inside <details>
-    return `<details>\n<summary>📄 Canvas: ${safeSummary}</summary>\n\n${inlineMarkdown}\n\n</details>`;
-  }
-
   function formatAssetReplacement(task, result, isTableCell, options = {}) {
     const profile = options && options.profile === 'obsidian' ? 'obsidian' : 'standard';
     const isCanvasTask =
@@ -1156,11 +1143,11 @@ window.GemiBoost = window.GemiBoost || {};
       if (task.kind === 'file') {
         return `> 📦 **Generated File:** [${safeLabel(displayName)}](${relUrl})`;
       }
-      if (isMdCanvas && result.inlineMarkdown) {
-        if (profile === 'obsidian' && zipPath) {
+      if (isMdCanvas) {
+        if (profile === 'obsidian') {
           return `![${safeLabel(displayName)}](${relUrl})`;
         }
-        return buildCanvasDetailsBlock(displayName, result.inlineMarkdown);
+        return `> 📄 **Canvas:** [${safeLabel(displayName)}](${relUrl})`;
       }
       return `> 🧩 **Canvas:** [${safeLabel(displayName)}](${relUrl})`;
     }
@@ -1194,8 +1181,6 @@ window.GemiBoost = window.GemiBoost || {};
     extractCanvasLabel,
     toMarkdownRelativeUrl,
     escapeMarkdownLabel,
-    escapeHtmlText,
-    buildCanvasDetailsBlock,
     formatAssetReplacement,
 
     createCollector: function (options = {}) {
@@ -1661,8 +1646,7 @@ window.GemiBoost = window.GemiBoost || {};
                 status: 'ok',
                 zipPath: cached.zipPath,
                 displayName: cached.displayName,
-                canvasKind: cached.canvasKind,
-                inlineMarkdown: cached.inlineMarkdown || ''
+                canvasKind: cached.canvasKind
               });
               continue;
             }
@@ -1695,7 +1679,7 @@ window.GemiBoost = window.GemiBoost || {};
               };
             };
 
-            const saveCanvasResult = (rawFileName, data, defaultExt, extraMeta = {}) => {
+            const saveCanvasResult = (rawFileName, data, defaultExt, canvasKindOverride = '') => {
               const parsed = splitBaseAndExt(rawFileName, '');
               const targetName = parsed.ext ? rawFileName : `${rawFileName}${defaultExt}`;
               const zipPath = allocateUniqueZipPath('canvas', targetName, `canvas_${origIdx + 1}`, defaultExt, usedPathsLower);
@@ -1706,14 +1690,12 @@ window.GemiBoost = window.GemiBoost || {};
                 return;
               }
               const displayName = zipPath.split('/').pop();
-              const canvasKind = extraMeta.canvasKind || (defaultExt === '.md' ? 'md' : 'html');
-              const inlineMarkdown = extraMeta.inlineMarkdown || '';
+              const canvasKind = canvasKindOverride || (defaultExt === '.md' ? 'md' : 'html');
               if (cacheKey) {
                 canvasCache.set(cacheKey, {
                   zipPath,
                   displayName,
                   canvasKind,
-                  inlineMarkdown,
                   entry: zipEntries[zipEntries.length - 1]
                 });
               }
@@ -1721,8 +1703,7 @@ window.GemiBoost = window.GemiBoost || {};
                 status: 'ok',
                 zipPath,
                 displayName,
-                canvasKind,
-                inlineMarkdown
+                canvasKind
               });
             };
 
@@ -1773,18 +1754,10 @@ window.GemiBoost = window.GemiBoost || {};
                   includeThinking: false,
                   assetCollector: null
                 });
-                const demotedMd = GemiBoost.Markdown?.demoteAIHeadings
-                  ? GemiBoost.Markdown.demoteAIHeadings(rawMd)
-                  : rawMd;
-                saveCanvasResult(fallbackCanvasName, rawMd, '.md', {
-                  canvasKind: 'md',
-                  inlineMarkdown: demotedMd.trim()
-                });
+                saveCanvasResult(fallbackCanvasName, rawMd, '.md', 'md');
               } else if (opened.exportBtn) {
                 const codeRes = await exportCodeViaButton(opened.exportBtn);
-                saveCanvasResult(codeRes.fileName, codeRes.bytes, '.html', {
-                  canvasKind: 'html'
-                });
+                saveCanvasResult(codeRes.fileName, codeRes.bytes, '.html', 'html');
               } else {
                 results.set(task.id, { status: 'failed', reason: 'panel_timeout', displayName: fallbackCanvasName });
               }
@@ -1919,16 +1892,6 @@ window.GemiBoost = window.GemiBoost || {};
         finalMarkdown = finalMarkdown.split(task.placeholder).join(replacement);
       }
 
-      const hasExternalAssets = activeTasks.some((task) => {
-        const res = results.get(task.id);
-        if (!res || res.status !== 'ok' || !res.zipPath) return false;
-        const isMdCanvas = task.kind === 'canvas_md' || (task.kind === 'canvas' && res.canvasKind === 'md');
-        if (!isMdCanvas) return true;
-        if (task.inTableCell) return true;
-        if (profile === 'obsidian' && res.zipPath) return true;
-        return !res.inlineMarkdown;
-      });
-
       const orderedEntries = zipEntries
         .slice()
         .sort((a, b) => a._order - b._order)
@@ -1938,7 +1901,7 @@ window.GemiBoost = window.GemiBoost || {};
         aborted: false,
         markdown: finalMarkdown,
         zipEntries: orderedEntries,
-        hasExternalAssets,
+        hasExternalAssets: orderedEntries.length > 0,
         permissionSkippedCount,
         timings: { captureUrlsMs, canvasMs, fetchAssetsMs }
       };
