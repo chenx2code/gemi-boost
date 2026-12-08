@@ -357,14 +357,10 @@ GemiBoost.Markdown = {
         });
         return context.inTableCell ? task.placeholder : `\n\n${task.placeholder}\n\n`;
       }
-      const hasInlineDoc = Boolean(
-        liveEl?.querySelector?.('inline-preview immersive-editor .ProseMirror, inline-preview .ProseMirror')
-      );
-      const isMdCanvas = hasInlineDoc || /\.md$/i.test(label);
       const safeLabel = this.escapeMarkdownTextLabel(label);
       return context.inTableCell
         ? `[Canvas: ${safeLabel}]`
-        : `\n\n> ${isMdCanvas ? '📄' : '🧩'} **Canvas:** ${safeLabel}\n\n`;
+        : `\n\n> 📄 **Canvas:** ${safeLabel}\n\n`;
     }
 
     // 15. Images & UI Icons

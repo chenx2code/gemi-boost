@@ -1118,11 +1118,8 @@ window.GemiBoost = window.GemiBoost || {};
         if (task.kind === 'audio') {
           return `[🎵 ${safeLabel(displayName)}](${tableSafeUrl})`;
         }
-        if (isMdCanvas) {
-          return `[📄 ${safeLabel(displayName)}](${tableSafeUrl})`;
-        }
         if (isCanvasTask) {
-          return `[🧩 ${safeLabel(displayName)}](${tableSafeUrl})`;
+          return `[📄 ${safeLabel(displayName)}](${tableSafeUrl})`;
         }
         return `[${safeLabel(displayName)}](${tableSafeUrl})`;
       }
@@ -1143,13 +1140,10 @@ window.GemiBoost = window.GemiBoost || {};
       if (task.kind === 'file') {
         return `> 📦 **Generated File:** [${safeLabel(displayName)}](${relUrl})`;
       }
-      if (isMdCanvas) {
-        if (profile === 'obsidian') {
-          return `![${safeLabel(displayName)}](${relUrl})`;
-        }
-        return `> 📄 **Canvas:** [${safeLabel(displayName)}](${relUrl})`;
+      if (isMdCanvas && profile === 'obsidian') {
+        return `![${safeLabel(displayName)}](${relUrl})`;
       }
-      return `> 🧩 **Canvas:** [${safeLabel(displayName)}](${relUrl})`;
+      return `> 📄 **Canvas:** [${safeLabel(displayName)}](${relUrl})`;
     }
 
     if (task.kind === 'image') {
