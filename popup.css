@@ -421,7 +421,7 @@ body {
 }
 
 #permSubWrap:not(.is-hidden):not(.is-guided-breathing) #imagePermAllowBtn {
-  animation: permBtnGlow 1.2s ease-in-out 0.25s 1;
+  animation: permBtnGlow 1.1s ease-in-out 0.25s 3;
 }
 
 #permSubWrap.is-guided-breathing:not(.is-hidden) #imagePermAllowBtn {
