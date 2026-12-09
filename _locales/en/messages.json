@@ -431,22 +431,34 @@
   },
   "permPromptTitle": {
     "message": "Allow downloading chat images?",
-    "description": "Title of the pre-export host permission prompt window."
+    "description": "Title of the in-page pre-export host permission guide."
   },
-  "permPromptBody": {
-    "message": "Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links.",
-    "description": "Body explanation in the pre-export host permission prompt window."
+  "permGuideBody": {
+    "message": "Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links. Click the GemiBoost icon at top-right and click Allow — your download resumes automatically once confirmed.",
+    "description": "Explanation in the in-page pre-export host permission guide."
   },
-  "permPromptDeclinedRetry": {
-    "message": "Permission not granted. Click Allow to retry, or Deny to skip images.",
-    "description": "Warning banner shown when user declines the browser host permission prompt."
+  "permGuideAnimSteps": {
+    "message": "1. Click icon → 2. Click \"Allow\" & confirm",
+    "description": "Step caption shown under the mini-popup animation."
   },
-  "permPromptAllowBtn": {
-    "message": "Allow",
-    "description": "Primary confirm button label in the pre-export permission prompt window."
+  "permGuideAnimDone": {
+    "message": "✓ Allowed — auto-resuming ZIP",
+    "description": "Success toast shown at the end of the mini-popup animation."
   },
   "permPromptDenyBtn": {
     "message": "Deny",
-    "description": "Secondary decline button label in the pre-export permission prompt window."
+    "description": "Decline button label in the pre-export permission guide."
+  },
+  "permGuideOkBtn": {
+    "message": "OK",
+    "description": "Non-blocking acknowledge button label in the pre-export permission guide."
+  },
+  "permGuideWaitingTitle": {
+    "message": "Waiting for top-right permission…",
+    "description": "Title of the non-blocking waiting toast after clicking OK."
+  },
+  "permGuideWaitingDesc": {
+    "message": "Click the GemiBoost icon and click \"Allow\" — ZIP download resumes automatically",
+    "description": "Subtitle of the non-blocking waiting toast after clicking OK."
   }
 }

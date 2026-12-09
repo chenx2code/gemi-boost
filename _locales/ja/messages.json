@@ -431,22 +431,34 @@
   },
   "permPromptTitle": {
     "message": "チャット内の画像をダウンロードしますか？",
-    "description": "エクスポート前の画像権限プロンプトのタイトル。"
+    "description": "エクスポート前のページ内画像権限ガイドのタイトル。"
   },
-  "permPromptBody": {
-    "message": "一度許可すると、今後のエクスポートで画像が自動的に ZIP に同梱されます。拒否した場合、画像はスキップされリンクのみ残ります。",
-    "description": "エクスポート前の画像権限プロンプトの説明文。"
+  "permGuideBody": {
+    "message": "一度許可すると、今後のエクスポートで画像が自動的に ZIP に同梱されます。拒否した場合、画像はスキップされリンクのみ残ります。下のデモのように右上の GemiBoost アイコンから「許可」をクリックし、確認後に自動でダウンロードが再開されます。",
+    "description": "エクスポート前のページ内画像権限ガイドの説明文。"
   },
-  "permPromptDeclinedRetry": {
-    "message": "画像の権限が付与されませんでした。「許可」で再試行するか、「拒否」で画像をスキップして続行できます。",
-    "description": "ブラウザの権限プロンプトが拒否された後に表示される再試行バナー。"
+  "permGuideAnimSteps": {
+    "message": "1. 右上アイコン → 2.「許可」を押して確認",
+    "description": "ミニポップアップ操作デモ下部の手順案内。"
   },
-  "permPromptAllowBtn": {
-    "message": "許可",
-    "description": "エクスポート前の画像権限プロンプトの許可ボタンラベル。"
+  "permGuideAnimDone": {
+    "message": "✓ 許可完了・ZIP ダウンロードを再開",
+    "description": "ミニポップアップ操作デモ完了時のトースト文言。"
   },
   "permPromptDenyBtn": {
     "message": "拒否",
-    "description": "エクスポート前の画像権限プロンプトの拒否ボタンラベル。"
+    "description": "エクスポート前画像権限ガイドの拒否ボタンラベル。"
+  },
+  "permGuideOkBtn": {
+    "message": "OK",
+    "description": "エクスポート前画像権限ガイドの閉じるボタンラベル。"
+  },
+  "permGuideWaitingTitle": {
+    "message": "右上の拡張機能からの許可を待機中…",
+    "description": "OK を押した後に表示される待機トーストの見出し。"
+  },
+  "permGuideWaitingDesc": {
+    "message": "右上の GemiBoost アイコンから「許可」をクリックすると、自動で ZIP ダウンロードが再開されます",
+    "description": "OK を押した後に表示される待機トーストの説明。"
   }
 }

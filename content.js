@@ -485,6 +485,9 @@ GemiBoost.App = {
     if (GemiBoost.Exporter?.isCurrentlyExporting?.()) {
       return;
     }
+    if (GemiBoost.Exporter?.isWaitingPermission || GemiBoost.UI?.isImagePermissionGuideWaiting?.()) {
+      GemiBoost.Exporter?.cancelPendingPermissionWait?.();
+    }
     this._syncRouteIfChanged();
     if (GemiBoost.Sync && GemiBoost.Sync.isCurrentlySyncing()) {
       GemiBoost.Sync.abortSync();

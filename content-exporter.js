@@ -5,15 +5,32 @@ window.GemiBoost = window.GemiBoost || {};
 
 GemiBoost.Exporter = {
   isExporting: false,
+  isWaitingPermission: false,
+  _exportEpoch: 0,
 
-  // Check if an export process is currently running
+  // Check if an active export (not background waiting-for-permission) is running
   isCurrentlyExporting: function () {
-    return this.isExporting;
+    return this.isExporting && !this.isWaitingPermission;
+  },
+
+  // Cancel any open permission guide modal or waiting corner toast
+  cancelPendingPermissionWait: function () {
+    this.isWaitingPermission = false;
+    if (GemiBoost.UI && typeof GemiBoost.UI.cancelImagePermissionGuide === 'function') {
+      GemiBoost.UI.cancelImagePermissionGuide('cancelled');
+    }
+    if (GemiBoost.UI && typeof GemiBoost.UI.setExportButtonState === 'function') {
+      GemiBoost.UI.setExportButtonState('idle');
+    }
   },
 
   // Main entry point for exporting conversation to Markdown
   exportToMarkdown: async function () {
-    if (this.isExporting) return;
+    const isGuideWaiting = this.isWaitingPermission || Boolean(GemiBoost.UI?.isImagePermissionGuideWaiting?.());
+    if (this.isExporting && !isGuideWaiting) return;
+    if (isGuideWaiting) {
+      this.cancelPendingPermissionWait();
+    }
 
     const chatId = GemiBoost.Utils.getChatId();
     const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
@@ -32,8 +49,10 @@ GemiBoost.Exporter = {
       );
     };
 
+    const runEpoch = ++this._exportEpoch;
     const exportStart = performance.now();
     this.isExporting = true;
+    this.isWaitingPermission = false;
     if (GemiBoost.UI) {
       GemiBoost.UI.hideImagePermissionNotice?.();
       const preparingTip = GemiBoost.I18n?.t('exportPreparing', null, 'Preparing Markdown download...') || 'Preparing Markdown download...';
@@ -94,13 +113,35 @@ GemiBoost.Exporter = {
       // 4. Pre-flight host permission check when Google images are queued for ZIP bundling
       if (assetCollector && this.hasGoogleImagesInTasks(assetCollector, markdown)) {
         const hasPerm = await this.checkAssetPermissions();
+        if (this._exportEpoch !== runEpoch || isRouteChanged()) {
+          if (this._exportEpoch === runEpoch && GemiBoost.UI) {
+            GemiBoost.UI.setExportButtonState('idle');
+          }
+          return;
+        }
         if (!hasPerm) {
-          const permOutcome = await this.requestImagePermissionViaPrompt({ isRouteChanged });
-          if (permOutcome === 'aborted' || permOutcome === 'dismissed' || isRouteChanged()) {
-            if (GemiBoost.UI) {
+          const permOutcome = await this.requestImagePermissionViaGuide({
+            isRouteChanged,
+            onMinimizeToToast: () => {
+              if (this._exportEpoch !== runEpoch) return;
+              this.isWaitingPermission = true;
+              if (GemiBoost.UI) {
+                GemiBoost.UI.setExportButtonState('idle');
+              }
+            }
+          });
+          this.isWaitingPermission = false;
+          if (permOutcome === 'cancelled' || this._exportEpoch !== runEpoch || isRouteChanged()) {
+            if (this._exportEpoch === runEpoch && GemiBoost.UI) {
               GemiBoost.UI.setExportButtonState('idle');
             }
             return;
+          }
+          if (GemiBoost.UI) {
+            const resumingTip =
+              GemiBoost.I18n?.t('exportPreparing', null, 'Preparing Markdown download...') ||
+              'Preparing Markdown download...';
+            GemiBoost.UI.setExportButtonState('exporting', resumingTip);
           }
         }
       }
@@ -127,8 +168,8 @@ GemiBoost.Exporter = {
           }
         });
 
-        if (bundleRes.aborted || isRouteChanged()) {
-          if (GemiBoost.UI) {
+        if (bundleRes.aborted || this._exportEpoch !== runEpoch || isRouteChanged()) {
+          if (this._exportEpoch === runEpoch && GemiBoost.UI) {
             GemiBoost.UI.setExportButtonState('idle');
           }
           return;
@@ -194,8 +235,11 @@ GemiBoost.Exporter = {
         GemiBoost.UI.setExportButtonState('idle');
       }
     } finally {
-      this.isExporting = false;
-      GemiBoost.Extractor?.clearPageAccountInfo?.();
+      if (this._exportEpoch === runEpoch) {
+        this.isExporting = false;
+        this.isWaitingPermission = false;
+        GemiBoost.Extractor?.clearPageAccountInfo?.();
+      }
     }
   },
 
@@ -234,70 +278,27 @@ GemiBoost.Exporter = {
     });
   },
 
-  // Open or focus the lightweight extension permission window and await its outcome
-  requestImagePermissionViaPrompt: function ({ isRouteChanged } = {}) {
-    if (
-      typeof chrome === 'undefined' ||
-      !chrome.runtime?.id ||
-      typeof chrome.runtime.sendMessage !== 'function' ||
-      typeof chrome.runtime.onMessage?.addListener !== 'function'
-    ) {
+  // Show in-page MD3 guide modal and abort cleanly if the chat route changes while waiting
+  requestImagePermissionViaGuide: function ({ isRouteChanged, onMinimizeToToast } = {}) {
+    if (!GemiBoost.UI || typeof GemiBoost.UI.showImagePermissionGuide !== 'function') {
       return Promise.resolve('denied');
     }
 
-    const requestId = `perm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
-
-    return new Promise((resolve) => {
-      let settled = false;
-      let routePoll = null;
-
-      const onMessage = (msg) => {
-        if (msg && msg.type === 'IMAGE_PERMISSION_PROMPT_RESULT' && msg.requestId === requestId) {
-          finish(msg.outcome || 'dismissed');
-        }
-      };
-
-      const cleanup = () => {
-        try {
-          chrome.runtime.onMessage.removeListener(onMessage);
-        } catch (e) {}
-        if (routePoll) {
+    let routePoll = null;
+    if (typeof isRouteChanged === 'function') {
+      routePoll = setInterval(() => {
+        if (isRouteChanged()) {
           clearInterval(routePoll);
           routePoll = null;
+          GemiBoost.UI.cancelImagePermissionGuide?.('cancelled');
         }
-      };
+      }, 150);
+    }
 
-      const finish = (outcome) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        resolve(outcome);
-      };
-
-      try {
-        chrome.runtime.onMessage.addListener(onMessage);
-      } catch (e) {
-        finish('denied');
-        return;
-      }
-
-      if (typeof isRouteChanged === 'function') {
-        routePoll = setInterval(() => {
-          if (isRouteChanged()) {
-            finish('aborted');
-          }
-        }, 150);
-      }
-
-      try {
-        chrome.runtime.sendMessage({ type: 'OPEN_IMAGE_PERMISSION_PROMPT', requestId }, (reply) => {
-          if (settled) return;
-          if (chrome.runtime?.lastError || !reply || reply.ok === false) {
-            finish('denied');
-          }
-        });
-      } catch (e) {
-        finish('denied');
+    return GemiBoost.UI.showImagePermissionGuide({ onMinimizeToToast }).finally(() => {
+      if (routePoll) {
+        clearInterval(routePoll);
+        routePoll = null;
       }
     });
   },
@@ -762,7 +763,11 @@ GemiBoost.Exporter = {
 
   // Main entry point for exporting conversation directly to Obsidian
   exportToObsidian: async function (options = {}) {
-    if (this.isExporting) return;
+    const isGuideWaiting = this.isWaitingPermission || Boolean(GemiBoost.UI?.isImagePermissionGuideWaiting?.());
+    if (this.isExporting && !isGuideWaiting) return;
+    if (isGuideWaiting) {
+      this.cancelPendingPermissionWait();
+    }
 
     const chatId = GemiBoost.Utils.getChatId();
     const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
@@ -771,7 +776,9 @@ GemiBoost.Exporter = {
       return;
     }
 
+    const runEpoch = ++this._exportEpoch;
     this.isExporting = true;
+    this.isWaitingPermission = false;
     const uiStrings = GemiBoost.UI && GemiBoost.UI.getStrings ? GemiBoost.UI.getStrings() : null;
     const loadingMsg = uiStrings
       ? uiStrings.obsidianLoading
@@ -866,8 +873,11 @@ GemiBoost.Exporter = {
         GemiBoost.UI.setObsidianButtonState('idle');
       }
     } finally {
-      this.isExporting = false;
-      GemiBoost.Extractor?.clearPageAccountInfo?.();
+      if (this._exportEpoch === runEpoch) {
+        this.isExporting = false;
+        this.isWaitingPermission = false;
+        GemiBoost.Extractor?.clearPageAccountInfo?.();
+      }
     }
   },
 

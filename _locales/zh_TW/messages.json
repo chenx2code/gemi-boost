@@ -431,22 +431,34 @@
   },
   "permPromptTitle": {
     "message": "允許下載對話中的圖片？",
-    "description": "匯出前圖片權限彈窗標題。"
+    "description": "匯出前頁內圖片權限引導浮層標題。"
   },
-  "permPromptBody": {
-    "message": "只需授權一次，後續匯出會自動將圖片打包為 ZIP。若拒絕，將略過圖片並僅保留連結。",
-    "description": "匯出前圖片權限彈窗說明正文。"
+  "permGuideBody": {
+    "message": "只需授權一次，後續匯出會自動將圖片打包為 ZIP。若拒絕，將略過圖片並僅保留連結。請按下方示範點右上角 GemiBoost 圖示並點「允許」，確認授權後將自動繼續下載。",
+    "description": "匯出前頁內圖片權限引導浮層說明正文。"
   },
-  "permPromptDeclinedRetry": {
-    "message": "未取得圖片權限，可點擊「允許」重試，或點擊「拒絕」略過圖片匯出。",
-    "description": "使用者在瀏覽器權限框拒絕授權後顯示的重試提示。"
+  "permGuideAnimSteps": {
+    "message": "1. 點右上角圖示 → 2. 點「允許」並確認",
+    "description": "示範動畫底部的分步操作提示。"
   },
-  "permPromptAllowBtn": {
-    "message": "允許",
-    "description": "匯出前圖片權限彈窗的主確認按鈕。"
+  "permGuideAnimDone": {
+    "message": "✓ 已授權，自動繼續下載 ZIP",
+    "description": "示範動畫結尾顯示已授權並繼續下載的提示。"
   },
   "permPromptDenyBtn": {
     "message": "拒絕",
-    "description": "匯出前圖片權限彈窗的拒絕按鈕。"
+    "description": "匯出前圖片權限引導浮層的拒絕按鈕。"
+  },
+  "permGuideOkBtn": {
+    "message": "好的",
+    "description": "匯出前圖片權限引導浮層的確認收起按鈕。"
+  },
+  "permGuideWaitingTitle": {
+    "message": "等待右上角授權中…",
+    "description": "點擊好的之後在頁面角落顯示的等待授權提示條標題。"
+  },
+  "permGuideWaitingDesc": {
+    "message": "請點右上角 GemiBoost 圖示並點「允許」，確認後將自動繼續下載 ZIP",
+    "description": "點擊好的之後在頁面角落顯示的等待授權提示條說明。"
   }
 }

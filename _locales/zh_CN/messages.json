@@ -431,22 +431,34 @@
   },
   "permPromptTitle": {
     "message": "允许下载对话中的图片？",
-    "description": "导出前图片权限弹窗标题。"
+    "description": "导出前页内图片权限引导浮层标题。"
   },
-  "permPromptBody": {
-    "message": "只需授权一次，后续导出会自动将图片打包为 ZIP。若拒绝，将跳过图片并仅保留链接。",
-    "description": "导出前图片权限弹窗说明正文。"
+  "permGuideBody": {
+    "message": "只需授权一次，后续导出会自动将图片打包为 ZIP。若拒绝，将跳过图片并仅保留链接。请按下方演示点右上角 GemiBoost 图标并点「允许」，确认授权后将自动继续下载。",
+    "description": "导出前页内图片权限引导浮层说明正文。"
   },
-  "permPromptDeclinedRetry": {
-    "message": "未获得图片权限，可点击「允许」重试，或点击「拒绝」跳过图片导出。",
-    "description": "用户在浏览器权限框拒绝授权后显示的重试提示。"
+  "permGuideAnimSteps": {
+    "message": "1. 点右上角图标 → 2. 点「允许」并确认",
+    "description": "演示动图底部的分步操作提示。"
   },
-  "permPromptAllowBtn": {
-    "message": "允许",
-    "description": "导出前图片权限弹窗的主确认按钮。"
+  "permGuideAnimDone": {
+    "message": "✓ 已授权，自动继续下载 ZIP",
+    "description": "演示动图结尾显示已授权并继续下载的提示。"
   },
   "permPromptDenyBtn": {
     "message": "拒绝",
-    "description": "导出前图片权限弹窗的拒绝按钮。"
+    "description": "导出前图片权限引导浮层的拒绝按钮。"
+  },
+  "permGuideOkBtn": {
+    "message": "好的",
+    "description": "导出前图片权限引导浮层的确认收起按钮。"
+  },
+  "permGuideWaitingTitle": {
+    "message": "等待右上角授权中…",
+    "description": "点击好的之后在页面角落显示的等待授权提示条标题。"
+  },
+  "permGuideWaitingDesc": {
+    "message": "请点右上角 GemiBoost 图标并点「允许」，确认后将自动继续下载 ZIP",
+    "description": "点击好的之后在页面角落显示的等待授权提示条说明。"
   }
 }

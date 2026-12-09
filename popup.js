@@ -65,6 +65,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // null = permission check still pending (keep sub-row hidden on first paint to prevent flicker)
   let hasGoogleImagePermission = null;
+  let hasPendingPermWaiter = false;
+  let scrolledToPermSub = false;
+
+  const maybeScrollToPermSub = () => {
+    if (
+      scrolledToPermSub ||
+      !hasPendingPermWaiter ||
+      !permSubWrap ||
+      permSubWrap.classList.contains('is-hidden')
+    ) {
+      return;
+    }
+    scrolledToPermSub = true;
+    const scrollTarget = () => {
+      if (!permSubWrap.classList.contains('is-hidden') && typeof permSubWrap.scrollIntoView === 'function') {
+        permSubWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    };
+    scrollTarget();
+    // Re-center after the 240ms max-height reveal transition settles
+    setTimeout(scrollTarget, 260);
+  };
 
   // Material Design 3 disabled state handler for dependent target folder field
   const updateFolderRowDisabledState = (isPromptMode) => {
@@ -196,6 +218,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (imagePermAllowBtn) {
       imagePermAllowBtn.tabIndex = shouldShowPermSub ? 0 : -1;
     }
+    if (shouldShowPermSub) {
+      maybeScrollToPermSub();
+    }
   };
 
   const refreshImagePermissionState = () => {
@@ -322,6 +347,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   refreshImagePermissionState();
+
+  if (typeof chrome !== 'undefined' && chrome.runtime?.id && typeof chrome.runtime.sendMessage === 'function') {
+    try {
+      chrome.runtime.sendMessage({ type: 'GEMIBOOST_GET_IMAGE_PERM_WAITERS_STATE' }, (res) => {
+        if (chrome.runtime?.lastError) return;
+        hasPendingPermWaiter = Boolean(res && res.hasWaiters);
+        if (hasPendingPermWaiter) {
+          maybeScrollToPermSub();
+        }
+      });
+    } catch (e) {}
+  }
 
   // Save feedback timer handle
   let feedbackTimer = null;

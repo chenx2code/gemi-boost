@@ -52,6 +52,9 @@
   --md-sys-color-success: #137333;
   --md-sys-color-perm-text: #8a5300;
   --md-sys-color-perm-dot: #d97706;
+  --perm-breath-low: rgba(217, 119, 6, 0.02);
+  --perm-breath-peak: rgba(217, 119, 6, 0.14);
+  --perm-btn-ring: rgba(11, 87, 208, 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -77,6 +80,9 @@
     --md-sys-color-success: #81c995;
     --md-sys-color-perm-text: #fdd663;
     --md-sys-color-perm-dot: #fdd663;
+    --perm-breath-low: rgba(253, 214, 99, 0.02);
+    --perm-breath-peak: rgba(253, 214, 99, 0.16);
+    --perm-btn-ring: rgba(168, 199, 250, 0.34);
   }
 }
 
@@ -102,6 +108,9 @@
   --md-sys-color-success: #81c995;
   --md-sys-color-perm-text: #fdd663;
   --md-sys-color-perm-dot: #fdd663;
+  --perm-breath-low: rgba(253, 214, 99, 0.02);
+  --perm-breath-peak: rgba(253, 214, 99, 0.16);
+  --perm-btn-ring: rgba(168, 199, 250, 0.34);
 }
 
 /* Locale-scoped CJK font fallbacks placed ahead of system-ui/Segoe UI so CJK UI renders consistently while isolating TC/JA/KO glyphs */
@@ -391,6 +400,45 @@ body {
 .perm-allow-btn:focus-visible {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
+}
+
+#permSubWrap:not(.is-hidden) {
+  animation: permRowBreath 2.4s ease-in-out infinite;
+}
+
+@keyframes permRowBreath {
+  0%, 100% { background-color: var(--perm-breath-low); }
+  50% { background-color: var(--perm-breath-peak); }
+}
+
+#permSubWrap:not(.is-hidden) .perm-sub-dot {
+  animation: permDotPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes permDotPulse {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.3); opacity: 1; }
+}
+
+#permSubWrap:not(.is-hidden) #imagePermAllowBtn {
+  animation: permBtnGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes permBtnGlow {
+  0%, 100% { box-shadow: 0 1px 2px rgba(11, 87, 208, 0.18), 0 0 0 0 transparent; }
+  50% { box-shadow: 0 1px 2px rgba(11, 87, 208, 0.18), 0 0 0 4px var(--perm-btn-ring); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #permSubWrap:not(.is-hidden),
+  #permSubWrap:not(.is-hidden) .perm-sub-dot,
+  #permSubWrap:not(.is-hidden) #imagePermAllowBtn {
+    animation: none;
+  }
+
+  #permSubWrap:not(.is-hidden) {
+    background-color: var(--perm-breath-peak);
+  }
 }
 
 .setting-field-row.is-disabled .m3-text-input {

@@ -24,9 +24,6 @@ on:
                   - "popup.html"
                   - "popup.css"
                   - "popup.js"
-                  - "permission-prompt.html"
-                  - "permission-prompt.css"
-                  - "permission-prompt.js"
                   - "styles.css"
                   - "_locales/**"
                   - "icons/**"
@@ -90,10 +87,7 @@ jobs:
                             content.js \
                             popup.html \
                             popup.css \
-                            popup.js \
-                            permission-prompt.html \
-                            permission-prompt.css \
-                            permission-prompt.js
+                            popup.js
 
                   - name: Generate changelog
                     if: steps.check_tag.outputs.tag_exists == 'false'
