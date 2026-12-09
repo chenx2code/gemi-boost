@@ -325,7 +325,7 @@ GemiBoost.UI = {
       permGuideBody: t(
         'permGuideBody',
         null,
-        'Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links. Click the GemiBoost icon at top-right and click Allow — your download resumes automatically once confirmed.'
+        'Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links.'
       ),
       permGuideAnimSteps: t('permGuideAnimSteps', null, '1. Click icon → 2. Click "Allow" & confirm'),
       permGuideAnimDone: t('permGuideAnimDone', null, 'Allowed — auto-resuming ZIP'),
@@ -2156,13 +2156,17 @@ GemiBoost.UI = {
           createEl('div', { className: 'gb-anim-popup-anchor' }, miniPopup),
           createEl('div', { className: 'gb-anim-click-ring' }),
           createEl('div', { className: 'gb-anim-cursor' }, createSvgIcon('cursor')),
-          createEl('div', { className: 'gb-anim-step-label', text: strings.permGuideAnimSteps }),
           createEl('div', { className: 'gb-anim-success-toast' }, [
             createSvgIcon('check', { width: '14', height: '14' }),
             createEl('span', { text: cleanDoneText })
           ])
         ]
       );
+
+      const stepCaption = createEl('div', {
+        className: 'gb-anim-step-label',
+        text: strings.permGuideAnimSteps
+      });
 
       const dialog = createEl(
         'div',
@@ -2188,6 +2192,7 @@ GemiBoost.UI = {
           ]),
           createEl('p', { className: 'gb-perm-desc', text: strings.permGuideBody }),
           animBox,
+          stepCaption,
           createEl('div', { className: 'gb-perm-actions' }, [denyBtn, okBtn])
         ]
       );
@@ -2205,14 +2210,21 @@ GemiBoost.UI = {
 
       document.body.appendChild(backdrop);
 
-      // Measure resting un-animated target rects (immune to entrance scale transforms) before starting keyframes
-      if (typeof animBox.getBoundingClientRect === 'function' && animBox.style?.setProperty) {
+      // Measure resting un-animated target rects (immune to entrance scale transforms) and size container to prevent bottom clipping
+      if (typeof animBox.getBoundingClientRect === 'function' && animBox.style) {
         const boxRect = animBox.getBoundingClientRect();
         const iconRect = extIconTarget.getBoundingClientRect();
         const btnRect = animAllowBtn.getBoundingClientRect();
-        if (boxRect.width > 0 && boxRect.height > 0 && btnRect.width > 0 && iconRect.width > 0) {
-          const scaleX = animBox.offsetWidth ? boxRect.width / animBox.offsetWidth : 1;
-          const scaleY = animBox.offsetHeight ? boxRect.height / animBox.offsetHeight : 1;
+        const popRect = typeof miniPopup.getBoundingClientRect === 'function'
+          ? miniPopup.getBoundingClientRect()
+          : null;
+        const scaleX = animBox.offsetWidth && boxRect.width ? boxRect.width / animBox.offsetWidth : 1;
+        const scaleY = animBox.offsetHeight && boxRect.height ? boxRect.height / animBox.offsetHeight : scaleX;
+        if (popRect && popRect.height > 0) {
+          const scaledPopupHeight = popRect.height / (scaleY || 1);
+          animBox.style.minHeight = `${Math.ceil(38 + scaledPopupHeight + 18)}px`;
+        }
+        if (boxRect.width > 0 && boxRect.height > 0 && btnRect.width > 0 && iconRect.width > 0 && animBox.style.setProperty) {
           const iconX = (iconRect.left - boxRect.left + iconRect.width / 2) / scaleX;
           const iconY = (iconRect.top - boxRect.top + iconRect.height / 2) / scaleY;
           const btnX = (btnRect.left - boxRect.left + btnRect.width / 2) / scaleX;

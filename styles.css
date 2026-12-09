@@ -1246,7 +1246,8 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 .gb-perm-anim-box {
   position: relative;
   width: 100%;
-  height: 306px;
+  min-height: 278px;
+  height: auto;
   border-radius: 16px;
   border: 1px solid var(--gb-border);
   background-color: var(--gb-perm-card-surface);
@@ -1254,8 +1255,8 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   user-select: none;
   --gb-anim-icon-x: 334px;
   --gb-anim-icon-y: 16px;
-  --gb-anim-btn-x: 328px;
-  --gb-anim-btn-y: 184px;
+  --gb-anim-btn-x: 266px;
+  --gb-anim-btn-y: 176px;
 }
 
 .gb-anim-chrome-bar {
@@ -1336,16 +1337,17 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 /* Steady un-animated resting position while JS measures target centers */
 .gb-anim-popup-anchor {
   position: absolute;
-  top: 36px;
-  right: 34px;
-  width: 259.2px;
+  top: 38px;
+  left: 50%;
+  margin-left: -122px;
+  width: 245px;
   pointer-events: none;
-  transform-origin: top right;
+  transform-origin: top center;
 }
 
 .gb-anim-pop {
   width: 360px;
-  transform: scale(0.72);
+  transform: scale(0.68);
   transform-origin: top left;
   background-color: var(--gb-perm-pop-surface);
   border: 1px solid var(--gb-border);
@@ -1566,30 +1568,24 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 }
 
 .gb-anim-step-label {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  max-width: calc(100% - 24px);
+  align-self: center;
+  max-width: 100%;
+  margin-top: -4px;
   padding: 4px 12px;
   border-radius: 999px;
-  background-color: var(--gb-perm-dialog-bg);
+  background-color: var(--gb-perm-card-surface);
   border: 1px solid var(--gb-border);
   color: var(--gb-text-secondary);
   font-size: 11.5px;
   font-weight: 500;
   line-height: 1.35;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  z-index: 2;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  text-align: center;
 }
 
 .gb-anim-success-toast {
   position: absolute;
   left: 50%;
-  top: 52%;
+  top: calc(50% + 16px);
   transform: translate(-50%, -50%) scale(0.92);
   display: inline-flex;
   align-items: center;
@@ -1623,10 +1619,6 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 
 .gb-perm-anim-box.is-playing .gb-anim-badge {
   animation: gbAnimBadgeHide 5.8s ease-in-out infinite;
-}
-
-.gb-perm-anim-box.is-playing .gb-anim-step-label {
-  animation: gbAnimStepLabelShow 5.8s ease-in-out infinite;
 }
 
 .gb-perm-anim-box.is-playing .gb-anim-success-toast {
@@ -1834,12 +1826,6 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   100% { opacity: 1; transform: scale(1); }
 }
 
-@keyframes gbAnimStepLabelShow {
-  0%, 62% { opacity: 0.94; }
-  67%, 94% { opacity: 0; }
-  100% { opacity: 0.94; }
-}
-
 @keyframes gbAnimSuccessShow {
   0%, 70% { opacity: 0; transform: translate(-50%, -40%) scale(0.92); }
   76%, 91% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
@@ -1852,8 +1838,7 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gb-perm-anim-box.is-playing .gb-anim-popup-anchor,
-  .gb-perm-anim-box.is-playing .gb-anim-step-label {
+  .gb-perm-anim-box.is-playing .gb-anim-popup-anchor {
     animation: none;
     opacity: 1;
     transform: none;

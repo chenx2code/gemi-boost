@@ -434,7 +434,7 @@
     "description": "Title of the in-page pre-export host permission guide."
   },
   "permGuideBody": {
-    "message": "Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links. Click the GemiBoost icon at top-right and click Allow — your download resumes automatically once confirmed.",
+    "message": "Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links.",
     "description": "Explanation in the in-page pre-export host permission guide."
   },
   "permGuideAnimSteps": {
