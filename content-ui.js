@@ -317,12 +317,8 @@ GemiBoost.UI = {
       audioFileLabel: t('audioFileLabel', null, 'Audio file'),
       videoFileLabel: t('videoFileLabel', null, 'Video file'),
       exportSectionTitle: t('exportSectionTitle', null, 'Export Preferences'),
-      settingPromptNumberTitle: t('settingPromptNumberTitle', null, 'Prompt numbers'),
-      settingPromptNumberDesc: t('settingPromptNumberDesc', null, 'Add sequence numbers (e.g., ## 1.) to prompt headings'),
       settingBundleAssetsTitle: t('settingBundleAssetsTitle', null, 'Include attachments (ZIP)'),
       settingBundleAssetsDescOn: t('settingBundleAssetsDescOn', null, 'Save images, videos, files & Canvas in a ZIP'),
-      settingNotificationsTitle: t('settingNotificationsTitle', null, 'Desktop notifications'),
-      settingNotificationsDesc: t('settingNotificationsDesc', null, 'Notify when generation is complete (background only)'),
       imagePermInlineNotice: t('imagePermInlineNotice', null, 'Allow access to download images, or images will be skipped'),
       imagePermAllowBtn: t('imagePermAllowBtn', null, 'Allow'),
       permPromptTitle: t('permPromptTitle', null, 'Allow downloading chat images?'),
@@ -2111,7 +2107,7 @@ GemiBoost.UI = {
       });
 
       const miniPopCard = createEl('div', { className: 'gb-anim-pop-card' }, [
-        buildBlurredRow('link', strings.settingPromptNumberTitle, strings.settingPromptNumberDesc, false),
+        buildBlurredRow('link', 'Prompt numbers', 'Add sequence numbers (e.g., ## 1.) to prompt headings', false),
         createEl('div', { className: 'gb-anim-pop-divider' }),
         createEl('div', { className: 'gb-anim-pop-row has-sub' }, [
           createEl('div', { className: 'gb-anim-pop-icon' }, createSvgIcon('bundle', { width: '16', height: '16' })),
@@ -2133,7 +2129,7 @@ GemiBoost.UI = {
           ])
         ]),
         createEl('div', { className: 'gb-anim-pop-divider' }),
-        buildBlurredRow('account', strings.settingNotificationsTitle, strings.settingNotificationsDesc, true)
+        buildBlurredRow('account', 'Desktop notifications', 'Notify when generation is complete (background only)', true)
       ]);
 
       const miniPopup = createEl('div', { className: 'gb-anim-pop' }, [

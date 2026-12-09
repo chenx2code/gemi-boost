@@ -1404,7 +1404,6 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  min-height: 68px;
 }
 
 .gb-anim-pop-row.has-sub {
@@ -1414,6 +1413,7 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 .gb-anim-pop-row.is-blurred {
   filter: blur(3.4px);
   opacity: 0.72;
+  pointer-events: none;
 }
 
 .gb-anim-pop-icon {
