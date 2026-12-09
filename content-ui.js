@@ -331,12 +331,9 @@ GemiBoost.UI = {
       permGuideAnimDone: t('permGuideAnimDone', null, 'Allowed — auto-resuming ZIP'),
       permPromptDenyBtn: t('permPromptDenyBtn', null, 'Deny'),
       permGuideOkBtn: t('permGuideOkBtn', null, 'OK'),
-      permGuideWaitingTitle: t('permGuideWaitingTitle', null, 'Waiting for top-right permission…'),
-      permGuideWaitingDesc: t(
-        'permGuideWaitingDesc',
-        null,
-        'Click the GemiBoost icon and click "Allow" — ZIP download resumes automatically'
-      )
+      permGuideWaitingTitle: t('permGuideWaitingTitle', null, 'Waiting: click GemiBoost icon to allow'),
+      permGuideWaitingCancelBtn: t('permGuideWaitingCancelBtn', null, 'Cancel'),
+      permGuideWaitingCancelTitle: t('permGuideWaitingCancelTitle', null, 'Cancel waiting')
     };
   },
 
@@ -2007,16 +2004,26 @@ GemiBoost.UI = {
         finish('cancelled', { unregister: true });
       }, 300000);
 
-      const getExtIconNode = (className) => {
+      const getExtIconNode = (className, size = 16) => {
         try {
           if (typeof chrome.runtime.getURL === 'function') {
             return createEl('img', {
               className,
-              attrs: { src: chrome.runtime.getURL('icons/icon48.png'), alt: '' }
+              attrs: {
+                src: chrome.runtime.getURL('icons/icon48.png'),
+                alt: '',
+                width: String(size),
+                height: String(size),
+                'aria-hidden': 'true'
+              }
             });
           }
         } catch (e) {}
-        return createSvgIcon('image', { width: '16', height: '16' });
+        return createSvgIcon('image', {
+          class: className,
+          width: String(size),
+          height: String(size)
+        });
       };
 
       const buildBlurredRow = (iconName, titleText, descText, isSwitchOn) =>
@@ -2036,15 +2043,16 @@ GemiBoost.UI = {
         isWaitingMode = true;
         removeBackdrop();
 
-        const toastCloseBtn = createEl(
-          'button',
-          {
-            className: 'gb-perm-waiting-close',
-            attrs: { type: 'button', title: strings.closeTitle, 'aria-label': strings.closeTitle }
-          },
-          createSvgIcon('close', { width: '14', height: '14' })
-        );
-        toastCloseBtn.addEventListener('click', () => finish('cancelled', { unregister: true }));
+        const toastCancelBtn = createEl('button', {
+          className: 'gb-perm-waiting-cancel-btn',
+          text: strings.permGuideWaitingCancelBtn,
+          attrs: {
+            type: 'button',
+            title: strings.permGuideWaitingCancelTitle,
+            'aria-label': strings.permGuideWaitingCancelTitle
+          }
+        });
+        toastCancelBtn.addEventListener('click', () => finish('cancelled', { unregister: true }));
 
         waitingToast = createEl(
           'div',
@@ -2054,12 +2062,10 @@ GemiBoost.UI = {
             attrs: { role: 'status', 'aria-live': 'polite' }
           },
           [
-            createEl('div', { className: 'gb-perm-waiting-badge', text: '!', attrs: { 'aria-hidden': 'true' } }),
-            createEl('div', { className: 'gb-perm-waiting-body' }, [
-              createEl('span', { className: 'gb-perm-waiting-title', text: strings.permGuideWaitingTitle }),
-              createEl('span', { className: 'gb-perm-waiting-desc', text: strings.permGuideWaitingDesc })
-            ]),
-            toastCloseBtn
+            getExtIconNode('gb-perm-waiting-icon', 17),
+            createEl('span', { className: 'gb-perm-waiting-text', text: strings.permGuideWaitingTitle }),
+            createEl('span', { className: 'gb-perm-waiting-sep', attrs: { 'aria-hidden': 'true' } }),
+            toastCancelBtn
           ]
         );
         document.body.appendChild(waitingToast);

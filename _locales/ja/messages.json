@@ -454,11 +454,15 @@
     "description": "エクスポート前画像権限ガイドの閉じるボタンラベル。"
   },
   "permGuideWaitingTitle": {
-    "message": "右上の拡張機能からの許可を待機中…",
-    "description": "OK を押した後に表示される待機トーストの見出し。"
+    "message": "許可待ち：GemiBoost アイコンから許可",
+    "description": "OK を押した後に上部へ表示される待機カプセルの 1 行テキスト。"
   },
-  "permGuideWaitingDesc": {
-    "message": "右上の GemiBoost アイコンから「許可」をクリックすると、自動で ZIP ダウンロードが再開されます",
-    "description": "OK を押した後に表示される待機トーストの説明。"
+  "permGuideWaitingCancelBtn": {
+    "message": "キャンセル",
+    "description": "待機カプセル右側のテキストキャンセルボタンのラベル。"
+  },
+  "permGuideWaitingCancelTitle": {
+    "message": "待機をキャンセル",
+    "description": "待機カプセルのキャンセルボタンのツールチップとアクセシブルラベル。"
   }
 }

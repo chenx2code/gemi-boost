@@ -454,11 +454,15 @@
     "description": "导出前图片权限引导浮层的确认收起按钮。"
   },
   "permGuideWaitingTitle": {
-    "message": "等待右上角授权中…",
-    "description": "点击好的之后在页面角落显示的等待授权提示条标题。"
+    "message": "等待授权：点击 GemiBoost 图标允许",
+    "description": "点击好的之后在页面顶部显示的等待授权单行胶囊文案。"
   },
-  "permGuideWaitingDesc": {
-    "message": "请点右上角 GemiBoost 图标并点「允许」，确认后将自动继续下载 ZIP",
-    "description": "点击好的之后在页面角落显示的等待授权提示条说明。"
+  "permGuideWaitingCancelBtn": {
+    "message": "取消",
+    "description": "等待授权单行胶囊右侧文字取消按钮文案。"
+  },
+  "permGuideWaitingCancelTitle": {
+    "message": "取消等待",
+    "description": "等待授权单行胶囊取消按钮的提示与无障碍标签。"
   }
 }

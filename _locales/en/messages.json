@@ -454,11 +454,15 @@
     "description": "Non-blocking acknowledge button label in the pre-export permission guide."
   },
   "permGuideWaitingTitle": {
-    "message": "Waiting for top-right permission…",
-    "description": "Title of the non-blocking waiting toast after clicking OK."
+    "message": "Waiting: click GemiBoost icon to allow",
+    "description": "Single-line text of the top-bar waiting capsule shown after clicking OK."
   },
-  "permGuideWaitingDesc": {
-    "message": "Click the GemiBoost icon and click \"Allow\" — ZIP download resumes automatically",
-    "description": "Subtitle of the non-blocking waiting toast after clicking OK."
+  "permGuideWaitingCancelBtn": {
+    "message": "Cancel",
+    "description": "Visible label on the text cancel button inside the waiting capsule."
+  },
+  "permGuideWaitingCancelTitle": {
+    "message": "Cancel waiting",
+    "description": "Tooltip and accessible label for the cancel button on the waiting capsule."
   }
 }

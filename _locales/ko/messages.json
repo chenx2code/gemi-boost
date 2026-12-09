@@ -454,11 +454,15 @@
     "description": "내보내기 전 이미지 권한 안내 모달의 확인 버튼 레이블."
   },
   "permGuideWaitingTitle": {
-    "message": "오른쪽 상단 권한 허용 대기 중…",
-    "description": "확인 클릭 후 화면 모서리에 표시되는 대기 안내 제목."
+    "message": "권한 대기 중: GemiBoost 아이콘에서 허용",
+    "description": "확인 클릭 후 상단에 표시되는 대기 캡슐의 한 줄 안내 문구."
   },
-  "permGuideWaitingDesc": {
-    "message": "오른쪽 상단 GemiBoost 아이콘에서 '허용'을 클릭하면 ZIP 다운로드가 자동으로 재개됩니다",
-    "description": "확인 클릭 후 화면 모서리에 표시되는 대기 안내 설명."
+  "permGuideWaitingCancelBtn": {
+    "message": "취소",
+    "description": "대기 캡슐 오른쪽 텍스트 취소 버튼 레이블."
+  },
+  "permGuideWaitingCancelTitle": {
+    "message": "대기 취소",
+    "description": "대기 캡슐 취소 버튼의 툴팁 및 접근성 레이블."
   }
 }

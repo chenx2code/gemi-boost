@@ -73,6 +73,11 @@
   --gb-perm-breath-low: rgba(217, 119, 6, 0.02);
   --gb-perm-breath-peak: rgba(217, 119, 6, 0.14);
   --gb-perm-btn-ring: rgba(11, 87, 208, 0.28);
+  --gb-perm-waiting-bg: rgba(255, 255, 255, 0.90);
+  --gb-perm-waiting-border: rgba(15, 23, 42, 0.09);
+  --gb-perm-waiting-shadow: 0 6px 20px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
+  --gb-perm-waiting-sep: rgba(15, 23, 42, 0.14);
+  --gb-perm-waiting-cancel-hover: rgba(15, 23, 42, 0.06);
 }
 
 /* Locale-scoped CJK font fallbacks placed ahead of system-ui/Segoe UI so CJK UI renders consistently while isolating TC/JA/KO glyphs */
@@ -205,6 +210,11 @@
     --gb-perm-breath-low: rgba(253, 214, 99, 0.03);
     --gb-perm-breath-peak: rgba(253, 214, 99, 0.16);
     --gb-perm-btn-ring: rgba(168, 199, 250, 0.34);
+    --gb-perm-waiting-bg: rgba(30, 32, 37, 0.88);
+    --gb-perm-waiting-border: rgba(255, 255, 255, 0.11);
+    --gb-perm-waiting-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    --gb-perm-waiting-sep: rgba(255, 255, 255, 0.18);
+    --gb-perm-waiting-cancel-hover: rgba(255, 255, 255, 0.10);
   }
 }
 
@@ -266,6 +276,11 @@ body[data-theme="dark"],
   --gb-perm-breath-low: rgba(253, 214, 99, 0.03);
   --gb-perm-breath-peak: rgba(253, 214, 99, 0.16);
   --gb-perm-btn-ring: rgba(168, 199, 250, 0.34);
+  --gb-perm-waiting-bg: rgba(30, 32, 37, 0.88);
+  --gb-perm-waiting-border: rgba(255, 255, 255, 0.11);
+  --gb-perm-waiting-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --gb-perm-waiting-sep: rgba(255, 255, 255, 0.18);
+  --gb-perm-waiting-cancel-hover: rgba(255, 255, 255, 0.10);
 }
 
 /* Main Push Container */
@@ -1687,80 +1702,124 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   background-color: var(--gb-perm-primary-hover);
 }
 
-/* Non-blocking bottom-right waiting toast after clicking OK */
+/* Non-blocking top-bar frosted-glass waiting capsule after clicking OK */
 .gb-perm-waiting-toast {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  top: 8px;
+  right: 120px;
   z-index: 999998;
-  width: min(360px, calc(100vw - 32px));
-  border-radius: 16px;
-  padding: 12px 14px;
-  background-color: var(--gb-perm-dialog-bg);
-  border: 1px solid var(--gb-border);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  height: 36px;
+  max-width: calc(100vw - 136px);
+  border-radius: 999px;
+  padding: 0 7px 0 10px;
+  background: var(--gb-perm-waiting-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--gb-perm-waiting-border);
+  box-shadow: var(--gb-perm-waiting-shadow);
   font-family: var(--gb-font-family);
   color: var(--gb-text-primary);
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  animation: gemiboost-scale-in 0.18s cubic-bezier(0.2, 0, 0, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
 }
 
-.gb-perm-waiting-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background-color: #d97706;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 24px;
-  text-align: center;
+@media (max-width: 640px) {
+  .gb-perm-waiting-toast {
+    top: 56px;
+    right: 16px;
+    max-width: calc(100vw - 32px);
+  }
+}
+
+.gb-perm-waiting-icon {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
   flex-shrink: 0;
-  margin-top: 1px;
+  max-width: none;
+  object-fit: contain;
 }
 
-.gb-perm-waiting-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.gb-perm-waiting-title {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
+.gb-perm-waiting-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.25;
   color: var(--gb-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
-.gb-perm-waiting-desc {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--gb-text-secondary);
+.gb-perm-waiting-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--gb-perm-waiting-sep);
+  flex-shrink: 0;
 }
 
-.gb-perm-waiting-close {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+.gb-perm-waiting-cancel-btn {
   border: none;
-  padding: 0;
   background: transparent;
-  color: var(--gb-text-tertiary);
+  color: var(--gb-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  height: 24px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 8px;
+  margin: 0 0 0 -1px;
+  border-radius: 999px;
   cursor: pointer;
-  display: flex;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
-.gb-perm-waiting-close:hover {
-  background-color: var(--gb-item-hover);
+.gb-perm-waiting-cancel-btn:hover,
+.gb-perm-waiting-cancel-btn:focus-visible {
+  background: var(--gb-perm-waiting-cancel-hover);
   color: var(--gb-text-primary);
+}
+
+.gb-perm-waiting-cancel-btn:focus-visible {
+  outline: 2px solid var(--gb-perm-primary);
+  outline-offset: 1px;
+}
+
+.gb-perm-waiting-cancel-btn:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gb-perm-waiting-toast {
+    animation: gemiboost-scale-in 0.18s cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+
+@media (forced-colors: active) {
+  .gb-perm-waiting-toast {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+
+  .gb-perm-waiting-sep {
+    background: CanvasText;
+  }
+
+  .gb-perm-waiting-cancel-btn {
+    color: ButtonText;
+  }
 }
 
 @keyframes gbAnimCursorMove {
@@ -1858,6 +1917,10 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   .gb-perm-anim-box.is-playing .gb-anim-badge,
   .gb-perm-anim-box.is-playing .gb-anim-perm-wrap {
     animation: none;
+  }
+
+  .gb-perm-waiting-cancel-btn:active {
+    transform: none;
   }
 }
 
