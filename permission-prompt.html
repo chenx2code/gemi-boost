@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GemiBoost</title>
+  <link rel="stylesheet" href="permission-prompt.css">
+</head>
+<body>
+  <main class="dialog-shell">
+    <div class="dialog-top">
+      <div class="dialog-icon-circle" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/>
+        </svg>
+      </div>
+      <h1 class="dialog-title" id="permPromptTitle" data-i18n="permPromptTitle">Allow downloading chat images?</h1>
+    </div>
+
+    <p class="dialog-body" id="permPromptBody" data-i18n="permPromptBody">Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links.</p>
+
+    <div class="dialog-warn-msg hidden" id="declinedMsg" role="alert" data-i18n="permPromptDeclinedRetry">Permission not granted. Click Allow to retry, or Deny to skip images.</div>
+
+    <div class="dialog-actions">
+      <button type="button" class="dialog-btn dialog-btn-secondary" id="denyBtn" data-i18n="permPromptDenyBtn">Deny</button>
+      <button type="button" class="dialog-btn dialog-btn-primary" id="allowBtn" data-i18n="permPromptAllowBtn">Allow</button>
+    </div>
+  </main>
+
+  <script src="content-config.js"></script>
+  <script src="i18n.js"></script>
+  <script src="permission-prompt.js"></script>
+</body>
+</html>

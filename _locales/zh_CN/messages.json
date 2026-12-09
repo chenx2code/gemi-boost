@@ -428,5 +428,25 @@
   "defaultConversationTitle": {
     "message": "未命名对话",
     "description": "对话无标题时的默认导出标题与文件名。"
+  },
+  "permPromptTitle": {
+    "message": "允许下载对话中的图片？",
+    "description": "导出前图片权限弹窗标题。"
+  },
+  "permPromptBody": {
+    "message": "只需授权一次，后续导出会自动将图片打包为 ZIP。若拒绝，将跳过图片并仅保留链接。",
+    "description": "导出前图片权限弹窗说明正文。"
+  },
+  "permPromptDeclinedRetry": {
+    "message": "未获得图片权限，可点击「允许」重试，或点击「拒绝」跳过图片导出。",
+    "description": "用户在浏览器权限框拒绝授权后显示的重试提示。"
+  },
+  "permPromptAllowBtn": {
+    "message": "允许",
+    "description": "导出前图片权限弹窗的主确认按钮。"
+  },
+  "permPromptDenyBtn": {
+    "message": "拒绝",
+    "description": "导出前图片权限弹窗的拒绝按钮。"
   }
 }

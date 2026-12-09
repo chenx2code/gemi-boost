@@ -428,5 +428,25 @@
   "defaultConversationTitle": {
     "message": "無題の会話",
     "description": "タイトル未設定時のデフォルト会話タイトルおよびファイル名。"
+  },
+  "permPromptTitle": {
+    "message": "チャット内の画像をダウンロードしますか？",
+    "description": "エクスポート前の画像権限プロンプトのタイトル。"
+  },
+  "permPromptBody": {
+    "message": "一度許可すると、今後のエクスポートで画像が自動的に ZIP に同梱されます。拒否した場合、画像はスキップされリンクのみ残ります。",
+    "description": "エクスポート前の画像権限プロンプトの説明文。"
+  },
+  "permPromptDeclinedRetry": {
+    "message": "画像の権限が付与されませんでした。「許可」で再試行するか、「拒否」で画像をスキップして続行できます。",
+    "description": "ブラウザの権限プロンプトが拒否された後に表示される再試行バナー。"
+  },
+  "permPromptAllowBtn": {
+    "message": "許可",
+    "description": "エクスポート前の画像権限プロンプトの許可ボタンラベル。"
+  },
+  "permPromptDenyBtn": {
+    "message": "拒否",
+    "description": "エクスポート前の画像権限プロンプトの拒否ボタンラベル。"
   }
 }

@@ -62,6 +62,289 @@ function concatUint8Chunks(chunks, totalLength) {
 }
 
 const notificationTabs = new Map();
+const PERM_PROMPT_SESSION_KEY = 'gemiboost_perm_prompt_state';
+const PERM_PROMPT_WIDTH = 392;
+const PERM_PROMPT_HEIGHT = 220;
+
+let fallbackPromptState = null;
+let promptQueue = Promise.resolve();
+
+function runPromptTask(fn) {
+  const next = promptQueue.then(fn, fn);
+  promptQueue = next.catch(() => {});
+  return next;
+}
+
+function getStorageSession() {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage?.session) {
+      return chrome.storage.session;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function storageSessionGet(key) {
+  const session = getStorageSession();
+  if (!session || typeof session.get !== 'function') {
+    return Promise.resolve(
+      fallbackPromptState
+        ? { windowId: fallbackPromptState.windowId, waiters: [...(fallbackPromptState.waiters || [])] }
+        : null
+    );
+  }
+  return new Promise((resolve) => {
+    try {
+      const maybePromise = session.get([key], (res) => {
+        if (chrome.runtime?.lastError) {
+          resolve(fallbackPromptState);
+          return;
+        }
+        resolve(res && res[key] ? res[key] : null);
+      });
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(
+          (res) => resolve(res && res[key] ? res[key] : null),
+          () => resolve(fallbackPromptState)
+        );
+      }
+    } catch (e) {
+      resolve(fallbackPromptState);
+    }
+  });
+}
+
+function storageSessionSet(key, val) {
+  fallbackPromptState = val ? { windowId: val.windowId, waiters: [...(val.waiters || [])] } : null;
+  const session = getStorageSession();
+  if (!session || typeof session.set !== 'function') {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    try {
+      const maybePromise = session.set({ [key]: val }, () => resolve());
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(() => resolve(), () => resolve());
+      }
+    } catch (e) {
+      resolve();
+    }
+  });
+}
+
+function storageSessionRemove(key) {
+  fallbackPromptState = null;
+  const session = getStorageSession();
+  if (!session || typeof session.remove !== 'function') {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    try {
+      const maybePromise = session.remove([key], () => resolve());
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(() => resolve(), () => resolve());
+      }
+    } catch (e) {
+      resolve();
+    }
+  });
+}
+
+function windowsGet(windowId) {
+  return new Promise((resolve) => {
+    try {
+      if (!chrome.windows?.get || typeof windowId !== 'number') {
+        resolve(null);
+        return;
+      }
+      chrome.windows.get(windowId, (win) => {
+        if (chrome.runtime?.lastError || !win) {
+          resolve(null);
+          return;
+        }
+        resolve(win);
+      });
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+function windowsGetLastFocused() {
+  return new Promise((resolve) => {
+    try {
+      if (!chrome.windows?.getLastFocused) {
+        resolve(null);
+        return;
+      }
+      chrome.windows.getLastFocused((win) => {
+        if (chrome.runtime?.lastError || !win) {
+          resolve(null);
+          return;
+        }
+        resolve(win);
+      });
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+function windowsUpdate(windowId, updateInfo) {
+  return new Promise((resolve) => {
+    try {
+      if (!chrome.windows?.update || typeof windowId !== 'number') {
+        resolve(false);
+        return;
+      }
+      chrome.windows.update(windowId, updateInfo, (win) => {
+        resolve(!chrome.runtime?.lastError && Boolean(win));
+      });
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+function windowsCreate(createData) {
+  return new Promise((resolve) => {
+    try {
+      if (!chrome.windows?.create) {
+        resolve(null);
+        return;
+      }
+      chrome.windows.create(createData, (win) => {
+        if (chrome.runtime?.lastError || !win) {
+          resolve(null);
+          return;
+        }
+        resolve(win);
+      });
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+function notifyWaiters(waiters, outcome) {
+  if (!Array.isArray(waiters) || waiters.length === 0) return;
+  for (const waiter of waiters) {
+    if (!waiter || typeof waiter.tabId !== 'number' || !waiter.requestId) continue;
+    try {
+      if (chrome.tabs?.sendMessage) {
+        const maybePromise = chrome.tabs.sendMessage(
+          waiter.tabId,
+          {
+            type: 'IMAGE_PERMISSION_PROMPT_RESULT',
+            requestId: waiter.requestId,
+            outcome
+          },
+          () => {
+            void chrome.runtime?.lastError;
+          }
+        );
+        if (maybePromise && typeof maybePromise.catch === 'function') {
+          maybePromise.catch(() => {});
+        }
+      }
+    } catch (e) {}
+  }
+}
+
+async function createCenteredPromptWindow(promptUrl) {
+  const baseOpts = {
+    url: promptUrl,
+    type: 'popup',
+    width: PERM_PROMPT_WIDTH,
+    height: PERM_PROMPT_HEIGHT,
+    focused: true
+  };
+
+  const parentWin = await windowsGetLastFocused();
+  if (
+    parentWin &&
+    typeof parentWin.left === 'number' &&
+    typeof parentWin.top === 'number' &&
+    typeof parentWin.width === 'number' &&
+    typeof parentWin.height === 'number' &&
+    parentWin.state !== 'minimized'
+  ) {
+    // Preserve negative multi-monitor coordinates and fall back to default placement if rejected
+    const left = Math.round(parentWin.left + (parentWin.width - PERM_PROMPT_WIDTH) / 2);
+    const top = Math.round(parentWin.top + (parentWin.height - PERM_PROMPT_HEIGHT) / 2);
+    const positionedWin = await windowsCreate({ ...baseOpts, left, top });
+    if (positionedWin) return positionedWin;
+  }
+
+  return windowsCreate(baseOpts);
+}
+
+function openOrFocusPermissionPrompt({ requestId, tabId }) {
+  return runPromptTask(async () => {
+    if (!requestId || typeof tabId !== 'number') {
+      return { ok: false };
+    }
+
+    const state = await storageSessionGet(PERM_PROMPT_SESSION_KEY);
+    if (state && typeof state.windowId === 'number') {
+      const existingWin = await windowsGet(state.windowId);
+      if (existingWin) {
+        const waiters = Array.isArray(state.waiters) ? [...state.waiters] : [];
+        if (!waiters.some((w) => w.requestId === requestId && w.tabId === tabId)) {
+          waiters.push({ requestId, tabId });
+        }
+        await storageSessionSet(PERM_PROMPT_SESSION_KEY, { windowId: state.windowId, waiters });
+        await windowsUpdate(state.windowId, { focused: true });
+        return { ok: true, reused: true, windowId: state.windowId };
+      }
+
+      await storageSessionRemove(PERM_PROMPT_SESSION_KEY);
+      notifyWaiters(state.waiters, 'dismissed');
+    }
+
+    const promptPath = `permission-prompt.html?requestId=${encodeURIComponent(requestId)}`;
+    const promptUrl = chrome.runtime?.getURL ? chrome.runtime.getURL(promptPath) : promptPath;
+    const createdWin = await createCenteredPromptWindow(promptUrl);
+    if (!createdWin || typeof createdWin.id !== 'number') {
+      return { ok: false };
+    }
+
+    await storageSessionSet(PERM_PROMPT_SESSION_KEY, {
+      windowId: createdWin.id,
+      waiters: [{ requestId, tabId }]
+    });
+    return { ok: true, reused: false, windowId: createdWin.id };
+  });
+}
+
+function settlePermissionPrompt({ expectedWindowId, removedWindowId, requestId, outcome }) {
+  return runPromptTask(async () => {
+    const state = await storageSessionGet(PERM_PROMPT_SESSION_KEY);
+    if (!state || typeof state.windowId !== 'number') {
+      return { settled: false };
+    }
+
+    if (typeof removedWindowId === 'number' && removedWindowId !== state.windowId) {
+      return { settled: false };
+    }
+
+    if (typeof expectedWindowId === 'number') {
+      if (expectedWindowId !== state.windowId) {
+        return { settled: false };
+      }
+    } else if (typeof removedWindowId !== 'number') {
+      const matchesWaiter = Array.isArray(state.waiters) && state.waiters.some((w) => w.requestId === requestId);
+      if (!matchesWaiter) {
+        return { settled: false };
+      }
+    }
+
+    // Clear persisted prompt state before messaging/closing so windows.onRemoved does not emit duplicate dismissed
+    await storageSessionRemove(PERM_PROMPT_SESSION_KEY);
+    notifyWaiters(state.waiters, outcome);
+    return { settled: true };
+  });
+}
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (sender && chrome.runtime?.id && sender.id && sender.id !== chrome.runtime.id) {
@@ -83,6 +366,30 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       sendResponse({ granted: false });
       return;
     }
+  }
+
+  if (request && request.type === 'OPEN_IMAGE_PERMISSION_PROMPT') {
+    openOrFocusPermissionPrompt({
+      requestId: request.requestId,
+      tabId: sender?.tab?.id
+    }).then(
+      (res) => sendResponse(res),
+      () => sendResponse({ ok: false })
+    );
+    return true;
+  }
+
+  if (request && request.type === 'RESOLVE_IMAGE_PERMISSION_PROMPT') {
+    const validOutcome = request.outcome === 'granted' ? 'granted' : 'denied';
+    settlePermissionPrompt({
+      expectedWindowId: sender?.tab?.windowId,
+      requestId: request.requestId,
+      outcome: validOutcome
+    }).then(
+      (res) => sendResponse({ ok: Boolean(res?.settled) }),
+      () => sendResponse({ ok: false })
+    );
+    return true;
   }
 
   if (request && request.type === 'GENERATION_COMPLETE') {
@@ -338,3 +645,13 @@ chrome.notifications.onClicked.addListener((notificationId) => {
 chrome.notifications.onClosed.addListener((notificationId) => {
   notificationTabs.delete(notificationId);
 });
+
+// Resolve any active pre-export permission prompt as dismissed if user closes its popup window
+if (chrome.windows?.onRemoved?.addListener) {
+  chrome.windows.onRemoved.addListener((removedWindowId) => {
+    settlePermissionPrompt({
+      removedWindowId,
+      outcome: 'dismissed'
+    });
+  });
+}

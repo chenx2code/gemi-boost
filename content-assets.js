@@ -193,12 +193,12 @@ window.GemiBoost = window.GemiBoost || {};
     const rawUrl = String(url || '').replace(/[\r\n]+/g, '');
     // Avoid turning massive Base64 data URIs or empty URLs into broken/bloated links
     if (!rawUrl || /^data:/i.test(rawUrl)) {
-      const textCore = `🖼️ ${safeAlt}${noteSuffix}`;
+      const textCore = `${safeAlt}${noteSuffix}`;
       return isTableCell ? textCore : `> ${textCore}`;
     }
 
     const safeUrl = encodeMarkdownHrefUrl(rawUrl, isTableCell);
-    const linkCore = `🖼️ [${safeAlt}](${safeUrl})${noteSuffix}`;
+    const linkCore = `[${safeAlt}](${safeUrl})${noteSuffix}`;
     return isTableCell ? linkCore : `> ${linkCore}`;
   }
 

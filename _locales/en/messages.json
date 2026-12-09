@@ -428,5 +428,25 @@
   "defaultConversationTitle": {
     "message": "Untitled Conversation",
     "description": "Fallback conversation title and export filename when no title is available."
+  },
+  "permPromptTitle": {
+    "message": "Allow downloading chat images?",
+    "description": "Title of the pre-export host permission prompt window."
+  },
+  "permPromptBody": {
+    "message": "Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links.",
+    "description": "Body explanation in the pre-export host permission prompt window."
+  },
+  "permPromptDeclinedRetry": {
+    "message": "Permission not granted. Click Allow to retry, or Deny to skip images.",
+    "description": "Warning banner shown when user declines the browser host permission prompt."
+  },
+  "permPromptAllowBtn": {
+    "message": "Allow",
+    "description": "Primary confirm button label in the pre-export permission prompt window."
+  },
+  "permPromptDenyBtn": {
+    "message": "Deny",
+    "description": "Secondary decline button label in the pre-export permission prompt window."
   }
 }

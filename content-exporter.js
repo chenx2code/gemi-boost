@@ -91,7 +91,21 @@ GemiBoost.Exporter = {
       let assetCount = 0;
       let totalBytes = 0;
 
-      // 4. Resolve non-text assets into a ZIP archive if enabled and any assets succeed
+      // 4. Pre-flight host permission check when Google images are queued for ZIP bundling
+      if (assetCollector && this.hasGoogleImagesInTasks(assetCollector, markdown)) {
+        const hasPerm = await this.checkAssetPermissions();
+        if (!hasPerm) {
+          const permOutcome = await this.requestImagePermissionViaPrompt({ isRouteChanged });
+          if (permOutcome === 'aborted' || permOutcome === 'dismissed' || isRouteChanged()) {
+            if (GemiBoost.UI) {
+              GemiBoost.UI.setExportButtonState('idle');
+            }
+            return;
+          }
+        }
+      }
+
+      // 5. Resolve non-text assets into a ZIP archive if enabled and any assets succeed
       if (assetCollector && assetCollector.tasks.length > 0) {
         const bundleRes = await GemiBoost.Assets.resolveAll(assetCollector, {
           chatId,
@@ -183,6 +197,109 @@ GemiBoost.Exporter = {
       this.isExporting = false;
       GemiBoost.Extractor?.clearPageAccountInfo?.();
     }
+  },
+
+  // Check whether any queued image task in the exported Markdown targets a Google-hosted image
+  hasGoogleImagesInTasks: function (assetCollector, markdown) {
+    if (!assetCollector || !Array.isArray(assetCollector.tasks) || typeof markdown !== 'string') {
+      return false;
+    }
+    const isGoogleImg = GemiBoost.Assets?.isGoogleImageUrl;
+    if (typeof isGoogleImg !== 'function') {
+      return false;
+    }
+    return assetCollector.tasks.some(
+      (task) => task && task.kind === 'image' && isGoogleImg(task.rawUrl) && markdown.includes(task.placeholder)
+    );
+  },
+
+  // Query background service worker for optional host permission status
+  checkAssetPermissions: function () {
+    return new Promise((resolve) => {
+      try {
+        if (typeof chrome === 'undefined' || !chrome.runtime?.id || typeof chrome.runtime.sendMessage !== 'function') {
+          resolve(false);
+          return;
+        }
+        chrome.runtime.sendMessage({ type: 'CHECK_ASSET_PERMISSIONS' }, (reply) => {
+          if (chrome.runtime?.lastError) {
+            resolve(false);
+            return;
+          }
+          resolve(Boolean(reply && reply.granted));
+        });
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  },
+
+  // Open or focus the lightweight extension permission window and await its outcome
+  requestImagePermissionViaPrompt: function ({ isRouteChanged } = {}) {
+    if (
+      typeof chrome === 'undefined' ||
+      !chrome.runtime?.id ||
+      typeof chrome.runtime.sendMessage !== 'function' ||
+      typeof chrome.runtime.onMessage?.addListener !== 'function'
+    ) {
+      return Promise.resolve('denied');
+    }
+
+    const requestId = `perm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let routePoll = null;
+
+      const onMessage = (msg) => {
+        if (msg && msg.type === 'IMAGE_PERMISSION_PROMPT_RESULT' && msg.requestId === requestId) {
+          finish(msg.outcome || 'dismissed');
+        }
+      };
+
+      const cleanup = () => {
+        try {
+          chrome.runtime.onMessage.removeListener(onMessage);
+        } catch (e) {}
+        if (routePoll) {
+          clearInterval(routePoll);
+          routePoll = null;
+        }
+      };
+
+      const finish = (outcome) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(outcome);
+      };
+
+      try {
+        chrome.runtime.onMessage.addListener(onMessage);
+      } catch (e) {
+        finish('denied');
+        return;
+      }
+
+      if (typeof isRouteChanged === 'function') {
+        routePoll = setInterval(() => {
+          if (isRouteChanged()) {
+            finish('aborted');
+          }
+        }, 150);
+      }
+
+      try {
+        chrome.runtime.sendMessage({ type: 'OPEN_IMAGE_PERMISSION_PROMPT', requestId }, (reply) => {
+          if (settled) return;
+          if (chrome.runtime?.lastError || !reply || reply.ok === false) {
+            finish('denied');
+          }
+        });
+      } catch (e) {
+        finish('denied');
+      }
+    });
   },
 
   // Check and trigger sync if older turns might not be loaded into DOM (returns Promise<boolean>)

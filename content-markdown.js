@@ -449,7 +449,7 @@ GemiBoost.Markdown = {
           isTableCell ? /[ ()<>|]/g : /[ ()<>]/g,
           (ch) => ({ ' ': '%20', '(': '%28', ')': '%29', '<': '%3C', '>': '%3E', '|': '%7C' }[ch] || ch)
         );
-        line = isTableCell ? `🖼️ [${safeLabel}](${cleanUrl})` : `> 🖼️ [${safeLabel}](${cleanUrl})`;
+        line = isTableCell ? `[${safeLabel}](${cleanUrl})` : `> [${safeLabel}](${cleanUrl})`;
       }
       return isTableCell ? line : `\n\n${line}\n\n`;
     }

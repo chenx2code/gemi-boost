@@ -1,0 +1,234 @@
+/* permission-prompt.css - Minimalist MD3 permission prompt matching GemiBoost Popup */
+
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/noto-sans-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/noto-sans-latin-500.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Noto Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/noto-sans-latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', 'Noto Sans', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+
+  --md-sys-color-surface: #ffffff;
+  --md-sys-color-surface-container-high: #f0f4f9;
+  --md-sys-color-primary: #0b57d0;
+  --md-sys-color-primary-hover: #0842a0;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-on-surface: #1f1f1f;
+  --md-sys-color-on-surface-variant: #444746;
+  --md-sys-color-icon-bg: #e8f0fe;
+  --md-sys-color-secondary-hover: #e2e8f2;
+  --md-sys-color-warn-bg: #fef7e0;
+  --md-sys-color-warn-border: #f6d57a;
+  --md-sys-color-warn-text: #8a5300;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --md-sys-color-surface: #131314;
+    --md-sys-color-surface-container-high: #282a2c;
+    --md-sys-color-primary: #a8c7fa;
+    --md-sys-color-primary-hover: #d3e3fd;
+    --md-sys-color-on-primary: #00325b;
+    --md-sys-color-on-surface: #e3e3e3;
+    --md-sys-color-on-surface-variant: #9aa0a6;
+    --md-sys-color-icon-bg: rgba(168, 199, 250, 0.14);
+    --md-sys-color-secondary-hover: #35383b;
+    --md-sys-color-warn-bg: rgba(253, 214, 99, 0.12);
+    --md-sys-color-warn-border: rgba(253, 214, 99, 0.35);
+    --md-sys-color-warn-text: #fdd663;
+  }
+}
+
+:root[data-theme="dark"] {
+  --md-sys-color-surface: #131314;
+  --md-sys-color-surface-container-high: #282a2c;
+  --md-sys-color-primary: #a8c7fa;
+  --md-sys-color-primary-hover: #d3e3fd;
+  --md-sys-color-on-primary: #00325b;
+  --md-sys-color-on-surface: #e3e3e3;
+  --md-sys-color-on-surface-variant: #9aa0a6;
+  --md-sys-color-icon-bg: rgba(168, 199, 250, 0.14);
+  --md-sys-color-secondary-hover: #35383b;
+  --md-sys-color-warn-bg: rgba(253, 214, 99, 0.12);
+  --md-sys-color-warn-border: rgba(253, 214, 99, 0.35);
+  --md-sys-color-warn-text: #fdd663;
+}
+
+:root:lang(zh),
+:root:lang(zh-CN),
+:root:lang(zh-Hans) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', 'Noto Sans', Roboto, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+:root:lang(zh-TW),
+:root:lang(zh-HK),
+:root:lang(zh-MO),
+:root:lang(zh-Hant) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', 'Noto Sans', Roboto, 'Noto Sans TC', 'PingFang TC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', 'Microsoft JhengHei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+:root:lang(ja) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', 'Noto Sans', Roboto, 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+:root:lang(ko) {
+  --gb-font-family: 'Google Sans', 'Google Sans Text', 'Noto Sans', Roboto, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  background-color: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--gb-font-family);
+  overflow-x: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dialog-shell {
+  padding: 20px 22px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dialog-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dialog-icon-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--md-sys-color-icon-bg);
+  color: var(--md-sys-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dialog-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--md-sys-color-on-surface);
+}
+
+.dialog-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.dialog-warn-msg {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background-color: var(--md-sys-color-warn-bg);
+  border: 1px solid var(--md-sys-color-warn-border);
+  color: var(--md-sys-color-warn-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.dialog-warn-msg.hidden {
+  display: none;
+}
+
+/* Default order: [Deny] [Allow] (matches macOS native permission dialog) */
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Windows / Linux / ChromeOS: reverse to [Allow] [Deny] (matches Chrome native permission dialog) */
+body.platform-win .dialog-actions {
+  flex-direction: row-reverse;
+}
+
+.dialog-btn {
+  min-width: 76px;
+  height: 36px;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+
+.dialog-btn:active {
+  transform: scale(0.97);
+}
+
+.dialog-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.dialog-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.dialog-btn-secondary {
+  padding: 0 18px;
+  font-weight: 500;
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+.dialog-btn-secondary:hover:not(:disabled) {
+  background-color: var(--md-sys-color-secondary-hover);
+}
+
+.dialog-btn-primary {
+  padding: 0 20px;
+  font-weight: 600;
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.dialog-btn-primary:hover:not(:disabled) {
+  background-color: var(--md-sys-color-primary-hover);
+}

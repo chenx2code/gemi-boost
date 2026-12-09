@@ -428,5 +428,25 @@
   "defaultConversationTitle": {
     "message": "未命名對話",
     "description": "對話無標題時的預設匯出標題與檔名。"
+  },
+  "permPromptTitle": {
+    "message": "允許下載對話中的圖片？",
+    "description": "匯出前圖片權限彈窗標題。"
+  },
+  "permPromptBody": {
+    "message": "只需授權一次，後續匯出會自動將圖片打包為 ZIP。若拒絕，將略過圖片並僅保留連結。",
+    "description": "匯出前圖片權限彈窗說明正文。"
+  },
+  "permPromptDeclinedRetry": {
+    "message": "未取得圖片權限，可點擊「允許」重試，或點擊「拒絕」略過圖片匯出。",
+    "description": "使用者在瀏覽器權限框拒絕授權後顯示的重試提示。"
+  },
+  "permPromptAllowBtn": {
+    "message": "允許",
+    "description": "匯出前圖片權限彈窗的主確認按鈕。"
+  },
+  "permPromptDenyBtn": {
+    "message": "拒絕",
+    "description": "匯出前圖片權限彈窗的拒絕按鈕。"
   }
 }
