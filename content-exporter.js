@@ -69,9 +69,7 @@ GemiBoost.Exporter = {
 
       const shouldBundle = settings.bundleAssets !== false && Boolean(GemiBoost.Assets && GemiBoost.Zip);
       const assetCollector = shouldBundle
-        ? GemiBoost.Assets.createCollector({
-            includeVideos: settings.includeVideosInZip !== false
-          })
+        ? GemiBoost.Assets.createCollector()
         : null;
 
       // 2. Extract conversation turns from live DOM (delegated to Extractor)
@@ -395,8 +393,7 @@ GemiBoost.Exporter = {
           includeLink: false,
           includeAccount: false,
           includePromptNumber: true,
-          bundleAssets: true,
-          includeVideosInZip: true
+          bundleAssets: true
         });
       }
     });

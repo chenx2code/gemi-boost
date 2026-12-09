@@ -48,40 +48,24 @@
     "description": "是否在提問標題前加上輪次序號開關說明。"
   },
   "settingBundleAssetsTitle": {
-    "message": "打包媒體與 Canvas",
+    "message": "打包附件 (ZIP)",
     "description": "是否將圖片、影片、檔案與 Canvas 打包為 ZIP 開關標題。"
   },
-  "settingBundleAssetsDesc": {
-    "message": "匯出時自動收齊圖片、影片、檔案與 Canvas 進 ZIP",
-    "description": "是否將非文字產物打包為 ZIP 開關說明。"
+  "settingBundleAssetsDescOn": {
+    "message": "將圖片、影片、檔案與 Canvas 一起打包為 ZIP",
+    "description": "開啟打包附件進 ZIP 時的開關副標題。"
   },
-  "settingIncludeVideosTitle": {
-    "message": "ZIP 中包含生成影片",
-    "description": "是否在 ZIP 中包含生成影片開關標題。"
+  "settingBundleAssetsDescOff": {
+    "message": "僅匯出純 Markdown 文字 (.md)",
+    "description": "關閉打包附件進 ZIP 時的開關副標題。"
   },
-  "settingIncludeVideosDesc": {
-    "message": "將 Veo 生成影片下載至 assets/（單檔 ≤ 80 MB）",
-    "description": "是否在 ZIP 中包含生成影片開關說明。"
+  "imagePermInlineNotice": {
+    "message": "需授權才能下載圖片，否則將略過圖片",
+    "description": "缺少圖片讀取權限時在打包附件下方顯示的從屬提示文字。"
   },
-  "imagePermTitle": {
-    "message": "讀取 Google 圖片",
-    "description": "選填圖片主機權限狀態列標題。"
-  },
-  "imagePermGrantedDesc": {
-    "message": "已允許：高畫質生成圖將自動封裝進 ZIP",
-    "description": "已授予 Google 圖片讀取權限時的狀態說明。"
-  },
-  "imagePermMissingDesc": {
-    "message": "授予瀏覽器本機讀取權限以打包生成圖片",
-    "description": "未授予 Google 圖片讀取權限時的狀態說明。"
-  },
-  "imagePermGrantBtn": {
+  "imagePermAllowBtn": {
     "message": "允許",
     "description": "請求 Google 圖片讀取權限的按鈕文字。"
-  },
-  "imagePermGrantedBtn": {
-    "message": "已允許",
-    "description": "已取得 Google 圖片讀取權限時的按鈕文字。"
   },
   "notificationSectionTitle": {
     "message": "通知設定",
@@ -252,7 +236,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "有 $COUNT$ 張圖片保留為外連網址，請開啟擴充功能設定並點擊「允許」以離線打包生成圖片。",
+    "message": "有 $COUNT$ 張圖片保留為外連網址，請開啟擴充功能設定並在「打包附件 (ZIP)」下方點擊「允許」以離線打包圖片。",
     "description": "因缺少選填主機權限而跳過打包生成圖片時的提示列文字。",
     "placeholders": {
       "count": {

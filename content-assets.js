@@ -1190,7 +1190,6 @@ window.GemiBoost = window.GemiBoost || {};
         perTurnSeq: new Map(),
         refCounter: 0,
         taskCounter: 0,
-        includeVideos: options.includeVideos !== false,
         accountIndex,
 
         nextTurnSeq: function (turnIndex, kind) {
@@ -1381,11 +1380,6 @@ window.GemiBoost = window.GemiBoost || {};
         const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, task.kind);
         const fallbackName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}${defaultExt}`;
         task._fallbackName = fallbackName;
-        if (!collector.includeVideos && task.kind === 'video') {
-          results.set(task.id, { status: 'failed', reason: 'disabled', displayName: fallbackName });
-          completedCount++;
-          continue;
-        }
         if (!task.rawUrl) {
           results.set(task.id, { status: 'failed', reason: 'missing_url', displayName: fallbackName });
           completedCount++;

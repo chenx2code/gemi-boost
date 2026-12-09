@@ -48,40 +48,24 @@
     "description": "프롬프트 제목에 순번을 붙이는 설정 설명."
   },
   "settingBundleAssetsTitle": {
-    "message": "미디어 및 Canvas ZIP 묶기",
+    "message": "첨부 파일 포함 (ZIP)",
     "description": "이미지, 동영상, 파일, Canvas를 ZIP으로 묶는 설정 제목."
   },
-  "settingBundleAssetsDesc": {
-    "message": "내보낼 때 이미지·동영상·파일·Canvas를 ZIP에 포함",
-    "description": "비텍스트 결과물을 ZIP으로 묶는 설정 설명."
+  "settingBundleAssetsDescOn": {
+    "message": "이미지, 동영상, 파일 및 Canvas를 ZIP으로 묶어 저장",
+    "description": "ZIP 첨부 묶기 기능이 켜졌을 때 표시되는 설명."
   },
-  "settingIncludeVideosTitle": {
-    "message": "ZIP에 동영상 포함",
-    "description": "생성된 동영상을 ZIP에 포함하는 설정 제목."
+  "settingBundleAssetsDescOff": {
+    "message": "순수 Markdown 텍스트(.md)만 내보내기",
+    "description": "ZIP 첨부 묶기 기능이 꺼졌을 때 표시되는 설명."
   },
-  "settingIncludeVideosDesc": {
-    "message": "Veo 생성 동영상을 assets/에 저장 (개당 80 MB 이하)",
-    "description": "생성된 동영상을 ZIP에 포함하는 설정 설명."
+  "imagePermInlineNotice": {
+    "message": "이미지를 다운로드하려면 권한이 필요합니다 (미허용 시 건너뜀)",
+    "description": "Google 이미지 호스트 권한이 없을 때 표시되는 하위 안내 문구."
   },
-  "imagePermTitle": {
-    "message": "Google 이미지 접근",
-    "description": "선택적 Google 이미지 호스트 권한 행 제목."
-  },
-  "imagePermGrantedDesc": {
-    "message": "허용됨: 고화질 생성 이미지가 ZIP에 함께 저장됩니다",
-    "description": "Google 이미지 접근 권한이 허용된 경우의 상태 설명."
-  },
-  "imagePermMissingDesc": {
-    "message": "생성 이미지를 로컬에 저장하기 위한 브라우저 권한",
-    "description": "Google 이미지 접근 권한이 없는 경우의 상태 설명."
-  },
-  "imagePermGrantBtn": {
+  "imagePermAllowBtn": {
     "message": "허용",
     "description": "Google 이미지 접근 권한 요청 버튼 텍스트."
-  },
-  "imagePermGrantedBtn": {
-    "message": "허용됨",
-    "description": "Google 이미지 접근 권한이 이미 허용된 경우의 버튼 텍스트."
   },
   "notificationSectionTitle": {
     "message": "알림 설정",
@@ -252,7 +236,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "이미지 $COUNT$개가 외부 링크로 유지되었습니다. 확장 프로그램 설정에서 '허용'을 클릭해 이미지를 ZIP에 포함하세요.",
+    "message": "이미지 $COUNT$개가 외부 링크로 유지되었습니다. 확장 프로그램 설정에서 '첨부 파일 포함 (ZIP)' 아래의 '허용'을 클릭해 이미지를 ZIP에 포함하세요.",
     "description": "선택적 호스트 권한이 없어 Google 이미지를 건너뛰었을 때 표시되는 안내 배너.",
     "placeholders": {
       "count": {

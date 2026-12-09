@@ -1358,6 +1358,7 @@ GemiBoost.Storage = {
       if (raw) {
         const parsed = { ...defaults, ...JSON.parse(raw) };
         delete parsed.includeThinking;
+        delete parsed.includeVideosInZip;
         return parsed;
       }
     } catch (e) {}
@@ -1383,6 +1384,7 @@ GemiBoost.Storage = {
           if (res[key] && typeof res[key] === 'object') {
             const merged = { ...defaults, ...res[key] };
             delete merged.includeThinking;
+            delete merged.includeVideosInZip;
             let backfilled = false;
             if (!Array.isArray(res[key].obsidianFolderHistory) && Array.isArray(res.obsidianFolderHistory)) {
               merged.obsidianFolderHistory = res.obsidianFolderHistory;
@@ -1454,7 +1456,6 @@ GemiBoost.Storage = {
       includeAccount: !!settings.includeAccount,
       includePromptNumber: settings.includePromptNumber !== undefined ? !!settings.includePromptNumber : true,
       bundleAssets: settings.bundleAssets !== undefined ? !!settings.bundleAssets : true,
-      includeVideosInZip: settings.includeVideosInZip !== undefined ? !!settings.includeVideosInZip : true,
       enableNotifications: settings.enableNotifications !== undefined ? !!settings.enableNotifications : true,
       obsidianFolder: settings.obsidianFolder !== undefined ? String(settings.obsidianFolder) : 'Gemini',
       obsidianVault: settings.obsidianVault !== undefined ? String(settings.obsidianVault) : '',

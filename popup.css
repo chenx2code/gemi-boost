@@ -50,6 +50,8 @@
   --md-sys-color-switch-thumb-on: #ffffff;
   --md-sys-color-switch-check: #0b57d0;
   --md-sys-color-success: #137333;
+  --md-sys-color-perm-text: #8a5300;
+  --md-sys-color-perm-dot: #d97706;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -73,6 +75,8 @@
     --md-sys-color-switch-thumb-on: #00325b;
     --md-sys-color-switch-check: #a8c7fa;
     --md-sys-color-success: #81c995;
+    --md-sys-color-perm-text: #fdd663;
+    --md-sys-color-perm-dot: #fdd663;
   }
 }
 
@@ -96,6 +100,8 @@
   --md-sys-color-switch-thumb-on: #00325b;
   --md-sys-color-switch-check: #a8c7fa;
   --md-sys-color-success: #81c995;
+  --md-sys-color-perm-text: #fdd663;
+  --md-sys-color-perm-dot: #fdd663;
 }
 
 /* Locale-scoped CJK font fallbacks placed ahead of system-ui/Segoe UI so CJK UI renders consistently while isolating TC/JA/KO glyphs */
@@ -290,32 +296,101 @@ body {
   filter: grayscale(0.5);
 }
 
-.m3-perm-btn {
+/* Unified parent + dependent permission sub-row group */
+.setting-item-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-item-group .setting-row.has-sub {
+  padding-bottom: 8px;
+}
+
+/* Box-free flush-aligned permission sub-row
+   Left edge: 60px = 14px row padding + 34px icon + 12px gap (matches .setting-title)
+   Right edge: 14px (matches .switch-container) */
+.perm-sub-wrap {
+  overflow: hidden;
+  max-height: 140px;
+  opacity: 1;
+  visibility: visible;
+  transition: max-height 0.24s cubic-bezier(0.2, 0, 0, 1), opacity 0.18s ease, visibility 0s linear 0s;
+}
+
+.perm-sub-wrap.is-hidden {
+  max-height: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: max-height 0.24s cubic-bezier(0.2, 0, 0, 1), opacity 0.18s ease, visibility 0s linear 0.24s;
+}
+
+.perm-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 14px 12px 60px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--md-sys-color-divider);
+}
+
+.perm-sub-text-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.perm-sub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--md-sys-color-perm-dot);
+  margin-top: 5px;
   flex-shrink: 0;
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--md-sys-color-primary);
-  background-color: var(--md-sys-color-icon-bg);
-  color: var(--md-sys-color-primary);
-  font-family: inherit;
+}
+
+.perm-sub-text {
   font-size: 11.5px;
   font-weight: 500;
+  line-height: 1.38;
+  color: var(--md-sys-color-perm-text);
+}
+
+.perm-allow-btn {
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 24px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-switch-thumb-on);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  box-shadow: 0 1px 2px rgba(11, 87, 208, 0.18);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease, transform 0.12s ease;
 }
 
-.m3-perm-btn:hover:not(:disabled) {
-  background-color: var(--md-sys-color-primary);
-  color: var(--md-sys-color-surface);
+.perm-allow-btn:hover {
+  background-color: var(--md-sys-color-primary-hover);
 }
 
-.m3-perm-btn.is-granted,
-.m3-perm-btn:disabled {
-  border-color: var(--md-sys-color-outline-variant);
-  background-color: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-success);
-  cursor: default;
+.perm-allow-btn:active {
+  transform: scale(0.96);
+}
+
+.perm-allow-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
 }
 
 .setting-field-row.is-disabled .m3-text-input {

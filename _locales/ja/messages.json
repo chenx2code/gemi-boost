@@ -48,40 +48,24 @@
     "description": "プロンプト見出しに連番を付ける設定の説明。"
   },
   "settingBundleAssetsTitle": {
-    "message": "メディアと Canvas を ZIP 化",
+    "message": "添付ファイルを ZIP に含める",
     "description": "画像・動画・ファイル・Canvas を ZIP にまとめる設定タイトル。"
   },
-  "settingBundleAssetsDesc": {
-    "message": "画像・動画・生成ファイル・Canvas を ZIP に同梱",
-    "description": "非テキスト成果物を ZIP に同梱する設定の説明。"
+  "settingBundleAssetsDescOn": {
+    "message": "画像・動画・ファイル・Canvas を ZIP にまとめます",
+    "description": "ZIP 同梱設定がオンのときの説明文。"
   },
-  "settingIncludeVideosTitle": {
-    "message": "ZIP に動画を含める",
-    "description": "生成動画を ZIP に含める設定タイトル。"
+  "settingBundleAssetsDescOff": {
+    "message": "Markdown テキスト (.md) のみエクスポート",
+    "description": "ZIP 同梱設定がオフのときの説明文。"
   },
-  "settingIncludeVideosDesc": {
-    "message": "Veo 生成動画を assets/ に保存（1件あたり 80 MB 以下）",
-    "description": "生成動画を ZIP に含める設定の説明。"
+  "imagePermInlineNotice": {
+    "message": "画像のダウンロードには許可が必要です（未許可時はスキップ）",
+    "description": "Google 画像ホスト権限が未付与のときに表示するインライン注記。"
   },
-  "imagePermTitle": {
-    "message": "Google 画像の読み取り",
-    "description": "オプションの画像ホスト権限行のタイトル。"
-  },
-  "imagePermGrantedDesc": {
-    "message": "許可済み：高解像度の生成画像を ZIP に保存します",
-    "description": "Google 画像読み取り権限が付与されているときの説明。"
-  },
-  "imagePermMissingDesc": {
-    "message": "生成画像をローカル保存するためのブラウザ権限",
-    "description": "Google 画像読み取り権限が未付与のときの説明。"
-  },
-  "imagePermGrantBtn": {
+  "imagePermAllowBtn": {
     "message": "許可",
     "description": "Google 画像読み取り権限を要求するボタン文言。"
-  },
-  "imagePermGrantedBtn": {
-    "message": "許可済み",
-    "description": "Google 画像読み取り権限が付与済みの場合のボタン文言。"
   },
   "notificationSectionTitle": {
     "message": "通知設定",
@@ -252,7 +236,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "$COUNT$ 件の画像は外部リンクのまま出力されました。拡張機能の設定から「許可」をクリックすると画像を ZIP に同梱できます。",
+    "message": "$COUNT$ 件の画像は外部リンクのまま出力されました。拡張機能の設定を開き、「添付ファイルを ZIP に含める」の下にある「許可」をクリックすると画像を ZIP に同梱できます。",
     "description": "オプションホスト権限がないため生成画像をスキップした際の通知バー文言。",
     "placeholders": {
       "count": {

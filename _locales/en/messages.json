@@ -48,40 +48,24 @@
     "description": "Setting description for numbering prompt headings in Markdown export."
   },
   "settingBundleAssetsTitle": {
-    "message": "Bundle media & Canvas",
+    "message": "Include attachments (ZIP)",
     "description": "Setting title for bundling images, videos, files, and Canvas into a ZIP archive."
   },
-  "settingBundleAssetsDesc": {
-    "message": "Package images, videos, files, and Canvas into a ZIP",
-    "description": "Setting description for bundling non-text assets into a ZIP archive."
+  "settingBundleAssetsDescOn": {
+    "message": "Save images, videos, files & Canvas in a ZIP",
+    "description": "Setting description when attachment bundling into ZIP is enabled."
   },
-  "settingIncludeVideosTitle": {
-    "message": "Include videos in ZIP",
-    "description": "Setting title for including generated videos in the exported ZIP archive."
+  "settingBundleAssetsDescOff": {
+    "message": "Export plain Markdown text only (.md)",
+    "description": "Setting description when attachment bundling into ZIP is disabled."
   },
-  "settingIncludeVideosDesc": {
-    "message": "Download generated Veo videos into assets/ (≤ 80 MB each)",
-    "description": "Setting description for including generated videos in the exported ZIP archive."
+  "imagePermInlineNotice": {
+    "message": "Allow access to download images, or images will be skipped",
+    "description": "Dependent inline notice under bundle toggle when Google image host permission is missing."
   },
-  "imagePermTitle": {
-    "message": "Google image access",
-    "description": "Title for optional Google image host permission row."
-  },
-  "imagePermGrantedDesc": {
-    "message": "Allowed: full-res Google images will be packed",
-    "description": "Status text when optional Google image permission has been granted."
-  },
-  "imagePermMissingDesc": {
-    "message": "Browser permission to save generated images locally",
-    "description": "Status text when optional Google image permission has not been granted."
-  },
-  "imagePermGrantBtn": {
+  "imagePermAllowBtn": {
     "message": "Allow",
-    "description": "Button text to request optional Google image host permission."
-  },
-  "imagePermGrantedBtn": {
-    "message": "Allowed",
-    "description": "Button text when optional Google image host permission is already granted."
+    "description": "Button text to grant optional Google image host permission."
   },
   "notificationSectionTitle": {
     "message": "Notifications",
@@ -252,7 +236,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings and click Allow under Google image access.",
+    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings and click Allow under \"Include attachments (ZIP)\".",
     "description": "Banner notice shown when generated Google images were skipped due to missing optional permission.",
     "placeholders": {
       "count": {
