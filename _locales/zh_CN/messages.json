@@ -245,6 +245,18 @@
       }
     }
   },
+  "imageFallbackPermissionNotice": {
+    "message": "未下载：在 GemiBoost 中允许图片权限后可自动打包",
+    "description": "因缺少可选主机权限跳过图片下载时，附加在降级链接后的简短说明。"
+  },
+  "imageFallbackSizeLimitNotice": {
+    "message": "未下载：图片超过大小限制",
+    "description": "因图片超过体积上限而跳过下载时，附加在降级链接后的简短说明。"
+  },
+  "imageFallbackDownloadFailedNotice": {
+    "message": "未下载：图片获取失败",
+    "description": "因网络或服务器错误跳过图片下载时，附加在降级链接后的简短说明。"
+  },
   "exportSuccess": {
     "message": "Markdown 已下载！",
     "description": "下载 Markdown 按钮成功态默认提示。"

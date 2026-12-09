@@ -149,6 +149,89 @@ window.GemiBoost = window.GemiBoost || {};
     '?': '%3F'
   };
 
+  function encodeMarkdownHrefUrl(rawUrl, isTableCell = false) {
+    const clean = String(rawUrl || '').replace(/[\r\n]+/g, '');
+    const re = isTableCell ? /[ ()<>|]/g : /[ ()<>]/g;
+    return clean.replace(re, (ch) => ({
+      ' ': '%20',
+      '(': '%28',
+      ')': '%29',
+      '<': '%3C',
+      '>': '%3E',
+      '|': '%7C'
+    }[ch] || ch));
+  }
+
+  function resolveImageFailureNotice(reason) {
+    const t = (key, fallback) =>
+      GemiBoost.I18n?.t ? GemiBoost.I18n.t(key, null, fallback) : fallback;
+    if (reason === 'permission_required') {
+      return t('imageFallbackPermissionNotice', 'Not downloaded — allow image access in GemiBoost to bundle');
+    }
+    if (reason === 'too_large' || reason === 'size_limit' || reason === 'total_limit') {
+      return t('imageFallbackSizeLimitNotice', 'Not downloaded — image exceeds size limit');
+    }
+    return t('imageFallbackDownloadFailedNotice', 'Not downloaded — failed to fetch image');
+  }
+
+  function formatFallbackImageMarkdown({
+    alt = 'Generated Image',
+    url = '',
+    reason = '',
+    isTableCell = false,
+    includeNotice = false
+  } = {}) {
+    const cleanText = (s) => {
+      const escaped = escapeMarkdownLabel(s);
+      return isTableCell ? escaped.replace(/\|/g, '\\|') : escaped;
+    };
+    const safeAlt = cleanText(alt || 'Generated Image') || 'Generated Image';
+    const noteSuffix = includeNotice
+      ? ` *(${cleanText(resolveImageFailureNotice(reason))})*`
+      : '';
+
+    const rawUrl = String(url || '').replace(/[\r\n]+/g, '');
+    // Avoid turning massive Base64 data URIs or empty URLs into broken/bloated links
+    if (!rawUrl || /^data:/i.test(rawUrl)) {
+      const textCore = `🖼️ ${safeAlt}${noteSuffix}`;
+      return isTableCell ? textCore : `> ${textCore}`;
+    }
+
+    const safeUrl = encodeMarkdownHrefUrl(rawUrl, isTableCell);
+    const linkCore = `🖼️ [${safeAlt}](${safeUrl})${noteSuffix}`;
+    return isTableCell ? linkCore : `> ${linkCore}`;
+  }
+
+  function replacePlaceholderAsBlock(md, placeholder, blockText) {
+    const parts = md.split(placeholder);
+    if (parts.length <= 1) return md;
+    let out = parts[0];
+    for (let i = 1; i < parts.length; i++) {
+      const before = out;
+      const after = parts[i];
+      if (before.length > 0) {
+        if (/\n{2,}$/.test(before)) {
+          // Blank line already present
+        } else if (/\n$/.test(before)) {
+          out += '\n';
+        } else {
+          out = before.replace(/[ \t]+$/, '') + '\n\n';
+        }
+      }
+      out += blockText;
+      if (after.length > 0) {
+        if (/^\n{2,}/.test(after)) {
+          out += after;
+        } else if (/^\n/.test(after)) {
+          out += '\n' + after;
+        } else {
+          out += '\n\n' + after.replace(/^[ \t]+/, '');
+        }
+      }
+    }
+    return out;
+  }
+
   function toMarkdownRelativeUrl(zipPath) {
     return './' + String(zipPath || '')
       .split('/')
@@ -1147,9 +1230,13 @@ window.GemiBoost = window.GemiBoost || {};
     }
 
     if (task.kind === 'image') {
-      const rawUrl = task.rawUrl || '';
-      const tableSafeRaw = isTableCell ? rawUrl.replace(/\|/g, '%7C') : rawUrl;
-      return `![${safeLabel(task.alt || 'Generated Image')}](${tableSafeRaw})`;
+      return formatFallbackImageMarkdown({
+        alt: task.alt || 'Generated Image',
+        url: task.rawUrl || '',
+        reason: result.reason || 'fetch_failed',
+        isTableCell,
+        includeNotice: true
+      });
     }
 
     const reason = result.reason || 'unavailable';
@@ -1174,6 +1261,8 @@ window.GemiBoost = window.GemiBoost || {};
     extractGeneratedFileName,
     extractCanvasLabel,
     toMarkdownRelativeUrl,
+    encodeMarkdownHrefUrl,
+    formatFallbackImageMarkdown,
     escapeMarkdownLabel,
     formatAssetReplacement,
 
@@ -1442,6 +1531,7 @@ window.GemiBoost = window.GemiBoost || {};
             : [task.rawUrl];
 
           let fetched = null;
+          let lastFailureReason = '';
           for (const url of candidates) {
             if (isAborted()) return;
             if (isGoogleImageUrl(url)) {
@@ -1458,6 +1548,9 @@ window.GemiBoost = window.GemiBoost || {};
                   results.set(task.id, { status: 'failed', reason: 'permission_required' });
                   return;
                 }
+                if (proxyErr?.message) {
+                  lastFailureReason = proxyErr.message;
+                }
               }
             } else {
               try {
@@ -1472,12 +1565,16 @@ window.GemiBoost = window.GemiBoost || {};
                   return { ...res, resolvedUrl: url };
                 });
                 break;
-              } catch (localErr) {}
+              } catch (localErr) {
+                if (localErr?.message) {
+                  lastFailureReason = localErr.message;
+                }
+              }
             }
           }
 
           if (!fetched) {
-            results.set(task.id, { status: 'failed', reason: 'fetch_failed' });
+            results.set(task.id, { status: 'failed', reason: lastFailureReason || 'fetch_failed' });
             return;
           }
           task._fetched = fetched;
@@ -1877,7 +1974,11 @@ window.GemiBoost = window.GemiBoost || {};
       for (const task of activeTasks) {
         const res = results.get(task.id) || { status: 'failed', reason: 'skipped' };
         const replacement = formatAssetReplacement(task, res, !!task.inTableCell, { profile });
-        finalMarkdown = finalMarkdown.split(task.placeholder).join(replacement);
+        if (!task.inTableCell && typeof replacement === 'string' && replacement.startsWith('> ')) {
+          finalMarkdown = replacePlaceholderAsBlock(finalMarkdown, task.placeholder, replacement);
+        } else {
+          finalMarkdown = finalMarkdown.split(task.placeholder).join(replacement);
+        }
       }
 
       const orderedEntries = zipEntries

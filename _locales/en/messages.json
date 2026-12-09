@@ -245,6 +245,18 @@
       }
     }
   },
+  "imageFallbackPermissionNotice": {
+    "message": "Not downloaded — allow image access in GemiBoost to bundle",
+    "description": "Inline note appended to skipped Google image fallback link when optional host permission is missing."
+  },
+  "imageFallbackSizeLimitNotice": {
+    "message": "Not downloaded — image exceeds size limit",
+    "description": "Inline note appended to skipped image fallback link when asset size limit is exceeded."
+  },
+  "imageFallbackDownloadFailedNotice": {
+    "message": "Not downloaded — failed to fetch image",
+    "description": "Inline note appended to skipped image fallback link when image download fails."
+  },
   "exportSuccess": {
     "message": "Markdown downloaded",
     "description": "Default success tooltip for the Markdown download button."

@@ -245,6 +245,18 @@
       }
     }
   },
+  "imageFallbackPermissionNotice": {
+    "message": "未下載：在 GemiBoost 中允許圖片權限後可自動打包",
+    "description": "因缺少選填主機權限略過圖片下載時，附加在降級連結後的簡短說明。"
+  },
+  "imageFallbackSizeLimitNotice": {
+    "message": "未下載：圖片超過大小限制",
+    "description": "因圖片超過體積上限而略過下載時，附加在降級連結後的簡短說明。"
+  },
+  "imageFallbackDownloadFailedNotice": {
+    "message": "未下載：圖片取得失敗",
+    "description": "因網路或伺服器錯誤略過圖片下載時，附加在降級連結後的簡短說明。"
+  },
   "exportSuccess": {
     "message": "已下載 Markdown 檔案",
     "description": "下載 Markdown 按鈕完成預設提示文字。"

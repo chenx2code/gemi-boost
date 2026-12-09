@@ -259,9 +259,7 @@ GemiBoost.Markdown = {
         });
         return context.inTableCell ? task.placeholder : `\n\n${task.placeholder}\n\n`;
       }
-      const escapedAlt = this.escapeMarkdownTextLabel(alt);
-      const mdImg = `![${escapedAlt}](${context.inTableCell ? src.replace(/\|/g, '%7C') : src})`;
-      return context.inTableCell ? mdImg : `\n\n${mdImg}\n\n`;
+      return this.formatFallbackImage(src, alt, Boolean(context.inTableCell), true);
     }
 
     if (tagName === 'generated-file') {
@@ -381,22 +379,25 @@ GemiBoost.Markdown = {
         return `${emoji} `;
       }
 
-      const alt = this.cleanImageAlt(rawAlt, 'image', false);
+      const fallbackAlt = this.cleanImageAlt(
+        rawAlt,
+        this.isGoogleAuthImageUrl(src) ? 'Generated Image' : 'image',
+        false
+      );
       if (context.assetCollector && GemiBoost.Assets?.isSupportedImageSrc?.(src)) {
         const liveEl = this.resolveLiveAssetNode(el, context);
         const task = context.assetCollector.registerTask({
           kind: 'image',
           element: liveEl,
           rawUrl: src,
-          alt,
+          alt: fallbackAlt,
           turnIndex: context.turnIndex || 1,
           inTableCell: Boolean(context.inTableCell)
         });
         return task.placeholder;
       }
 
-      const escapedAlt = this.escapeMarkdownTextLabel(alt);
-      return `![${escapedAlt}](${context.inTableCell ? src.replace(/\|/g, '%7C') : src})`;
+      return this.formatFallbackImage(src, fallbackAlt, Boolean(context.inTableCell), false);
     }
 
     // 15. Horizontal rules
@@ -421,6 +422,42 @@ GemiBoost.Markdown = {
       return context.assetCollector.refMap.get(refId);
     }
     return clonedEl;
+  },
+
+  isGoogleAuthImageUrl: function (rawUrl) {
+    if (GemiBoost.Assets?.isGoogleImageUrl) {
+      return GemiBoost.Assets.isGoogleImageUrl(rawUrl);
+    }
+    return /^https:\/\/(?:lh3\.google\.com|(?:[a-z0-9-]+\.)*googleusercontent\.com)\//i.test(String(rawUrl || ''));
+  },
+
+  // Render cookie-gated Google images as single-line links in pure-Markdown/Obsidian modes while leaving public images embedded
+  formatFallbackImage: function (src, alt, isTableCell = false, isBlockContainer = false) {
+    if (this.isGoogleAuthImageUrl(src)) {
+      let line;
+      if (GemiBoost.Assets?.formatFallbackImageMarkdown) {
+        line = GemiBoost.Assets.formatFallbackImageMarkdown({
+          alt,
+          url: src,
+          isTableCell,
+          includeNotice: false
+        });
+      } else {
+        const safeAlt = this.escapeMarkdownTextLabel(alt || 'Generated Image');
+        const safeLabel = isTableCell ? safeAlt.replace(/\|/g, '\\|') : safeAlt;
+        const cleanUrl = String(src || '').replace(/[\r\n]+/g, '').replace(
+          isTableCell ? /[ ()<>|]/g : /[ ()<>]/g,
+          (ch) => ({ ' ': '%20', '(': '%28', ')': '%29', '<': '%3C', '>': '%3E', '|': '%7C' }[ch] || ch)
+        );
+        line = isTableCell ? `🖼️ [${safeLabel}](${cleanUrl})` : `> 🖼️ [${safeLabel}](${cleanUrl})`;
+      }
+      return isTableCell ? line : `\n\n${line}\n\n`;
+    }
+
+    const escapedAlt = this.escapeMarkdownTextLabel(alt);
+    const safeSrc = isTableCell ? String(src || '').replace(/\|/g, '%7C') : String(src || '');
+    const mdImg = `![${escapedAlt}](${safeSrc})`;
+    return isBlockContainer && !isTableCell ? `\n\n${mdImg}\n\n` : mdImg;
   },
 
   escapeMarkdownTextLabel: function (text) {

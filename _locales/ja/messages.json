@@ -245,6 +245,18 @@
       }
     }
   },
+  "imageFallbackPermissionNotice": {
+    "message": "未ダウンロード（GemiBoost で画像アクセスを許可すると同梱されます）",
+    "description": "オプションホスト権限未付与のため画像をスキップした際のフォールバックリンク注記。"
+  },
+  "imageFallbackSizeLimitNotice": {
+    "message": "未ダウンロード（サイズ上限を超過）",
+    "description": "サイズ上限超過により画像をスキップした際のフォールバックリンク注記。"
+  },
+  "imageFallbackDownloadFailedNotice": {
+    "message": "未ダウンロード（画像の取得に失敗）",
+    "description": "取得エラーにより画像をスキップした際のフォールバックリンク注記。"
+  },
   "exportSuccess": {
     "message": "Markdown をダウンロードしました",
     "description": "Markdown ダウンロード完了時のデフォルトツールチップ。"
