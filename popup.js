@@ -211,6 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const shouldShowPermSub = hasBundleDecision && isBundling && hasGoogleImagePermission === false;
     if (permSubWrap) {
       permSubWrap.classList.toggle('is-hidden', !shouldShowPermSub);
+      permSubWrap.classList.toggle('is-guided-breathing', Boolean(shouldShowPermSub && hasPendingPermWaiter));
     }
     if (bundleAssetsRow) {
       bundleAssetsRow.classList.toggle('has-sub', shouldShowPermSub);
@@ -353,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chrome.runtime.sendMessage({ type: 'GEMIBOOST_GET_IMAGE_PERM_WAITERS_STATE' }, (res) => {
         if (chrome.runtime?.lastError) return;
         hasPendingPermWaiter = Boolean(res && res.hasWaiters);
+        updateBundleAttachmentsUI();
         if (hasPendingPermWaiter) {
           maybeScrollToPermSub();
         }
@@ -446,6 +448,9 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
           hasGoogleImagePermission = Boolean(granted);
+          if (hasGoogleImagePermission) {
+            hasPendingPermWaiter = false;
+          }
           updateBundleAttachmentsUI();
           if (granted) {
             showSavedFeedback();
