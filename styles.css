@@ -1497,8 +1497,8 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 14px 10px 60px;
-  padding-top: 8px;
+  margin: 0 14px 0 60px;
+  padding: 9px 0 12px;
   border-top: 1px dashed var(--gb-perm-pop-divider);
 }
 

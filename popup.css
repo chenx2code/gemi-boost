@@ -338,8 +338,8 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 14px 12px 60px;
-  padding-top: 9px;
+  margin: 0 14px 0 60px;
+  padding: 9px 0 12px;
   border-top: 1px dashed var(--md-sys-color-divider);
 }
 
