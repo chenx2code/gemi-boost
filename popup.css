@@ -420,6 +420,10 @@ body {
   50% { transform: scale(1.3); opacity: 1; }
 }
 
+#permSubWrap:not(.is-hidden):not(.is-guided-breathing) #imagePermAllowBtn {
+  animation: permBtnGlow 1.2s ease-in-out 0.25s 1;
+}
+
 #permSubWrap.is-guided-breathing:not(.is-hidden) #imagePermAllowBtn {
   animation: permBtnGlow 2.4s ease-in-out infinite;
 }
@@ -432,7 +436,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   #permSubWrap.is-guided-breathing:not(.is-hidden),
   #permSubWrap.is-guided-breathing:not(.is-hidden) .perm-sub-dot,
-  #permSubWrap.is-guided-breathing:not(.is-hidden) #imagePermAllowBtn {
+  #permSubWrap.is-guided-breathing:not(.is-hidden) #imagePermAllowBtn,
+  #permSubWrap:not(.is-hidden):not(.is-guided-breathing) #imagePermAllowBtn {
     animation: none;
   }
 
