@@ -1167,7 +1167,7 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   border-radius: 24px;
-  padding: 20px 24px 18px;
+  padding: 18px 24px 16px;
   background-color: var(--gb-perm-dialog-bg);
   border: 1px solid var(--gb-border);
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.24);
@@ -1337,17 +1337,17 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 /* Steady un-animated resting position while JS measures target centers */
 .gb-anim-popup-anchor {
   position: absolute;
-  top: 32px;
+  top: 30px;
   left: 50%;
-  margin-left: -119px;
-  width: 238px;
+  margin-left: -108px;
+  width: 216px;
   pointer-events: none;
   transform-origin: top center;
 }
 
 .gb-anim-pop {
   width: 360px;
-  transform: scale(0.66);
+  transform: scale(0.60);
   transform-origin: top left;
   background-color: var(--gb-perm-pop-surface);
   border: 1px solid var(--gb-border);
@@ -1411,25 +1411,8 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 }
 
 .gb-anim-pop-row.is-blurred {
-  padding: 6px 14px;
-  max-height: 44px;
-  overflow: hidden;
   filter: blur(3.4px);
-  opacity: 0.7;
-}
-
-.gb-anim-pop-row.is-blurred .gb-anim-pop-icon {
-  width: 28px;
-  height: 28px;
-}
-
-.gb-anim-pop-row.is-blurred .gb-anim-pop-desc {
-  display: none;
-}
-
-.gb-anim-pop-row.is-blurred .gb-anim-switch {
-  transform: scale(0.86);
-  transform-origin: right center;
+  opacity: 0.72;
 }
 
 .gb-anim-pop-icon {
@@ -1874,5 +1857,16 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   .gb-perm-anim-box.is-playing .gb-anim-badge,
   .gb-perm-anim-box.is-playing .gb-anim-perm-wrap {
     animation: none;
+  }
+}
+
+@media (max-height: 720px) {
+  .gb-anim-popup-anchor {
+    width: 202px;
+    margin-left: -101px;
+  }
+
+  .gb-anim-pop {
+    transform: scale(0.56);
   }
 }

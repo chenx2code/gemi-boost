@@ -2219,7 +2219,7 @@ GemiBoost.UI = {
         const scaleY = animBox.offsetHeight && boxRect.height ? boxRect.height / animBox.offsetHeight : scaleX;
         if (popRect && popRect.height > 0) {
           const scaledPopupHeight = popRect.height / (scaleY || 1);
-          animBox.style.minHeight = `${Math.ceil(32 + scaledPopupHeight + 12)}px`;
+          animBox.style.minHeight = `${Math.ceil(30 + scaledPopupHeight + 8)}px`;
         }
         if (boxRect.width > 0 && boxRect.height > 0 && btnRect.width > 0 && iconRect.width > 0 && animBox.style.setProperty) {
           const iconX = (iconRect.left - boxRect.left + iconRect.width / 2) / scaleX;
