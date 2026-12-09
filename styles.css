@@ -1163,11 +1163,11 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 }
 
 .gb-perm-dialog {
-  width: min(440px, calc(100vw - 32px));
+  width: min(490px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   border-radius: 24px;
-  padding: 22px 24px 20px;
+  padding: 20px 24px 18px;
   background-color: var(--gb-perm-dialog-bg);
   border: 1px solid var(--gb-border);
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.24);
@@ -1175,7 +1175,7 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   color: var(--gb-text-primary);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   animation: gemiboost-scale-in 0.2s cubic-bezier(0.2, 0, 0, 1);
   -webkit-font-smoothing: antialiased;
 }
@@ -1238,7 +1238,7 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 .gb-perm-desc {
   margin: 0;
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 1.48;
   color: var(--gb-text-secondary);
 }
 
@@ -1246,21 +1246,21 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 .gb-perm-anim-box {
   position: relative;
   width: 100%;
-  min-height: 278px;
+  min-height: 215px;
   height: auto;
   border-radius: 16px;
   border: 1px solid var(--gb-border);
   background-color: var(--gb-perm-card-surface);
   overflow: hidden;
   user-select: none;
-  --gb-anim-icon-x: 334px;
-  --gb-anim-icon-y: 16px;
-  --gb-anim-btn-x: 266px;
-  --gb-anim-btn-y: 176px;
+  --gb-anim-icon-x: 376px;
+  --gb-anim-icon-y: 14px;
+  --gb-anim-btn-x: 294px;
+  --gb-anim-btn-y: 142px;
 }
 
 .gb-anim-chrome-bar {
-  height: 32px;
+  height: 28px;
   padding: 0 10px;
   display: flex;
   align-items: center;
@@ -1337,23 +1337,23 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 /* Steady un-animated resting position while JS measures target centers */
 .gb-anim-popup-anchor {
   position: absolute;
-  top: 38px;
+  top: 32px;
   left: 50%;
-  margin-left: -122px;
-  width: 245px;
+  margin-left: -119px;
+  width: 238px;
   pointer-events: none;
   transform-origin: top center;
 }
 
 .gb-anim-pop {
   width: 360px;
-  transform: scale(0.68);
+  transform: scale(0.66);
   transform-origin: top left;
   background-color: var(--gb-perm-pop-surface);
   border: 1px solid var(--gb-border);
   border-radius: 14px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
-  padding-bottom: 10px;
+  padding-bottom: 6px;
   overflow: hidden;
   font-family: var(--gb-font-family);
 }
@@ -1362,7 +1362,7 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px 6px;
+  padding: 8px 16px 4px;
 }
 
 .gb-anim-pop-brand-img {
@@ -1411,8 +1411,25 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 }
 
 .gb-anim-pop-row.is-blurred {
+  padding: 6px 14px;
+  max-height: 44px;
+  overflow: hidden;
   filter: blur(3.4px);
-  opacity: 0.72;
+  opacity: 0.7;
+}
+
+.gb-anim-pop-row.is-blurred .gb-anim-pop-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.gb-anim-pop-row.is-blurred .gb-anim-pop-desc {
+  display: none;
+}
+
+.gb-anim-pop-row.is-blurred .gb-anim-switch {
+  transform: scale(0.86);
+  transform-origin: right center;
 }
 
 .gb-anim-pop-icon {
@@ -1567,25 +1584,10 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   transform: translate(-50%, -50%) scale(0.4);
 }
 
-.gb-anim-step-label {
-  align-self: center;
-  max-width: 100%;
-  margin-top: -4px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background-color: var(--gb-perm-card-surface);
-  border: 1px solid var(--gb-border);
-  color: var(--gb-text-secondary);
-  font-size: 11.5px;
-  font-weight: 500;
-  line-height: 1.35;
-  text-align: center;
-}
-
 .gb-anim-success-toast {
   position: absolute;
   left: 50%;
-  top: calc(50% + 16px);
+  top: calc(50% + 14px);
   transform: translate(-50%, -50%) scale(0.92);
   display: inline-flex;
   align-items: center;
@@ -1632,9 +1634,27 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 .gb-perm-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   margin-top: 2px;
+}
+
+.gb-perm-actions-steps {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--gb-text-tertiary);
+  flex: 1;
+  min-width: 180px;
+}
+
+.gb-perm-actions-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .gb-perm-btn {

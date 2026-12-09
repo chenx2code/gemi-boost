@@ -2163,11 +2163,6 @@ GemiBoost.UI = {
         ]
       );
 
-      const stepCaption = createEl('div', {
-        className: 'gb-anim-step-label',
-        text: strings.permGuideAnimSteps
-      });
-
       const dialog = createEl(
         'div',
         {
@@ -2192,8 +2187,10 @@ GemiBoost.UI = {
           ]),
           createEl('p', { className: 'gb-perm-desc', text: strings.permGuideBody }),
           animBox,
-          stepCaption,
-          createEl('div', { className: 'gb-perm-actions' }, [denyBtn, okBtn])
+          createEl('div', { className: 'gb-perm-actions' }, [
+            createEl('span', { className: 'gb-perm-actions-steps', text: strings.permGuideAnimSteps }),
+            createEl('div', { className: 'gb-perm-actions-btns' }, [denyBtn, okBtn])
+          ])
         ]
       );
 
@@ -2210,7 +2207,7 @@ GemiBoost.UI = {
 
       document.body.appendChild(backdrop);
 
-      // Measure resting un-animated target rects (immune to entrance scale transforms) and size container to prevent bottom clipping
+      // Measure resting un-animated target rects (immune to entrance scale transforms) and size container compactly
       if (typeof animBox.getBoundingClientRect === 'function' && animBox.style) {
         const boxRect = animBox.getBoundingClientRect();
         const iconRect = extIconTarget.getBoundingClientRect();
@@ -2222,7 +2219,7 @@ GemiBoost.UI = {
         const scaleY = animBox.offsetHeight && boxRect.height ? boxRect.height / animBox.offsetHeight : scaleX;
         if (popRect && popRect.height > 0) {
           const scaledPopupHeight = popRect.height / (scaleY || 1);
-          animBox.style.minHeight = `${Math.ceil(38 + scaledPopupHeight + 18)}px`;
+          animBox.style.minHeight = `${Math.ceil(32 + scaledPopupHeight + 12)}px`;
         }
         if (boxRect.width > 0 && boxRect.height > 0 && btnRect.width > 0 && iconRect.width > 0 && animBox.style.setProperty) {
           const iconX = (iconRect.left - boxRect.left + iconRect.width / 2) / scaleX;
