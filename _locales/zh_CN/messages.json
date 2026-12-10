@@ -464,5 +464,13 @@
   "permGuideWaitingCancelTitle": {
     "message": "取消等待",
     "description": "等待授权单行胶囊取消按钮的提示与无障碍标签。"
+  },
+  "exportCancelAria": {
+    "message": "取消导出",
+    "description": "正在导出时停止按钮的无障碍标签与提示文案。"
+  },
+  "exportPackingZip": {
+    "message": "正在打包 ZIP…",
+    "description": "打包生成 ZIP 压缩包阶段的进度提示文案。"
   }
 }

@@ -78,6 +78,12 @@
   --gb-perm-waiting-shadow: 0 6px 20px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
   --gb-perm-waiting-sep: rgba(15, 23, 42, 0.14);
   --gb-perm-waiting-cancel-hover: rgba(15, 23, 42, 0.06);
+  --gb-danger: #d93025;
+  --gb-danger-bg: rgba(217, 48, 37, 0.11);
+  --gb-progress-card-bg: rgba(255, 255, 255, 0.96);
+  --gb-progress-card-border: rgba(15, 23, 42, 0.09);
+  --gb-progress-card-shadow: 0 8px 24px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --gb-progress-track-bg: rgba(15, 23, 42, 0.08);
 }
 
 /* Locale-scoped CJK font fallbacks placed ahead of system-ui/Segoe UI so CJK UI renders consistently while isolating TC/JA/KO glyphs */
@@ -95,7 +101,10 @@
 .gb-perm-dialog:lang(zh-Hans),
 .gb-perm-waiting-toast:lang(zh),
 .gb-perm-waiting-toast:lang(zh-CN),
-.gb-perm-waiting-toast:lang(zh-Hans) {
+.gb-perm-waiting-toast:lang(zh-Hans),
+.gb-export-progress-card:lang(zh),
+.gb-export-progress-card:lang(zh-CN),
+.gb-export-progress-card:lang(zh-Hans) {
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -119,7 +128,11 @@
 .gb-perm-waiting-toast:lang(zh-TW),
 .gb-perm-waiting-toast:lang(zh-HK),
 .gb-perm-waiting-toast:lang(zh-MO),
-.gb-perm-waiting-toast:lang(zh-Hant) {
+.gb-perm-waiting-toast:lang(zh-Hant),
+.gb-export-progress-card:lang(zh-TW),
+.gb-export-progress-card:lang(zh-HK),
+.gb-export-progress-card:lang(zh-MO),
+.gb-export-progress-card:lang(zh-Hant) {
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans TC', 'PingFang TC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', 'Microsoft JhengHei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -127,7 +140,8 @@
 #gemiboost-toc-inner:lang(ja),
 .gemiboost-modal-card:lang(ja),
 .gb-perm-dialog:lang(ja),
-.gb-perm-waiting-toast:lang(ja) {
+.gb-perm-waiting-toast:lang(ja),
+.gb-export-progress-card:lang(ja) {
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -135,7 +149,8 @@
 #gemiboost-toc-inner:lang(ko),
 .gemiboost-modal-card:lang(ko),
 .gb-perm-dialog:lang(ko),
-.gb-perm-waiting-toast:lang(ko) {
+.gb-perm-waiting-toast:lang(ko),
+.gb-export-progress-card:lang(ko) {
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -215,6 +230,12 @@
     --gb-perm-waiting-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
     --gb-perm-waiting-sep: rgba(255, 255, 255, 0.18);
     --gb-perm-waiting-cancel-hover: rgba(255, 255, 255, 0.10);
+    --gb-danger: #f28b82;
+    --gb-danger-bg: rgba(242, 139, 130, 0.16);
+    --gb-progress-card-bg: rgba(43, 44, 46, 0.96);
+    --gb-progress-card-border: rgba(255, 255, 255, 0.12);
+    --gb-progress-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
+    --gb-progress-track-bg: rgba(255, 255, 255, 0.12);
   }
 }
 
@@ -281,6 +302,12 @@ body[data-theme="dark"],
   --gb-perm-waiting-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
   --gb-perm-waiting-sep: rgba(255, 255, 255, 0.18);
   --gb-perm-waiting-cancel-hover: rgba(255, 255, 255, 0.10);
+  --gb-danger: #f28b82;
+  --gb-danger-bg: rgba(242, 139, 130, 0.16);
+  --gb-progress-card-bg: rgba(43, 44, 46, 0.96);
+  --gb-progress-card-border: rgba(255, 255, 255, 0.12);
+  --gb-progress-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
+  --gb-progress-track-bg: rgba(255, 255, 255, 0.12);
 }
 
 /* Main Push Container */
@@ -446,12 +473,69 @@ body[data-theme="dark"],
 .gemiboost-toc-obsidian-btn.is-loading {
   color: var(--gb-primary);
   background-color: var(--gb-primary-container);
-  cursor: default;
+  cursor: pointer;
 }
 
 .gemiboost-toc-obsidian-btn.is-loading {
   color: #7c3aed;
   background-color: rgba(124, 58, 237, 0.12);
+}
+
+.gb-action-spin-wrap {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gb-export-stop-icon {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.gb-export-stop-icon svg,
+.gemiboost-toc-obsidian-btn .gb-export-stop-icon svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+  transform: none;
+}
+
+.gemiboost-toc-export-btn.is-loading:hover,
+.gemiboost-toc-export-btn.is-loading:focus-visible,
+.gemiboost-toc-obsidian-btn.is-loading:hover,
+.gemiboost-toc-obsidian-btn.is-loading:focus-visible {
+  background-color: var(--gb-danger-bg);
+  color: var(--gb-danger);
+}
+
+.gemiboost-toc-export-btn.is-loading:focus-visible,
+.gemiboost-toc-obsidian-btn.is-loading:focus-visible {
+  outline: 2px solid var(--gb-danger);
+  outline-offset: 1px;
+}
+
+/* Fade spinner via opacity instead of display:none so compositor rotation never resets on unhover */
+.gemiboost-toc-export-btn.is-loading:hover .gemiboost-spinner-composited,
+.gemiboost-toc-export-btn.is-loading:focus-visible .gemiboost-spinner-composited,
+.gemiboost-toc-obsidian-btn.is-loading:hover .gemiboost-spinner-composited,
+.gemiboost-toc-obsidian-btn.is-loading:focus-visible .gemiboost-spinner-composited {
+  opacity: 0;
+}
+
+.gemiboost-toc-export-btn.is-loading:hover .gb-export-stop-icon,
+.gemiboost-toc-export-btn.is-loading:focus-visible .gb-export-stop-icon,
+.gemiboost-toc-obsidian-btn.is-loading:hover .gb-export-stop-icon,
+.gemiboost-toc-obsidian-btn.is-loading:focus-visible .gb-export-stop-icon {
+  opacity: 1;
 }
 
 /* Spinner GPU Animation */
@@ -464,6 +548,7 @@ body[data-theme="dark"],
   will-change: transform;
   transform: translateZ(0);
   animation: gemiboost-compositor-spin 0.85s linear infinite;
+  transition: opacity 0.12s ease;
 }
 
 .gemiboost-spinner-composited svg {
@@ -808,6 +893,131 @@ body[data-theme="dark"],
   background-color: var(--gb-btn-hover-bg);
   color: var(--gb-primary);
   box-shadow: none;
+}
+
+#gemiboost-toc-toggle.is-exporting {
+  color: var(--gb-primary);
+  background-color: var(--gb-primary-container);
+}
+
+.gb-toggle-export-ring {
+  position: absolute;
+  inset: 2px;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+  color: var(--gb-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gb-toggle-export-ring {
+    will-change: transform;
+    transform: translateZ(0);
+    animation: gemiboost-compositor-spin 1.15s linear infinite;
+  }
+}
+
+/* Top-layer minimal export progress card shown only while hovering/focusing loading export button */
+.gb-export-progress-card,
+.gb-export-progress-card * {
+  box-sizing: border-box;
+}
+
+.gb-export-progress-card {
+  position: fixed;
+  z-index: 999999;
+  pointer-events: none;
+  min-width: 188px;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--gb-progress-card-bg);
+  border: 1px solid var(--gb-progress-card-border);
+  box-shadow: var(--gb-progress-card-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-family: var(--gb-font-family);
+  color: var(--gb-text-primary);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+.gb-export-progress-card.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.gb-export-progress-text {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--gb-text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gb-export-progress-track {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--gb-progress-track-bg);
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.gb-export-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--gb-primary);
+  transition: width 0.25s ease;
+}
+
+.gb-export-progress-fill.is-indeterminate {
+  width: 45%;
+  opacity: 0.78;
+}
+
+@keyframes gbProgressIndeterminate {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(230%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gb-export-progress-fill.is-indeterminate {
+    opacity: 1;
+    will-change: transform;
+    animation: gbProgressIndeterminate 1.25s ease-in-out infinite;
+  }
+}
+
+@media (forced-colors: active) {
+  .gb-export-progress-card {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+
+  .gb-export-progress-track {
+    background: Canvas;
+    outline: 1px solid CanvasText;
+  }
+
+  .gb-export-progress-fill {
+    background: Highlight;
+  }
+
+  .gemiboost-toc-export-btn.is-loading:hover,
+  .gemiboost-toc-obsidian-btn.is-loading:hover {
+    outline: 1px solid Highlight;
+  }
 }
 
 /* --------- Fix native fixed elements being covered by TOC drawer --------- */

@@ -48,6 +48,17 @@ window.GemiBoost = window.GemiBoost || {};
       attrs: { viewBox: '0 0 24 24', width: '22', height: '22', fill: 'currentColor', 'aria-hidden': 'true' },
       shapes: ['M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z']
     },
+    stopSquare: {
+      attrs: { viewBox: '0 0 12 12', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: [{ tag: 'rect', x: '1.5', y: '1.5', width: '9', height: '9', rx: '2' }]
+    },
+    toggleExportRing: {
+      attrs: { viewBox: '0 0 36 36', width: '36', height: '36', fill: 'none', 'aria-hidden': 'true' },
+      shapes: [
+        { tag: 'circle', cx: '18', cy: '18', r: '16.5', stroke: 'currentColor', 'stroke-opacity': '0.18', 'stroke-width': '2' },
+        { tag: 'path', d: 'M18 1.5 A16.5 16.5 0 0 1 34.5 18', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round' }
+      ]
+    },
     check: {
       attrs: { viewBox: '0 0 24 24', width: '16', height: '16', fill: 'currentColor', 'aria-hidden': 'true' },
       shapes: ['M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z']
@@ -232,6 +243,14 @@ window.GemiBoost = window.GemiBoost || {};
     );
   }
 
+  // Build a spinner wrapper with an overlaid stop square revealed on hover/focus without resetting spin frames
+  function createCancellableSpinnerNode(iconName, attrsOverride = {}) {
+    return createEl('span', { className: 'gb-action-spin-wrap' }, [
+      createSpinnerNode(iconName, attrsOverride),
+      createEl('span', { className: 'gb-export-stop-icon', attrs: { 'aria-hidden': 'true' } }, createSvgIcon('stopSquare'))
+    ]);
+  }
+
   // Detect Material "more_vert" kebab menu icon via DOM text/attributes without serializing HTML
   function hasMoreVertIcon(btn) {
     if (!btn) return false;
@@ -269,6 +288,10 @@ GemiBoost.UI = {
   _cancelAnimation: null,
   _isNavigating: false,
   _btnTimers: { sync: null, export: null, obsidian: null },
+  _exportProgressState: null,
+  _exportProgressCardEl: null,
+  _isExportBtnHovered: false,
+  _isExportActive: false,
 
   // Resolve localized UI string via centralized _locales helper
   t: function (key, substitutions, fallback = '') {
@@ -293,6 +316,7 @@ GemiBoost.UI = {
       exportSyncing: t('exportSyncing', null, 'Syncing earlier history before download...'),
       exportLoading: t('exportLoading', null, 'Downloading Markdown file...'),
       exportSuccess: t('exportSuccess', null, 'Markdown downloaded'),
+      exportCancelAria: t('exportCancelAria', null, 'Cancel export'),
       obsidianIdle: t('obsidianIdle', null, 'Export to Obsidian'),
       obsidianSyncing: t('obsidianSyncing', null, 'Syncing earlier history for Obsidian...'),
       obsidianLoading: t('obsidianLoading', null, 'Exporting to Obsidian...'),
@@ -412,6 +436,9 @@ GemiBoost.UI = {
       btn.addEventListener('click', () => {
         if (cfg.onClick) cfg.onClick();
       });
+      if (cfg.id === GemiBoost.Config.DOM_IDS.EXPORT_BTN) {
+        this._bindExportProgressHover(btn);
+      }
       return btn;
     });
 
@@ -547,6 +574,7 @@ GemiBoost.UI = {
             toggleBtn.classList.add('gemiboost-native-btn');
             targetIconWrapper.parentElement.insertBefore(toggleBtn, targetIconWrapper);
           }
+          this._syncToggleExportRing();
           return toggleBtn;
         }
       }
@@ -561,6 +589,7 @@ GemiBoost.UI = {
           toggleBtn.classList.add('gemiboost-native-btn');
           topBarActions.insertBefore(toggleBtn, topBarActions.firstChild);
         }
+        this._syncToggleExportRing();
         return toggleBtn;
       }
     }
@@ -614,6 +643,12 @@ GemiBoost.UI = {
     const nextValue = `${normalizedOffset}px`;
     if (document.body.style.getPropertyValue('--gb-toc-top-offset') !== nextValue) {
       document.body.style.setProperty('--gb-toc-top-offset', nextValue);
+    }
+    if (this._exportProgressCardEl?.classList?.contains('is-visible')) {
+      const exportBtn = document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+      if (exportBtn) {
+        this._positionExportProgressCard(exportBtn);
+      }
     }
   },
 
@@ -685,12 +720,15 @@ GemiBoost.UI = {
       } else {
         container.classList.remove('panel-visible');
         document.body.classList.remove('gemiboost-toc-open');
+        this.hideExportProgressCard({ clearState: false });
       }
     } else {
       if (!show) {
         document.body.classList.remove('gemiboost-toc-open');
+        this.hideExportProgressCard({ clearState: false });
       }
     }
+    this._syncToggleExportRing();
   },
 
   // Detach active scroll spy listener from previous scroll container or window target
@@ -868,8 +906,212 @@ GemiBoost.UI = {
     }
 
     const finalTooltip = tooltip || cfg.defaultTooltip(state);
-    btn.setAttribute('title', finalTooltip);
-    btn.setAttribute('aria-label', finalTooltip);
+    if (nextGroup === 'spin' && cfg.omitSpinTitle) {
+      btn.removeAttribute('title');
+      btn.setAttribute('aria-label', cfg.spinAriaLabel || finalTooltip);
+    } else if (nextGroup === 'spin' && cfg.spinAriaLabel) {
+      btn.setAttribute('title', cfg.spinAriaLabel);
+      btn.setAttribute('aria-label', cfg.spinAriaLabel);
+    } else {
+      btn.setAttribute('title', finalTooltip);
+      btn.setAttribute('aria-label', finalTooltip);
+    }
+  },
+
+  // Safe selector matcher for :hover and :focus-visible checks
+  _matchesSelectorSafe: function (el, selector) {
+    try {
+      return Boolean(el && typeof el.matches === 'function' && el.matches(selector));
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // Bind hover/keyboard-focus listeners on the Markdown export button to reveal the progress card
+  _bindExportProgressHover: function (btn) {
+    if (!btn || btn.dataset?.gbProgressBound === '1') return;
+    if (btn.dataset) {
+      btn.dataset.gbProgressBound = '1';
+    }
+    btn.addEventListener('mouseenter', () => {
+      this._isExportBtnHovered = true;
+      if (btn.classList.contains('is-loading')) {
+        this.showExportProgressCard(btn);
+      }
+    });
+    btn.addEventListener('mouseleave', () => {
+      this._isExportBtnHovered = false;
+      this.hideExportProgressCard({ clearState: false });
+    });
+    btn.addEventListener('focus', () => {
+      if (btn.classList.contains('is-loading') && this._matchesSelectorSafe(btn, ':focus-visible')) {
+        this.showExportProgressCard(btn);
+      }
+    });
+    btn.addEventListener('blur', () => {
+      this.hideExportProgressCard({ clearState: false });
+    });
+  },
+
+  // Lazy-create the top-layer minimal progress card mounted directly on document.body
+  _ensureExportProgressCard: function () {
+    if (this._exportProgressCardEl && this._exportProgressCardEl.isConnected) {
+      return this._exportProgressCardEl;
+    }
+    const existing = document.getElementById('gemiboost-export-progress-card');
+    if (existing) {
+      this._exportProgressCardEl = existing;
+      return existing;
+    }
+    if (!document.body) return null;
+
+    const card = createEl(
+      'div',
+      {
+        id: 'gemiboost-export-progress-card',
+        className: 'gb-export-progress-card',
+        attrs: { role: 'status', 'aria-live': 'polite' }
+      },
+      [
+        createEl('div', { className: 'gb-export-progress-text' }),
+        createEl('div', { className: 'gb-export-progress-track' }, [
+          createEl('div', { className: 'gb-export-progress-fill' })
+        ])
+      ]
+    );
+    document.body.appendChild(card);
+    this._exportProgressCardEl = card;
+    return card;
+  },
+
+  // Render cached progress text and bar width inside the minimal progress card
+  _renderExportProgressCard: function () {
+    const card = this._exportProgressCardEl;
+    const state = this._exportProgressState;
+    if (!card || !state) return;
+
+    const textEl = card.querySelector('.gb-export-progress-text');
+    const fillEl = card.querySelector('.gb-export-progress-fill');
+    if (textEl) {
+      textEl.textContent = state.text || '';
+    }
+    if (fillEl) {
+      if (state.indeterminate || !(state.total > 0)) {
+        fillEl.classList.add('is-indeterminate');
+        fillEl.style.width = '';
+      } else {
+        fillEl.classList.remove('is-indeterminate');
+        const pct = Math.max(6, Math.min(100, Math.round((state.done / state.total) * 100)));
+        fillEl.style.width = `${pct}%`;
+      }
+    }
+  },
+
+  // Position the progress card right-aligned beneath the export button within viewport bounds
+  _positionExportProgressCard: function (anchorBtn) {
+    const card = this._exportProgressCardEl;
+    if (!card || !anchorBtn || typeof anchorBtn.getBoundingClientRect !== 'function') return;
+    const rect = anchorBtn.getBoundingClientRect();
+    const vw = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280;
+    const top = Math.max(8, Math.round(rect.bottom + 8));
+    const cardWidth = card.offsetWidth || 0;
+    card.style.top = `${top}px`;
+    if (cardWidth > 0 && rect.right - cardWidth < 12) {
+      card.style.left = '12px';
+      card.style.right = 'auto';
+    } else {
+      card.style.left = 'auto';
+      card.style.right = `${Math.max(12, Math.round(vw - rect.right))}px`;
+    }
+  },
+
+  // Update active export progress and sync card when already visible or hovered
+  updateExportProgress: function ({ text = '', done = 0, total = 0, indeterminate = true } = {}) {
+    this._exportProgressState = {
+      text: String(text || ''),
+      done: Number(done) || 0,
+      total: Number(total) || 0,
+      indeterminate: Boolean(indeterminate)
+    };
+
+    const exportBtn = document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+    const isCardVisible = Boolean(this._exportProgressCardEl?.classList?.contains('is-visible'));
+    if (isCardVisible) {
+      this._renderExportProgressCard();
+      if (exportBtn) {
+        this._positionExportProgressCard(exportBtn);
+      }
+      return;
+    }
+
+    if (
+      exportBtn &&
+      exportBtn.classList.contains('is-loading') &&
+      (this._isExportBtnHovered ||
+        this._matchesSelectorSafe(exportBtn, ':hover') ||
+        this._matchesSelectorSafe(exportBtn, ':focus-visible'))
+    ) {
+      this.showExportProgressCard(exportBtn);
+    }
+  },
+
+  // Reveal the minimal progress card anchored to the Markdown export button
+  showExportProgressCard: function (anchorBtn) {
+    const btn = anchorBtn || document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+    if (!btn || !btn.classList?.contains('is-loading')) return;
+    if (!this._exportProgressState || !this._exportProgressState.text) return;
+    const isDrawerOpen = document.body?.classList?.contains('gemiboost-toc-open');
+    if (isDrawerOpen === false && document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER)) {
+      return;
+    }
+
+    const card = this._ensureExportProgressCard();
+    if (!card) return;
+    this._renderExportProgressCard();
+    card.classList.add('is-visible');
+    this._positionExportProgressCard(btn);
+  },
+
+  // Hide the minimal progress card (optionally preserving cached state across hover leave)
+  hideExportProgressCard: function ({ clearState = true } = {}) {
+    if (clearState) {
+      this._exportProgressState = null;
+      this._isExportBtnHovered = false;
+    }
+    if (this._exportProgressCardEl) {
+      this._exportProgressCardEl.classList.remove('is-visible');
+    }
+  },
+
+  // Sync the subtle rotating blue ring on the collapsed TOC toggle button
+  _syncToggleExportRing: function () {
+    const toggleBtn = document.getElementById(GemiBoost.Config.DOM_IDS.TOGGLE_BTN);
+    if (!toggleBtn) return;
+
+    const container = document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER);
+    const isDrawerOpen =
+      Boolean(document.body?.classList?.contains('gemiboost-toc-open')) ||
+      Boolean(container?.classList?.contains('panel-visible'));
+    const shouldShow = Boolean(this._isExportActive && !isDrawerOpen);
+
+    if (shouldShow) {
+      toggleBtn.classList.add('is-exporting');
+      if (!toggleBtn.querySelector('.gb-toggle-export-ring')) {
+        toggleBtn.appendChild(createSvgIcon('toggleExportRing', { class: 'gb-toggle-export-ring' }));
+      }
+    } else {
+      toggleBtn.classList.remove('is-exporting');
+      const existingRing = toggleBtn.querySelector('.gb-toggle-export-ring');
+      if (existingRing) {
+        existingRing.remove();
+      }
+    }
+  },
+
+  // Set whether a background export is currently running for collapsed toggle feedback
+  setToggleExportingState: function (isExporting) {
+    this._isExportActive = Boolean(isExporting);
+    this._syncToggleExportRing();
   },
 
   // Update sync button icon and state without disrupting ongoing CSS animations
@@ -904,7 +1146,9 @@ GemiBoost.UI = {
         successState: 'success',
         spinClass: 'is-loading',
         successClass: 'is-success',
-        buildSpin: () => createSpinnerNode('spinnerRing'),
+        omitSpinTitle: true,
+        spinAriaLabel: strings.exportCancelAria,
+        buildSpin: () => createCancellableSpinnerNode('spinnerRing'),
         buildSuccess: () => createSvgIcon('check'),
         buildIdle: () => createSvgIcon('export'),
         defaultTooltip: (s) => (s === 'syncing' ? strings.exportSyncing : s === 'exporting' ? strings.exportLoading : s === 'success' ? strings.exportSuccess : strings.exportIdle)
@@ -925,7 +1169,9 @@ GemiBoost.UI = {
         successState: 'success',
         spinClass: 'is-loading',
         successClass: 'is-success',
-        buildSpin: () => createSpinnerNode('spinnerRing'),
+        omitSpinTitle: false,
+        spinAriaLabel: strings.exportCancelAria,
+        buildSpin: () => createCancellableSpinnerNode('spinnerRing'),
         buildSuccess: () => createSvgIcon('check'),
         buildIdle: () => createSvgIcon('obsidian'),
         defaultTooltip: (s) => (s === 'syncing' ? strings.obsidianSyncing : s === 'loading' ? strings.obsidianLoading : s === 'success' ? strings.obsidianSuccess : strings.obsidianIdle)

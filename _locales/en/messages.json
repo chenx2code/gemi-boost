@@ -464,5 +464,13 @@
   "permGuideWaitingCancelTitle": {
     "message": "Cancel waiting",
     "description": "Tooltip and accessible label for the cancel button on the waiting capsule."
+  },
+  "exportCancelAria": {
+    "message": "Cancel export",
+    "description": "Accessible label and tooltip for cancelling an active export."
+  },
+  "exportPackingZip": {
+    "message": "Building ZIP archive…",
+    "description": "Progress text shown while packaging exported files into a ZIP archive."
   }
 }

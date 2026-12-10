@@ -464,5 +464,13 @@
   "permGuideWaitingCancelTitle": {
     "message": "대기 취소",
     "description": "대기 캡슐 취소 버튼의 툴팁 및 접근성 레이블."
+  },
+  "exportCancelAria": {
+    "message": "내보내기 취소",
+    "description": "내보내기 진행 중 중지 버튼의 접근성 레이블 및 툴팁."
+  },
+  "exportPackingZip": {
+    "message": "ZIP 파일 생성 중…",
+    "description": "ZIP 압축 파일 생성 단계의 진행 상태 안내 문구."
   }
 }

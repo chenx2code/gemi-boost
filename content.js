@@ -270,8 +270,11 @@ GemiBoost.App = {
       GemiBoost.Notification.resetState();
     }
 
-    // Immediately abort any background sync from previous chat and detach stale scroll spy listener
+    // Immediately abort any background sync or export from previous chat and detach stale scroll spy listener
     GemiBoost.Sync.abortSync();
+    if (GemiBoost.Exporter && typeof GemiBoost.Exporter.cancelActiveExport === 'function') {
+      GemiBoost.Exporter.cancelActiveExport();
+    }
     if (GemiBoost.UI) {
       if (GemiBoost.UI.teardownScrollSpy) {
         GemiBoost.UI.teardownScrollSpy();

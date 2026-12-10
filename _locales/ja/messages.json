@@ -464,5 +464,13 @@
   "permGuideWaitingCancelTitle": {
     "message": "待機をキャンセル",
     "description": "待機カプセルのキャンセルボタンのツールチップとアクセシブルラベル。"
+  },
+  "exportCancelAria": {
+    "message": "エクスポートをキャンセル",
+    "description": "エクスポート実行中の停止ボタン用アクセシブルラベルとツールチップ。"
+  },
+  "exportPackingZip": {
+    "message": "ZIP を作成中…",
+    "description": "ZIP アーカイブ作成中の進捗表示テキスト。"
   }
 }

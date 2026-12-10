@@ -1350,16 +1350,29 @@ window.GemiBoost = window.GemiBoost || {};
         markdown = '',
         mdFilename = 'Conversation.md',
         profile = 'standard',
+        signal = null,
+        shouldAbort = null,
         onProgress = null
       } = options;
 
       const isAborted = () => {
+        if (signal && signal.aborted) return true;
+        if (typeof shouldAbort === 'function' && shouldAbort()) return true;
         const curScope = GemiBoost.Utils?.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
         if (chatId && GemiBoost.Utils?.getChatId && GemiBoost.Utils.getChatId() !== chatId) return true;
         if (accountScope && curScope !== accountScope) return true;
         if (routeEpoch !== undefined && GemiBoost.App && GemiBoost.App._routeEpoch !== routeEpoch) return true;
         return false;
       };
+
+      const makeAbortedResult = () => ({
+        aborted: true,
+        markdown,
+        zipEntries: [],
+        hasExternalAssets: false,
+        permissionSkippedCount: 0,
+        timings: { captureUrlsMs: 0, canvasMs: 0, fetchAssetsMs: 0 }
+      });
 
       const activeTasks = collector.tasks.filter((t) => markdown.includes(t.placeholder));
       if (activeTasks.length === 0) {
@@ -1371,6 +1384,9 @@ window.GemiBoost = window.GemiBoost || {};
           permissionSkippedCount: 0,
           timings: { captureUrlsMs: 0, canvasMs: 0, fetchAssetsMs: 0 }
         };
+      }
+      if (isAborted()) {
+        return makeAbortedResult();
       }
 
       const scroller = GemiBoost.Utils?.getChatScrollContainer ? GemiBoost.Utils.getChatScrollContainer() : null;
@@ -1449,6 +1465,9 @@ window.GemiBoost = window.GemiBoost || {};
 
       const hasGoogleImages = activeTasks.some((t) => t.kind === 'image' && isGoogleImageUrl(t.rawUrl));
       const hasImagePermission = hasGoogleImages ? await checkImagePermission() : false;
+      if (isAborted()) {
+        return makeAbortedResult();
+      }
       const streamClient = hasGoogleImages && hasImagePermission ? createAssetStreamClient() : null;
       const abortCtrl = new AbortController();
 
@@ -1491,6 +1510,20 @@ window.GemiBoost = window.GemiBoost || {};
           streamClient?.disconnect();
         }
       }, 150);
+
+      const onExternalAbort = () => {
+        clearProgressTimer();
+        largeQueue.abort();
+        try { abortCtrl.abort(); } catch (e) {}
+        streamClient?.disconnect();
+      };
+      if (signal) {
+        if (signal.aborted) {
+          onExternalAbort();
+        } else {
+          signal.addEventListener('abort', onExternalAbort, { once: true });
+        }
+      }
 
       let captureUrlsMs = 0;
       let fetchAssetsMs = 0;
@@ -1947,6 +1980,7 @@ window.GemiBoost = window.GemiBoost || {};
       } finally {
         clearInterval(abortPoll);
         clearProgressTimer();
+        signal?.removeEventListener?.('abort', onExternalAbort);
         largeQueue.abort();
         try { abortCtrl.abort(); } catch (e) {}
         streamClient?.disconnect();
@@ -1960,14 +1994,7 @@ window.GemiBoost = window.GemiBoost || {};
       }
 
       if (isAborted()) {
-        return {
-          aborted: true,
-          markdown,
-          zipEntries: [],
-          hasExternalAssets: false,
-          permissionSkippedCount: 0,
-          timings: { captureUrlsMs, canvasMs, fetchAssetsMs }
-        };
+        return makeAbortedResult();
       }
 
       let finalMarkdown = markdown;
