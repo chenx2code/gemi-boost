@@ -5,7 +5,10 @@ window.GemiBoost = window.GemiBoost || {};
 
 GemiBoost.Extractor = {
   MAX_IMAGE_FILENAME_MAP_SIZE: 2000,
+  MAX_USER_FILE_URLS: 1000,
   imageFilenameMap: new Map(),
+  userFileUrlEntries: [],
+  _userFileUrlMap: new Map(),
   _onImageFilenamesUpdated: null,
   _interceptorBridgeBound: false,
 
@@ -74,6 +77,309 @@ GemiBoost.Extractor = {
     if (direct) return direct;
     const normalized = this.normalizeImageUrl(url);
     return normalized ? (this.imageFilenameMap.get(normalized) || '') : '';
+  },
+
+  // Parse lowercase full name, stem, and extension from a filename
+  _parseUserFileNameParts: function (fileName) {
+    const clean = typeof fileName === 'string' ? fileName.trim() : '';
+    const lowerFull = clean.toLowerCase();
+    const dotIdx = lowerFull.lastIndexOf('.');
+    if (dotIdx > 0 && lowerFull.length - dotIdx <= 12) {
+      return {
+        lowerFull,
+        lowerStem: lowerFull.slice(0, dotIdx),
+        ext: lowerFull.slice(dotIdx + 1)
+      };
+    }
+    return {
+      lowerFull,
+      lowerStem: lowerFull,
+      ext: ''
+    };
+  },
+
+  // Register intercepted user-uploaded file download URLs in a bounded FIFO store
+  registerUserFileUrls: function (entries) {
+    if (!Array.isArray(entries) || entries.length === 0) return false;
+    let hasUpdates = false;
+
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      if (!entry || typeof entry.url !== 'string' || !entry.url) continue;
+
+      const cleanName = typeof entry.fileName === 'string' ? entry.fileName.trim() : '';
+      const cleanChatId = typeof entry.chatId === 'string' ? entry.chatId : '';
+      const existing = this._userFileUrlMap.get(entry.url);
+
+      if (
+        existing &&
+        existing.fileName === cleanName &&
+        (existing.chatId === cleanChatId || !cleanChatId)
+      ) {
+        continue;
+      }
+
+      if (!existing && this._userFileUrlMap.size >= this.MAX_USER_FILE_URLS) {
+        const oldestKey = this._userFileUrlMap.keys().next().value;
+        if (oldestKey !== undefined) {
+          this._userFileUrlMap.delete(oldestKey);
+          const idx = this.userFileUrlEntries.findIndex((item) => item.url === oldestKey);
+          if (idx !== -1) {
+            this.userFileUrlEntries.splice(idx, 1);
+          }
+        }
+      }
+
+      const resolvedName = cleanName || existing?.fileName || '';
+      const resolvedChatId = cleanChatId || existing?.chatId || '';
+      const parts = this._parseUserFileNameParts(resolvedName);
+      const record = {
+        url: entry.url,
+        fileName: resolvedName,
+        chatId: resolvedChatId,
+        lowerFull: parts.lowerFull,
+        lowerStem: parts.lowerStem,
+        ext: parts.ext
+      };
+
+      this._userFileUrlMap.set(entry.url, record);
+      if (existing) {
+        const idx = this.userFileUrlEntries.findIndex((item) => item.url === entry.url);
+        if (idx !== -1) {
+          this.userFileUrlEntries[idx] = record;
+        } else {
+          this.userFileUrlEntries.push(record);
+        }
+      } else {
+        this.userFileUrlEntries.push(record);
+      }
+      hasUpdates = true;
+    }
+
+    return hasUpdates;
+  },
+
+  // Create a per-export matcher strictly scoped to the current chatId
+  createUserFileMatcher: function (chatId = '') {
+    const normalizedChatId = typeof chatId === 'string' ? chatId : '';
+    const allEntries = this.userFileUrlEntries.slice();
+    const chatScoped = normalizedChatId ? allEntries.filter((e) => e.chatId === normalizedChatId) : [];
+    const unrouted = allEntries.filter((e) => !e.chatId);
+    const pool = normalizedChatId ? (chatScoped.length > 0 ? chatScoped : unrouted) : unrouted;
+    const usedUrls = new Set();
+
+    const EXT_ALIASES = {
+      jpg: ['jpg', 'jpeg'],
+      jpeg: ['jpg', 'jpeg'],
+      htm: ['htm', 'html'],
+      html: ['htm', 'html'],
+      yml: ['yml', 'yaml'],
+      yaml: ['yml', 'yaml'],
+      md: ['md', 'markdown'],
+      markdown: ['md', 'markdown'],
+      tif: ['tif', 'tiff'],
+      tiff: ['tif', 'tiff'],
+      xls: ['xls', 'xlsx'],
+      ppt: ['ppt', 'pptx']
+    };
+
+    const BROAD_EXT_GROUPS = {
+      doc: ['doc', 'docx', 'odt', 'rtf', 'txt', 'md', 'pdf'],
+      text: ['txt', 'md', 'markdown', 'rtf', 'log', 'tex', 'doc', 'docx'],
+      code: [
+        'py', 'js', 'ts', 'jsx', 'tsx', 'html', 'htm', 'css', 'scss', 'sass',
+        'json', 'yaml', 'yml', 'xml', 'sql', 'sh', 'bash', 'zsh', 'c', 'cpp',
+        'cc', 'cxx', 'h', 'hpp', 'java', 'go', 'rs', 'php', 'rb', 'swift',
+        'kt', 'kts', 'dart', 'scala', 'r', 'lua', 'vue', 'svelte', 'ipynb'
+      ],
+      table: ['csv', 'xlsx', 'xls', 'tsv', 'parquet', 'feather', 'ods'],
+      archive: ['zip', 'tar', 'gz', 'tgz', 'rar', '7z', 'bz2', 'xz']
+    };
+
+    const NON_EXT_TYPES = new Set([
+      'file', 'document', 'code', 'text', 'table', 'archive', 'folder', 'quote', 'github', 'sheet', 'slide'
+    ]);
+
+    const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    const take = (entry, fallbackName) => {
+      usedUrls.add(entry.url);
+      return {
+        url: entry.url,
+        resolvedFileName: entry.fileName || fallbackName || ''
+      };
+    };
+
+    return {
+      match: (fMeta) => {
+        if (!fMeta || pool.length === 0) return null;
+
+        const rawFull = String(fMeta.fullFileName || fMeta.fileName || fMeta.visibleName || '').trim();
+        const rawName = String(fMeta.fileName || '').trim();
+        const rawVisible = String(fMeta.visibleName || '').trim();
+        const rawType = String(fMeta.fileType || fMeta.ext || '').trim();
+        const lowerType = rawType.toLowerCase();
+
+        const explicitExtMatch = rawFull.match(/\.([a-zA-Z0-9]{1,10})$/);
+        const hasExplicitDomExt = Boolean(explicitExtMatch && !/^\d+$/.test(explicitExtMatch[1]));
+        const domExt = hasExplicitDomExt ? explicitExtMatch[1].toLowerCase() : '';
+
+        const rawBaseStem = (rawName || rawVisible || rawFull).trim();
+        let cleanStem = rawBaseStem;
+        let inferredBadgeExt = '';
+        let strippedByRawType = false;
+        if (rawType && !['file', 'document'].includes(lowerType)) {
+          const leadingTypeRe = new RegExp(`^${escapeRegExp(rawType)}\\s+`, 'i');
+          if (leadingTypeRe.test(cleanStem)) {
+            const stripped = cleanStem.replace(leadingTypeRe, '').trim();
+            if (stripped) {
+              cleanStem = stripped;
+              strippedByRawType = true;
+            }
+          }
+        }
+        if (!strippedByRawType && (!rawType || NON_EXT_TYPES.has(lowerType))) {
+          const genericBadgeMatch = cleanStem.match(
+            /^(PDF|CSV|TSV|XLSX|XLS|DOCX|DOC|PPTX|PPT|TXT|MD|PY|JS|TS|JSX|TSX|JSON|XML|YAML|YML|HTML|HTM|CSS|SQL|SH|ZIP|TAR|GZ|7Z|RAR)\s+(.+)$/i
+          );
+          if (genericBadgeMatch && genericBadgeMatch[2].trim()) {
+            inferredBadgeExt = genericBadgeMatch[1].toLowerCase();
+            cleanStem = genericBadgeMatch[2].trim();
+          }
+        }
+        const hadEllipsisBeforeStrip = /(?:\.\.\.|…)/.test(cleanStem);
+        const hadRawEllipsisBeforeStrip = /(?:\.\.\.|…)/.test(rawBaseStem);
+        let rawCleanStem = rawBaseStem;
+        if (hasExplicitDomExt) {
+          const trailingExtRe = new RegExp(`\\.${escapeRegExp(domExt)}$`, 'i');
+          cleanStem = cleanStem.replace(trailingExtRe, '').trim();
+          rawCleanStem = rawCleanStem.replace(trailingExtRe, '').trim();
+        }
+        const lowerStem = cleanStem.toLowerCase();
+        const rawLowerStem = rawCleanStem.toLowerCase();
+        const preferredType = (lowerType && !NON_EXT_TYPES.has(lowerType)) ? lowerType : inferredBadgeExt;
+
+        const fullCandidates = Array.from(
+          new Set([rawFull, rawName, rawVisible].filter(Boolean).map((s) => s.toLowerCase()))
+        );
+        const available = pool.filter((entry) => !usedUrls.has(entry.url));
+        if (available.length === 0) return null;
+
+        // Tier 1: Exact full filename match
+        for (const cand of fullCandidates) {
+          const hit = available.find((entry) => entry.lowerFull && entry.lowerFull === cand);
+          if (hit) return take(hit, rawFull);
+        }
+
+        // Tier 2: Reconstruct stem + DOM extension when DOM omits suffix
+        if (lowerStem && preferredType) {
+          const assembled = `${lowerStem}.${preferredType}`;
+          const hit = available.find((entry) => entry.lowerFull === assembled);
+          if (hit) return take(hit, rawFull);
+        }
+
+        const isCompatibleExt = (entryExt) => {
+          if (hasExplicitDomExt) {
+            return entryExt === domExt || Boolean(EXT_ALIASES[domExt]?.includes(entryExt));
+          }
+          if (!lowerType || lowerType === 'file' || lowerType === 'document') {
+            return true;
+          }
+          if (BROAD_EXT_GROUPS[lowerType]) {
+            return BROAD_EXT_GROUPS[lowerType].includes(entryExt);
+          }
+          return entryExt === lowerType || Boolean(EXT_ALIASES[lowerType]?.includes(entryExt));
+        };
+
+        // Tier 3: Stem match with extension compatibility guard (prefer exact/stripped match, fallback to unstripped stem)
+        if (lowerStem) {
+          const stemMatches = available.filter((entry) => entry.lowerStem && entry.lowerStem === lowerStem);
+          if (stemMatches.length > 0) {
+            const targetExt = domExt || preferredType;
+            if (targetExt) {
+              const exactExtHit = stemMatches.find((entry) => entry.ext === targetExt);
+              if (exactExtHit) return take(exactExtHit, rawFull);
+            }
+          }
+        }
+        if (rawLowerStem && rawLowerStem !== lowerStem) {
+          const rawStemMatches = available.filter((entry) => entry.lowerStem && entry.lowerStem === rawLowerStem);
+          if (rawStemMatches.length > 0) {
+            const targetExt = domExt || (lowerType && !NON_EXT_TYPES.has(lowerType) ? lowerType : '');
+            if (targetExt) {
+              const exactRawHit = rawStemMatches.find((entry) => entry.ext === targetExt);
+              if (exactRawHit) return take(exactRawHit, rawFull);
+            }
+            const compatRawHit = rawStemMatches.find((entry) => isCompatibleExt(entry.ext));
+            if (compatRawHit) return take(compatRawHit, rawFull);
+          }
+        }
+        if (lowerStem) {
+          const stemMatches = available.filter((entry) => entry.lowerStem && entry.lowerStem === lowerStem);
+          if (stemMatches.length > 0) {
+            const compatHit = stemMatches.find((entry) => isCompatibleExt(entry.ext));
+            if (compatHit) return take(compatHit, rawFull);
+          }
+        }
+
+        // Tier 4: Ellipsis-truncated DOM filename match (trailing or middle ellipsis, with or without explicit extension)
+        const normalizeEllipsisCandidate = (stem, hadEllipsis) => {
+          const trimmed = typeof stem === 'string' ? stem.trim() : '';
+          if (!trimmed) return '';
+          if (/(?:\.\.\.|…)/.test(trimmed)) return trimmed;
+          // Restore 3rd dot when stripping .ext from "foo...mp4" leaves trailing ".."
+          if (hadEllipsis && trimmed.endsWith('..')) {
+            return `${trimmed}.`;
+          }
+          return '';
+        };
+        const ellipsisCandidates = Array.from(
+          new Set(
+            [
+              normalizeEllipsisCandidate(cleanStem, hadEllipsisBeforeStrip),
+              normalizeEllipsisCandidate(rawCleanStem, hadRawEllipsisBeforeStrip)
+            ].filter(Boolean)
+          )
+        );
+        for (const cand of ellipsisCandidates) {
+          const trimmedCand = cand.toLowerCase();
+          let prefixMatches = [];
+          if (trimmedCand.endsWith('...') || trimmedCand.endsWith('…')) {
+            const prefix = trimmedCand.replace(/[.\u2026]+$/, '').trim();
+            if (prefix.length >= 3) {
+              prefixMatches = available.filter(
+                (entry) =>
+                  (entry.lowerStem && entry.lowerStem.startsWith(prefix)) ||
+                  (entry.lowerFull && entry.lowerFull.startsWith(prefix))
+              );
+            }
+          } else {
+            const parts = trimmedCand.split(/\s*(?:\.\.\.|…)\s*/);
+            const prefix = (parts[0] || '').trim();
+            const suffix = (parts[parts.length - 1] || '').trim();
+            if (prefix.length >= 3 && suffix.length >= 2) {
+              prefixMatches = available.filter(
+                (entry) =>
+                  (entry.lowerStem && entry.lowerStem.startsWith(prefix) && entry.lowerStem.endsWith(suffix)) ||
+                  (entry.lowerFull && entry.lowerFull.startsWith(prefix) && entry.lowerFull.endsWith(suffix))
+              );
+            }
+          }
+
+          if (prefixMatches.length > 0) {
+            const targetExt = domExt || preferredType;
+            if (targetExt) {
+              const exactExtHit = prefixMatches.find((entry) => entry.ext === targetExt);
+              if (exactExtHit) return take(exactExtHit, rawFull);
+            }
+            const compatHit = prefixMatches.find((entry) => isCompatibleExt(entry.ext));
+            if (compatHit) return take(compatHit, rawFull);
+          }
+        }
+
+        return null;
+      }
+    };
   },
 
   rpcActivity: { inFlightCount: 0, lastPhase: 'idle', lastUpdatedAt: 0 },
@@ -201,6 +507,13 @@ GemiBoost.Extractor = {
         return;
       }
 
+      if (data.type === 'USER_FILE_URLS') {
+        if (Array.isArray(data.entries) && data.entries.length > 0) {
+          this.registerUserFileUrls(data.entries);
+        }
+        return;
+      }
+
       if (data.type !== 'IMAGE_FILENAMES') return;
       if (!Array.isArray(data.entries) || data.entries.length === 0) return;
 
@@ -215,6 +528,13 @@ GemiBoost.Extractor = {
         {
           source: 'gemiboost-isolated',
           type: 'REQUEST_IMAGE_FILENAMES'
+        },
+        window.location.origin
+      );
+      window.postMessage(
+        {
+          source: 'gemiboost-isolated',
+          type: 'REQUEST_USER_FILE_URLS'
         },
         window.location.origin
       );
@@ -1616,24 +1936,115 @@ GemiBoost.Extractor = {
     }
   },
 
+  // Inspect a file container for a downloadable user-uploaded <video> or <audio> element
+  _getUserMediaElementInfo: function (fileEl) {
+    if (!fileEl || typeof fileEl.querySelector !== 'function') return null;
+    const videoEl = fileEl.querySelector('video');
+    const audioEl = !videoEl ? fileEl.querySelector('audio') : null;
+    const mediaEl = videoEl || audioEl;
+    if (!mediaEl) return null;
+
+    const mediaKind = videoEl ? 'video' : 'audio';
+    const sourceEl = mediaEl.querySelector?.('source');
+    const mediaSrc =
+      mediaEl.currentSrc ||
+      mediaEl.getAttribute?.('src') ||
+      sourceEl?.getAttribute?.('src') ||
+      sourceEl?.src ||
+      '';
+    const isDownloadableMediaSrc = Boolean(
+      mediaSrc &&
+      (/^blob:/i.test(mediaSrc) || GemiBoost.Assets?.isAllowedDownloadHost?.(mediaSrc))
+    );
+
+    return {
+      mediaEl,
+      mediaKind,
+      mediaSrc,
+      isDownloadableMediaSrc
+    };
+  },
+
+  // Detect whether a file container represents a Google Drive / Docs / Sheets / Slides reference
+  _isGoogleDriveAttachment: function (fileEl, fMeta) {
+    if (!fileEl) return false;
+    const extMatch = (fMeta?.fullFileName || '').match(/\.([a-zA-Z0-9]{1,10})$/);
+    const hasExplicitLocalExt = Boolean(extMatch && !/^\d+$/.test(extMatch[1]));
+    if (!hasExplicitLocalExt && (fMeta?.fileType === 'SHEET' || fMeta?.fileType === 'SLIDE')) {
+      return true;
+    }
+    if (
+      fileEl.querySelector?.(
+        'a[href*="drive.google.com/"]:not([href*="/viewer/"]), a[href*="docs.google.com/"]'
+      )
+    ) {
+      return true;
+    }
+    if (
+      fileEl.querySelector?.(
+        'img[src*="drive-thirdparty.googleusercontent.com"][src*="vnd.google-apps."], img[alt*="google docs" i], img[alt*="google sheets" i], img[alt*="google slides" i], img[alt*="google drive" i]'
+      )
+    ) {
+      return true;
+    }
+    if (!hasExplicitLocalExt && fMeta?.fileType === 'DOC') {
+      if (fileEl.querySelector?.('img[alt*="docs icon" i]')) {
+        return true;
+      }
+    }
+    return false;
+  },
+
   // Extract structured user turn (text content and attached multimodal files)
-  extractUserTurn: function (promptEl) {
+  extractUserTurn: function (promptEl, options = {}) {
+    const {
+      assetCollector = null,
+      turnIndex = 1,
+      userFileMatcher = null
+    } = options || {};
+
     // A. Collect image and file/quote attachments via shared DOM resolvers
     const attachments = [];
+    const attachmentItems = [];
+    const pushAttachment = (label, { placeholder = '', kind = 'text', isAsset = false } = {}) => {
+      attachments.push(label);
+      attachmentItems.push({ label, placeholder, kind, isAsset });
+    };
+
     const fileElements = this.getFileAndQuoteElements(promptEl);
     const images = this.getValidImages(promptEl, fileElements);
 
     // B. Images uploaded by user
     images.forEach((img, imgIdx) => {
       const imgInfo = this.extractImageInfo(img, imgIdx, images.length);
-      if (!imgInfo.isDefaultName && imgInfo.fileName) {
-        attachments.push(`[${imgInfo.fileType || 'Image'}] ${imgInfo.fileName}`);
-      } else {
-        attachments.push(images.length > 1 ? `[Image ${imgIdx + 1}]` : '[Image]');
+      const label = (!imgInfo.isDefaultName && imgInfo.fileName)
+        ? `[${imgInfo.fileType || 'Image'}] ${imgInfo.fileName}`
+        : (images.length > 1 ? `[Image ${imgIdx + 1}]` : '[Image]');
+      const imgSrc = img.currentSrc || img.src || (img.getAttribute && img.getAttribute('src')) || '';
+      let placeholder = '';
+      let isAsset = false;
+
+      if (assetCollector && GemiBoost.Assets?.isSupportedImageSrc?.(imgSrc)) {
+        const task = assetCollector.registerTask({
+          kind: 'image',
+          origin: 'user',
+          element: img,
+          rawUrl: imgSrc,
+          alt: (!imgInfo.isDefaultName && imgInfo.fileName)
+            ? imgInfo.fileName
+            : (images.length > 1 ? `Image ${imgIdx + 1}` : 'Uploaded Image'),
+          fileName: (!imgInfo.isDefaultName && imgInfo.fileName) ? imgInfo.fileName : '',
+          turnIndex,
+          inTableCell: false
+        });
+        placeholder = task.placeholder;
+        isAsset = true;
       }
+
+      pushAttachment(label, { placeholder, kind: 'image', isAsset });
     });
 
-    // C. Attached files, documents, and quotes
+    // C. Attached files, documents, media, and quotes
     let text = this.getPromptTextWithoutAttachments(promptEl, fileElements);
     let hasQuote = false;
     const { fileContainer, fileCard } = this._getAttachmentSelectors();
@@ -1646,15 +2057,35 @@ GemiBoost.Extractor = {
         hasQuote = true;
         const cleanQuote = this.extractCleanQuoteText(fileEl) || fileText.replace(/^[↪↳↵⤷↩⮑⮡➜➔→"“'「『«\s]+/, '').replace(/\s+/g, ' ').trim();
         // Quote represents conversation context, keep full text without 100-char truncation
-        attachments.push(`[Quote] ${cleanQuote}`);
+        pushAttachment(`[Quote] ${cleanQuote}`, { kind: 'quote' });
         return;
       }
 
       if (!fileText && fileEl.querySelector?.('video, audio')) {
-        const isAudioOnly = Boolean(fileEl.querySelector('audio') && !fileEl.querySelector('video'));
+        const mediaInfo = this._getUserMediaElementInfo(fileEl);
+        const isAudioOnly = mediaInfo?.mediaKind === 'audio';
         const audioLabel = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio file') || 'Audio file';
         const videoLabel = GemiBoost.I18n?.t('videoFileLabel', null, 'Video file') || 'Video file';
-        attachments.push(isAudioOnly ? `[Audio] ${audioLabel}` : `[Video] ${videoLabel}`);
+        const defaultName = isAudioOnly ? audioLabel : videoLabel;
+        const label = isAudioOnly ? `[Audio] ${audioLabel}` : `[Video] ${videoLabel}`;
+        let placeholder = '';
+        let isAsset = false;
+
+        if (assetCollector && mediaInfo?.isDownloadableMediaSrc) {
+          const task = assetCollector.registerTask({
+            kind: mediaInfo.mediaKind,
+            origin: 'user',
+            element: mediaInfo.mediaEl,
+            rawUrl: mediaInfo.mediaSrc,
+            fileName: defaultName,
+            turnIndex,
+            inTableCell: false
+          });
+          placeholder = task.placeholder;
+          isAsset = true;
+        }
+
+        pushAttachment(label, { placeholder, kind: mediaInfo?.mediaKind || 'video', isAsset });
         return;
       }
 
@@ -1667,12 +2098,8 @@ GemiBoost.Extractor = {
       const ext = fMeta.ext;
       const category = fMeta.fileCategory;
 
-      const isYouTube =
-        category !== 'github' &&
-        (lower.includes('youtube') ||
-          elHtml.includes('youtube') ||
-          elHtml.includes('youtu.be') ||
-          /\.(mp4|mov|webm|mkv)($|\s)/i.test(lowerFull));
+      const mediaInfo = this._getUserMediaElementInfo(fileEl);
+      const isDriveRef = this._isGoogleDriveAttachment(fileEl, fMeta);
       const isAudio =
         category !== 'github' &&
         (/\.(mp3|wav|m4a|aac|ogg|flac)($|\s)/i.test(lowerFull) ||
@@ -1680,51 +2107,161 @@ GemiBoost.Extractor = {
           fileEl.querySelector('audio'));
       const isImageFile = /\.(png|jpe?g|gif|webp|bmp|svg)($|\s)/i.test(lowerFull);
       const hasFileExtension = /\.[a-zA-Z0-9]{1,10}($|\s)/.test(lowerFull);
+      const hasExplicitYouTubeEmbed =
+        category !== 'github' &&
+        Boolean(
+          fileEl.querySelector?.(
+            'a[href*="youtube.com"], a[href*="youtu.be"], img[alt*="youtube" i], img[src*="youtube"]'
+          )
+        );
+      const hasTextYouTubeHint =
+        category !== 'github' &&
+        !hasFileExtension &&
+        !ext &&
+        (lower.includes('youtube') || lower.includes('youtu.be'));
 
       const folderFallback = GemiBoost.I18n?.t('folderLabel', null, 'Folder') || 'Folder';
       const audioFallback = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio file') || 'Audio file';
       const videoFallback = GemiBoost.I18n?.t('videoFileLabel', null, 'Video file') || 'Video file';
-      let attTag = '';
+
+      // Direct <video> / <audio> attachment with downloadable src inside the file element
+      if (
+        assetCollector &&
+        category !== 'github' &&
+        category !== 'folder' &&
+        !isDriveRef &&
+        !hasExplicitYouTubeEmbed &&
+        mediaInfo?.isDownloadableMediaSrc
+      ) {
+        const isAudioMedia = mediaInfo.mediaKind === 'audio';
+        const fallbackMediaName = isAudioMedia ? audioFallback : videoFallback;
+        const displayName = fName || fallbackMediaName;
+        const label = isAudioMedia ? `[Audio] ${displayName}` : `[Video] ${displayName}`;
+        const task = assetCollector.registerTask({
+          kind: mediaInfo.mediaKind,
+          origin: 'user',
+          element: mediaInfo.mediaEl,
+          rawUrl: mediaInfo.mediaSrc,
+          fileName: fMeta.fullFileName || displayName,
+          turnIndex,
+          inTableCell: false
+        });
+        pushAttachment(label, {
+          placeholder: task.placeholder,
+          kind: mediaInfo.mediaKind,
+          isAsset: true
+        });
+        return;
+      }
+
       if (category === 'github') {
         const displayTarget = (fName || fMeta.sourceUrl || 'GitHub').replace(/\[/g, '\\[').replace(/\]/g, '\\]');
         const safeUrl = fMeta.sourceUrl
           ? fMeta.sourceUrl.replace(/\s+/g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29')
           : '';
-        attTag = safeUrl
-          ? `[GitHub] [${displayTarget}](${safeUrl})`
-          : `[GitHub] ${displayTarget}`;
-      } else if (isYouTube) {
-        attTag = '[YouTube Video]';
-      } else if (category === 'folder') {
-        attTag = `[Folder] ${fName || folderFallback}`;
-      } else if (category === 'audio') {
+        const attTag = safeUrl ? `[GitHub] [${displayTarget}](${safeUrl})` : `[GitHub] ${displayTarget}`;
+        pushAttachment(attTag, { kind: 'github' });
+        return;
+      }
+
+      if (category === 'folder') {
+        pushAttachment(`[Folder] ${fName || folderFallback}`, { kind: 'folder' });
+        return;
+      }
+
+      if (hasExplicitYouTubeEmbed) {
+        pushAttachment('[YouTube Video]', { kind: 'youtube' });
+        return;
+      }
+
+      // Check whether this file element qualifies as a downloadable user file before plain-text YouTube fallback
+      let attTag = '';
+      let badgeType = 'File';
+      let canMatchDownload = false;
+
+      if (category === 'audio') {
+        badgeType = 'Audio';
         attTag = `[Audio] ${fName || audioFallback}`;
+        canMatchDownload = true;
       } else if (category === 'video' || (!isAudio && fileEl.querySelector?.('video'))) {
+        badgeType = 'Video';
         attTag = `[Video] ${fName || videoFallback}`;
+        canMatchDownload = true;
       } else if (category === 'pdf') {
+        badgeType = 'PDF';
         attTag = `[PDF] ${fName}`;
+        canMatchDownload = true;
       } else if (category === 'code') {
-        attTag = `[${ext || 'Code'}] ${fName}`;
+        badgeType = ext || 'Code';
+        attTag = `[${badgeType}] ${fName}`;
+        canMatchDownload = true;
       } else if (category === 'table') {
-        attTag = `[${ext || 'Table'}] ${fName}`;
+        badgeType = ext || 'Table';
+        attTag = `[${badgeType}] ${fName}`;
+        canMatchDownload = true;
       } else if (category === 'archive') {
-        attTag = `[${ext || 'Archive'}] ${fName}`;
+        badgeType = ext || 'Archive';
+        attTag = `[${badgeType}] ${fName}`;
+        canMatchDownload = true;
       } else if (category === 'text') {
-        attTag = `[${ext || 'Text'}] ${fName}`;
+        badgeType = ext || 'Text';
+        attTag = `[${badgeType}] ${fName}`;
+        canMatchDownload = true;
       } else if (category === 'image' || isImageFile) {
         if (fName && !this.isPlaceholderImageLabel(fName) && (/\.[a-zA-Z0-9]{2,5}$/.test(fName) || fileEl.matches?.(fileCard))) {
-          attTag = `[${ext || 'IMG'}] ${fName}`;
+          badgeType = ext || 'IMG';
+          attTag = `[${badgeType}] ${fName}`;
+          canMatchDownload = true;
         } else if (images.length === 0) {
           attTag = '[Image]';
         }
       } else if (hasFileExtension || fileEl.matches?.(`${fileContainer}, ${fileCard}`)) {
         if (fName && fName.length < 150) {
-          attTag = `[${ext || 'Document'}] ${fName}`;
+          badgeType = ext || 'Document';
+          attTag = `[${badgeType}] ${fName}`;
+          canMatchDownload = true;
         }
       }
 
+      if (canMatchDownload && !isDriveRef && assetCollector && userFileMatcher) {
+        const matched = userFileMatcher.match(fMeta);
+        if (matched && matched.url) {
+          const resolvedName = matched.resolvedFileName || fMeta.fullFileName || fMeta.fileName || fName || 'file';
+          const resolvedExtMatch = resolvedName.match(/\.([a-zA-Z0-9]{1,10})$/);
+          const resolvedExt =
+            resolvedExtMatch && !/^\d+$/.test(resolvedExtMatch[1])
+              ? resolvedExtMatch[1].toUpperCase()
+              : '';
+          const effectiveBadge =
+            (resolvedExt && (!ext || badgeType === 'Document' || badgeType === 'File' || (ext === 'DOC' && resolvedExt === 'DOCX')))
+              ? resolvedExt
+              : (badgeType || 'File');
+          const task = assetCollector.registerTask({
+            kind: 'file',
+            origin: 'user',
+            element: fileEl,
+            rawUrl: matched.url,
+            fileName: resolvedName,
+            fileType: effectiveBadge,
+            turnIndex,
+            inTableCell: false
+          });
+          pushAttachment(`[${effectiveBadge}] ${resolvedName}`, {
+            placeholder: task.placeholder,
+            kind: 'file',
+            isAsset: true
+          });
+          return;
+        }
+      }
+
+      if (hasTextYouTubeHint && !isDriveRef && !fileEl.querySelector?.('video, audio')) {
+        pushAttachment('[YouTube Video]', { kind: 'youtube' });
+        return;
+      }
+
       if (attTag) {
-        attachments.push(attTag);
+        pushAttachment(attTag, { kind: category || 'file' });
       }
     });
 
@@ -1734,7 +2271,8 @@ GemiBoost.Extractor = {
 
     return {
       text,
-      attachments
+      attachments,
+      attachmentItems
     };
   },
 
@@ -2281,24 +2819,57 @@ GemiBoost.Extractor = {
   },
 
   // Extract all (user-query, model-response) pairs in chronological order
-  extractConversationData: function (settings = {}) {
+  extractConversationData: function (settings = {}, assetCollector = null) {
     const title = this.extractChatTitle();
     const account = settings.includeAccount ? this.extractUserAccount() : '';
     const userPrompts = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.USER_QUERY));
     const modelResponses = Array.from(document.querySelectorAll(GemiBoost.Config.SELECTORS.MODEL_RESPONSE));
     const markdownOptions = { ...settings, includeThinking: false };
+    const chatId = GemiBoost.Utils?.getChatId ? (GemiBoost.Utils.getChatId() || '') : '';
+    const userFileMatcher = assetCollector ? this.createUserFileMatcher(chatId) : null;
 
     const turns = [];
 
     userPrompts.forEach((promptEl, index) => {
-      // 1. Find associated model response for this DOM turn
-      const modelEl = this.findAssociatedModelResponse(promptEl, index, modelResponses);
-      const modelMarkdown = modelEl
-        ? (GemiBoost.Markdown ? GemiBoost.Markdown.elementToMarkdown(modelEl, markdownOptions) : modelEl.textContent || '')
-        : '';
+      // 1. Determine continuation status before serializing so asset turn indices and task order align chronologically
+      const isContinuation = this.isContinuationPlaceholderQuery(promptEl, index, userPrompts) && turns.length > 0;
+      const effectiveTurnIndex = isContinuation ? turns.length : turns.length + 1;
 
-      // 2. Merge synthetic continuation turns (e.g. Task/subagent follow-up responses) into the previous turn
-      if (this.isContinuationPlaceholderQuery(promptEl, index, userPrompts) && turns.length > 0) {
+      // 2. Extract user prompt and attachments first so user assets precede model assets in ZIP and progress order
+      const userTurn = !isContinuation
+        ? this.extractUserTurn(promptEl, {
+            assetCollector,
+            turnIndex: effectiveTurnIndex,
+            userFileMatcher
+          })
+        : null;
+
+      // 3. Find associated model response for this DOM turn and serialize with optional asset collector
+      const modelEl = this.findAssociatedModelResponse(promptEl, index, modelResponses);
+      let modelMarkdown = '';
+      if (modelEl) {
+        if (GemiBoost.Markdown) {
+          const markedRefs = assetCollector && GemiBoost.Assets?.markAssetRefs
+            ? GemiBoost.Assets.markAssetRefs(modelEl, assetCollector)
+            : [];
+          try {
+            modelMarkdown = GemiBoost.Markdown.elementToMarkdown(modelEl, {
+              ...markdownOptions,
+              assetCollector,
+              turnIndex: effectiveTurnIndex
+            });
+          } finally {
+            if (markedRefs.length > 0 && GemiBoost.Assets?.clearAssetRefs) {
+              GemiBoost.Assets.clearAssetRefs(markedRefs, assetCollector);
+            }
+          }
+        } else {
+          modelMarkdown = modelEl.textContent || '';
+        }
+      }
+
+      // 4. Merge synthetic continuation turns (e.g. Task/subagent follow-up responses) into the previous turn
+      if (isContinuation) {
         const trimmedContinuation = (modelMarkdown || '').trim();
         if (trimmedContinuation) {
           const prevTurn = turns[turns.length - 1];
@@ -2308,9 +2879,6 @@ GemiBoost.Extractor = {
         }
         return;
       }
-
-      // 3. Extract user message and attachments
-      const userTurn = this.extractUserTurn(promptEl);
 
       turns.push({
         turnIndex: turns.length + 1,

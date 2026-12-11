@@ -47,6 +47,26 @@
     "message": "Add sequence numbers (e.g., ## 1.) to prompt headings",
     "description": "Setting description for numbering prompt headings in Markdown export."
   },
+  "settingBundleAssetsTitle": {
+    "message": "Include attachments (ZIP)",
+    "description": "Setting title for bundling images, videos, files, and Canvas into a ZIP archive."
+  },
+  "settingBundleAssetsDescOn": {
+    "message": "Save images, videos, files & Canvas in a ZIP",
+    "description": "Setting description when attachment bundling into ZIP is enabled."
+  },
+  "settingBundleAssetsDescOff": {
+    "message": "Export plain Markdown text only (.md)",
+    "description": "Setting description when attachment bundling into ZIP is disabled."
+  },
+  "imagePermInlineNotice": {
+    "message": "Allow access to download images, or images will be skipped",
+    "description": "Dependent inline notice under bundle toggle when Google image host permission is missing."
+  },
+  "imagePermAllowBtn": {
+    "message": "Allow",
+    "description": "Button text to grant optional Google image host permission."
+  },
   "notificationSectionTitle": {
     "message": "Notifications",
     "description": "Section header for background alert settings."
@@ -196,6 +216,46 @@
   "exportLoading": {
     "message": "Downloading Markdown file...",
     "description": "Default loading tooltip for the Markdown download button."
+  },
+  "exportDownloadingAssets": {
+    "message": "Downloading assets ($DONE$/$TOTAL$ · $SIZE$)...",
+    "description": "Progress tooltip while bundling non-text assets into ZIP.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "12"
+      },
+      "size": {
+        "content": "$3",
+        "example": "28.4 MB"
+      }
+    }
+  },
+  "exportImagePermissionNotice": {
+    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings and click Allow under \"Include attachments (ZIP)\".",
+    "description": "Banner notice shown when generated Google images were skipped due to missing optional permission.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "imageFallbackPermissionNotice": {
+    "message": "Not downloaded — allow image access in GemiBoost to bundle",
+    "description": "Inline note appended to skipped Google image fallback link when optional host permission is missing."
+  },
+  "imageFallbackSizeLimitNotice": {
+    "message": "Not downloaded — image exceeds size limit",
+    "description": "Inline note appended to skipped image fallback link when asset size limit is exceeded."
+  },
+  "imageFallbackDownloadFailedNotice": {
+    "message": "Not downloaded — failed to fetch image",
+    "description": "Inline note appended to skipped image fallback link when image download fails."
   },
   "exportSuccess": {
     "message": "Markdown downloaded",
@@ -368,5 +428,49 @@
   "defaultConversationTitle": {
     "message": "Untitled Conversation",
     "description": "Fallback conversation title and export filename when no title is available."
+  },
+  "permPromptTitle": {
+    "message": "Allow downloading chat images?",
+    "description": "Title of the in-page pre-export host permission guide."
+  },
+  "permGuideBody": {
+    "message": "Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links.",
+    "description": "Explanation in the in-page pre-export host permission guide."
+  },
+  "permGuideAnimSteps": {
+    "message": "1. Click icon → 2. Click \"Allow\" & confirm",
+    "description": "Step caption shown under the mini-popup animation."
+  },
+  "permGuideAnimDone": {
+    "message": "✓ Allowed — auto-resuming ZIP",
+    "description": "Success toast shown at the end of the mini-popup animation."
+  },
+  "permPromptDenyBtn": {
+    "message": "Deny",
+    "description": "Decline button label in the pre-export permission guide."
+  },
+  "permGuideOkBtn": {
+    "message": "OK",
+    "description": "Non-blocking acknowledge button label in the pre-export permission guide."
+  },
+  "permGuideWaitingTitle": {
+    "message": "Waiting: click GemiBoost icon to allow",
+    "description": "Single-line text of the top-bar waiting capsule shown after clicking OK."
+  },
+  "permGuideWaitingCancelBtn": {
+    "message": "Cancel",
+    "description": "Visible label on the text cancel button inside the waiting capsule."
+  },
+  "permGuideWaitingCancelTitle": {
+    "message": "Cancel waiting",
+    "description": "Tooltip and accessible label for the cancel button on the waiting capsule."
+  },
+  "exportCancelAria": {
+    "message": "Cancel export",
+    "description": "Accessible label and tooltip for cancelling an active export."
+  },
+  "exportPackingZip": {
+    "message": "Building ZIP archive…",
+    "description": "Progress text shown while packaging exported files into a ZIP archive."
   }
 }

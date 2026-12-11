@@ -48,6 +48,17 @@ window.GemiBoost = window.GemiBoost || {};
       attrs: { viewBox: '0 0 24 24', width: '22', height: '22', fill: 'currentColor', 'aria-hidden': 'true' },
       shapes: ['M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z']
     },
+    stopSquare: {
+      attrs: { viewBox: '0 0 12 12', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: [{ tag: 'rect', x: '1.5', y: '1.5', width: '9', height: '9', rx: '2' }]
+    },
+    toggleExportRing: {
+      attrs: { viewBox: '0 0 36 36', width: '36', height: '36', fill: 'none', 'aria-hidden': 'true' },
+      shapes: [
+        { tag: 'circle', cx: '18', cy: '18', r: '16.5', stroke: 'currentColor', 'stroke-opacity': '0.18', 'stroke-width': '2' },
+        { tag: 'path', d: 'M18 1.5 A16.5 16.5 0 0 1 34.5 18', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round' }
+      ]
+    },
     check: {
       attrs: { viewBox: '0 0 24 24', width: '16', height: '16', fill: 'currentColor', 'aria-hidden': 'true' },
       shapes: ['M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z']
@@ -126,6 +137,39 @@ window.GemiBoost = window.GemiBoost || {};
     file: {
       attrs: { viewBox: '0 0 24 24', width: '12', height: '12', fill: 'currentColor', 'aria-hidden': 'true' },
       shapes: ['M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z']
+    },
+    bundle: {
+      attrs: { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-2 6h-2v2h2v2h-2v2h-2v-2h2v-2h-2v-2h2v-2h-2V8h2v2h2v2z']
+    },
+    link: {
+      attrs: { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z']
+    },
+    account: {
+      attrs: { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z']
+    },
+    puzzle: {
+      attrs: { viewBox: '0 0 24 24', width: '14', height: '14', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 00-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 000-5z']
+    },
+    moreVert: {
+      attrs: { viewBox: '0 0 24 24', width: '14', height: '14', fill: 'currentColor', 'aria-hidden': 'true' },
+      shapes: ['M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z']
+    },
+    cursor: {
+      attrs: { viewBox: '0 0 20 22', width: '18', height: '20', fill: 'none', 'aria-hidden': 'true' },
+      shapes: [
+        {
+          tag: 'path',
+          d: 'M3 2L17 11.5L10.2 13L13.5 19.5L11 20.8L7.7 14.3L3 18.2V2Z',
+          fill: '#1F1F1F',
+          stroke: '#FFFFFF',
+          'stroke-width': '1.6',
+          'stroke-linejoin': 'round'
+        }
+      ]
     }
   };
 
@@ -199,6 +243,14 @@ window.GemiBoost = window.GemiBoost || {};
     );
   }
 
+  // Build a spinner wrapper with an overlaid stop square revealed on hover/focus without resetting spin frames
+  function createCancellableSpinnerNode(iconName, attrsOverride = {}) {
+    return createEl('span', { className: 'gb-action-spin-wrap' }, [
+      createSpinnerNode(iconName, attrsOverride),
+      createEl('span', { className: 'gb-export-stop-icon', attrs: { 'aria-hidden': 'true' } }, createSvgIcon('stopSquare'))
+    ]);
+  }
+
   // Detect Material "more_vert" kebab menu icon via DOM text/attributes without serializing HTML
   function hasMoreVertIcon(btn) {
     if (!btn) return false;
@@ -236,6 +288,11 @@ GemiBoost.UI = {
   _cancelAnimation: null,
   _isNavigating: false,
   _btnTimers: { sync: null, export: null, obsidian: null },
+  _exportProgressState: null,
+  _exportProgressCardEl: null,
+  _isExportBtnHovered: false,
+  _isExportActive: false,
+  _isSyncActive: false,
 
   // Resolve localized UI string via centralized _locales helper
   t: function (key, substitutions, fallback = '') {
@@ -260,6 +317,7 @@ GemiBoost.UI = {
       exportSyncing: t('exportSyncing', null, 'Syncing earlier history before download...'),
       exportLoading: t('exportLoading', null, 'Downloading Markdown file...'),
       exportSuccess: t('exportSuccess', null, 'Markdown downloaded'),
+      exportCancelAria: t('exportCancelAria', null, 'Cancel export'),
       obsidianIdle: t('obsidianIdle', null, 'Export to Obsidian'),
       obsidianSyncing: t('obsidianSyncing', null, 'Syncing earlier history for Obsidian...'),
       obsidianLoading: t('obsidianLoading', null, 'Exporting to Obsidian...'),
@@ -282,7 +340,25 @@ GemiBoost.UI = {
       quoteLabel: t('quoteLabel', null, 'Quote'),
       emptyItemLabel: t('emptyItemLabel', null, '[Empty]'),
       audioFileLabel: t('audioFileLabel', null, 'Audio file'),
-      videoFileLabel: t('videoFileLabel', null, 'Video file')
+      videoFileLabel: t('videoFileLabel', null, 'Video file'),
+      exportSectionTitle: t('exportSectionTitle', null, 'Export Preferences'),
+      settingBundleAssetsTitle: t('settingBundleAssetsTitle', null, 'Include attachments (ZIP)'),
+      settingBundleAssetsDescOn: t('settingBundleAssetsDescOn', null, 'Save images, videos, files & Canvas in a ZIP'),
+      imagePermInlineNotice: t('imagePermInlineNotice', null, 'Allow access to download images, or images will be skipped'),
+      imagePermAllowBtn: t('imagePermAllowBtn', null, 'Allow'),
+      permPromptTitle: t('permPromptTitle', null, 'Allow downloading chat images?'),
+      permGuideBody: t(
+        'permGuideBody',
+        null,
+        'Grant access once to automatically bundle images into a ZIP. If denied, images are skipped and kept as links.'
+      ),
+      permGuideAnimSteps: t('permGuideAnimSteps', null, '1. Click icon → 2. Click "Allow" & confirm'),
+      permGuideAnimDone: t('permGuideAnimDone', null, 'Allowed — auto-resuming ZIP'),
+      permPromptDenyBtn: t('permPromptDenyBtn', null, 'Deny'),
+      permGuideOkBtn: t('permGuideOkBtn', null, 'OK'),
+      permGuideWaitingTitle: t('permGuideWaitingTitle', null, 'Waiting: click GemiBoost icon to allow'),
+      permGuideWaitingCancelBtn: t('permGuideWaitingCancelBtn', null, 'Cancel'),
+      permGuideWaitingCancelTitle: t('permGuideWaitingCancelTitle', null, 'Cancel waiting')
     };
   },
 
@@ -361,6 +437,9 @@ GemiBoost.UI = {
       btn.addEventListener('click', () => {
         if (cfg.onClick) cfg.onClick();
       });
+      if (cfg.id === GemiBoost.Config.DOM_IDS.EXPORT_BTN) {
+        this._bindExportProgressHover(btn);
+      }
       return btn;
     });
 
@@ -369,9 +448,41 @@ GemiBoost.UI = {
       createEl('div', { className: 'gemiboost-toc-header-actions' }, headerActions)
     ]);
 
+    const permNotice = createEl(
+      'div',
+      {
+        id: 'gemiboost-toc-perm-notice',
+        className: 'gemiboost-toc-perm-notice is-hidden',
+        attrs: { role: 'status' }
+      },
+      [
+        createEl('span', {
+          id: 'gemiboost-toc-perm-notice-text',
+          className: 'gemiboost-toc-perm-notice-text'
+        }),
+        (() => {
+          const closeBtn = createEl(
+            'button',
+            {
+              className: 'gemiboost-toc-perm-notice-close',
+              attrs: {
+                type: 'button',
+                title: strings.closeTitle,
+                'aria-label': strings.closeTitle
+              }
+            },
+            createSvgIcon('close', { width: '14', height: '14' })
+          );
+          closeBtn.addEventListener('click', () => this.hideImagePermissionNotice());
+          return closeBtn;
+        })()
+      ]
+    );
+
     const list = createEl('ul', { id: GemiBoost.Config.DOM_IDS.LIST });
 
     innerWrapper.appendChild(header);
+    innerWrapper.appendChild(permNotice);
     innerWrapper.appendChild(list);
     container.appendChild(innerWrapper);
 
@@ -464,6 +575,7 @@ GemiBoost.UI = {
             toggleBtn.classList.add('gemiboost-native-btn');
             targetIconWrapper.parentElement.insertBefore(toggleBtn, targetIconWrapper);
           }
+          this._syncToggleExportRing();
           return toggleBtn;
         }
       }
@@ -478,6 +590,7 @@ GemiBoost.UI = {
           toggleBtn.classList.add('gemiboost-native-btn');
           topBarActions.insertBefore(toggleBtn, topBarActions.firstChild);
         }
+        this._syncToggleExportRing();
         return toggleBtn;
       }
     }
@@ -531,6 +644,12 @@ GemiBoost.UI = {
     const nextValue = `${normalizedOffset}px`;
     if (document.body.style.getPropertyValue('--gb-toc-top-offset') !== nextValue) {
       document.body.style.setProperty('--gb-toc-top-offset', nextValue);
+    }
+    if (this._exportProgressCardEl?.classList?.contains('is-visible')) {
+      const exportBtn = document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+      if (exportBtn) {
+        this._positionExportProgressCard(exportBtn);
+      }
     }
   },
 
@@ -602,12 +721,15 @@ GemiBoost.UI = {
       } else {
         container.classList.remove('panel-visible');
         document.body.classList.remove('gemiboost-toc-open');
+        this.hideExportProgressCard({ clearState: false });
       }
     } else {
       if (!show) {
         document.body.classList.remove('gemiboost-toc-open');
+        this.hideExportProgressCard({ clearState: false });
       }
     }
+    this._syncToggleExportRing();
   },
 
   // Detach active scroll spy listener from previous scroll container or window target
@@ -785,8 +907,218 @@ GemiBoost.UI = {
     }
 
     const finalTooltip = tooltip || cfg.defaultTooltip(state);
-    btn.setAttribute('title', finalTooltip);
-    btn.setAttribute('aria-label', finalTooltip);
+    if (nextGroup === 'spin' && cfg.omitSpinTitle) {
+      btn.removeAttribute('title');
+      btn.setAttribute('aria-label', cfg.spinAriaLabel || finalTooltip);
+    } else if (nextGroup === 'spin' && cfg.spinAriaLabel) {
+      btn.setAttribute('title', cfg.spinAriaLabel);
+      btn.setAttribute('aria-label', cfg.spinAriaLabel);
+    } else {
+      btn.setAttribute('title', finalTooltip);
+      btn.setAttribute('aria-label', finalTooltip);
+    }
+  },
+
+  // Safe selector matcher for :hover and :focus-visible checks
+  _matchesSelectorSafe: function (el, selector) {
+    try {
+      return Boolean(el && typeof el.matches === 'function' && el.matches(selector));
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // Bind hover/keyboard-focus listeners on the Markdown export button to reveal the progress card
+  _bindExportProgressHover: function (btn) {
+    if (!btn || btn.dataset?.gbProgressBound === '1') return;
+    if (btn.dataset) {
+      btn.dataset.gbProgressBound = '1';
+    }
+    btn.addEventListener('mouseenter', () => {
+      this._isExportBtnHovered = true;
+      if (btn.classList.contains('is-loading')) {
+        this.showExportProgressCard(btn);
+      }
+    });
+    btn.addEventListener('mouseleave', () => {
+      this._isExportBtnHovered = false;
+      this.hideExportProgressCard({ clearState: false });
+    });
+    btn.addEventListener('focus', () => {
+      if (btn.classList.contains('is-loading') && this._matchesSelectorSafe(btn, ':focus-visible')) {
+        this.showExportProgressCard(btn);
+      }
+    });
+    btn.addEventListener('blur', () => {
+      this.hideExportProgressCard({ clearState: false });
+    });
+  },
+
+  // Lazy-create the top-layer minimal progress card mounted directly on document.body
+  _ensureExportProgressCard: function () {
+    if (this._exportProgressCardEl && this._exportProgressCardEl.isConnected) {
+      return this._exportProgressCardEl;
+    }
+    const existing = document.getElementById('gemiboost-export-progress-card');
+    if (existing) {
+      this._exportProgressCardEl = existing;
+      return existing;
+    }
+    if (!document.body) return null;
+
+    const card = createEl(
+      'div',
+      {
+        id: 'gemiboost-export-progress-card',
+        className: 'gb-export-progress-card',
+        attrs: { role: 'status', 'aria-live': 'polite' }
+      },
+      [
+        createEl('div', { className: 'gb-export-progress-text' }),
+        createEl('div', { className: 'gb-export-progress-track' }, [
+          createEl('div', { className: 'gb-export-progress-fill' })
+        ])
+      ]
+    );
+    document.body.appendChild(card);
+    this._exportProgressCardEl = card;
+    return card;
+  },
+
+  // Render cached progress text and bar width inside the minimal progress card
+  _renderExportProgressCard: function () {
+    const card = this._exportProgressCardEl;
+    const state = this._exportProgressState;
+    if (!card || !state) return;
+
+    const textEl = card.querySelector('.gb-export-progress-text');
+    const fillEl = card.querySelector('.gb-export-progress-fill');
+    if (textEl) {
+      textEl.textContent = state.text || '';
+    }
+    if (fillEl) {
+      if (state.indeterminate || !(state.total > 0)) {
+        fillEl.classList.add('is-indeterminate');
+        fillEl.style.width = '';
+      } else {
+        fillEl.classList.remove('is-indeterminate');
+        const pct = Math.max(6, Math.min(100, Math.round((state.done / state.total) * 100)));
+        fillEl.style.width = `${pct}%`;
+      }
+    }
+  },
+
+  // Position the progress card right-aligned beneath the export button within viewport bounds
+  _positionExportProgressCard: function (anchorBtn) {
+    const card = this._exportProgressCardEl;
+    if (!card || !anchorBtn || typeof anchorBtn.getBoundingClientRect !== 'function') return;
+    const rect = anchorBtn.getBoundingClientRect();
+    const vw = typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280;
+    const top = Math.max(8, Math.round(rect.bottom + 8));
+    const cardWidth = card.offsetWidth || 0;
+    card.style.top = `${top}px`;
+    if (cardWidth > 0 && rect.right - cardWidth < 12) {
+      card.style.left = '12px';
+      card.style.right = 'auto';
+    } else {
+      card.style.left = 'auto';
+      card.style.right = `${Math.max(12, Math.round(vw - rect.right))}px`;
+    }
+  },
+
+  // Update active export progress and sync card when already visible or hovered
+  updateExportProgress: function ({ text = '', done = 0, total = 0, indeterminate = true } = {}) {
+    this._exportProgressState = {
+      text: String(text || ''),
+      done: Number(done) || 0,
+      total: Number(total) || 0,
+      indeterminate: Boolean(indeterminate)
+    };
+
+    const exportBtn = document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+    const isCardVisible = Boolean(this._exportProgressCardEl?.classList?.contains('is-visible'));
+    if (isCardVisible) {
+      this._renderExportProgressCard();
+      if (exportBtn) {
+        this._positionExportProgressCard(exportBtn);
+      }
+      return;
+    }
+
+    if (
+      exportBtn &&
+      exportBtn.classList.contains('is-loading') &&
+      (this._isExportBtnHovered ||
+        this._matchesSelectorSafe(exportBtn, ':hover') ||
+        this._matchesSelectorSafe(exportBtn, ':focus-visible'))
+    ) {
+      this.showExportProgressCard(exportBtn);
+    }
+  },
+
+  // Reveal the minimal progress card anchored to the Markdown export button
+  showExportProgressCard: function (anchorBtn) {
+    const btn = anchorBtn || document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+    if (!btn || !btn.classList?.contains('is-loading')) return;
+    if (!this._exportProgressState || !this._exportProgressState.text) return;
+    const isDrawerOpen = document.body?.classList?.contains('gemiboost-toc-open');
+    if (isDrawerOpen === false && document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER)) {
+      return;
+    }
+
+    const card = this._ensureExportProgressCard();
+    if (!card) return;
+    this._renderExportProgressCard();
+    card.classList.add('is-visible');
+    this._positionExportProgressCard(btn);
+  },
+
+  // Hide the minimal progress card (optionally preserving cached state across hover leave)
+  hideExportProgressCard: function ({ clearState = true } = {}) {
+    if (clearState) {
+      this._exportProgressState = null;
+      this._isExportBtnHovered = false;
+    }
+    if (this._exportProgressCardEl) {
+      this._exportProgressCardEl.classList.remove('is-visible');
+    }
+  },
+
+  // Sync the subtle rotating blue ring on the collapsed TOC toggle button
+  _syncToggleExportRing: function () {
+    const toggleBtn = document.getElementById(GemiBoost.Config.DOM_IDS.TOGGLE_BTN);
+    if (!toggleBtn) return;
+
+    const container = document.getElementById(GemiBoost.Config.DOM_IDS.CONTAINER);
+    const isDrawerOpen =
+      Boolean(document.body?.classList?.contains('gemiboost-toc-open')) ||
+      Boolean(container?.classList?.contains('panel-visible'));
+    const shouldShow = Boolean((this._isExportActive || this._isSyncActive) && !isDrawerOpen);
+
+    if (shouldShow) {
+      toggleBtn.classList.add('is-exporting');
+      if (!toggleBtn.querySelector('.gb-toggle-export-ring')) {
+        toggleBtn.appendChild(createSvgIcon('toggleExportRing', { class: 'gb-toggle-export-ring' }));
+      }
+    } else {
+      toggleBtn.classList.remove('is-exporting');
+      const existingRing = toggleBtn.querySelector('.gb-toggle-export-ring');
+      if (existingRing) {
+        existingRing.remove();
+      }
+    }
+  },
+
+  // Set whether a background export is currently running for collapsed toggle feedback
+  setToggleExportingState: function (isExporting) {
+    this._isExportActive = Boolean(isExporting);
+    this._syncToggleExportRing();
+  },
+
+  // Set whether a manual history sync is currently running for collapsed toggle feedback
+  setToggleSyncingState: function (isSyncing) {
+    this._isSyncActive = Boolean(isSyncing);
+    this._syncToggleExportRing();
   },
 
   // Update sync button icon and state without disrupting ongoing CSS animations
@@ -800,7 +1132,8 @@ GemiBoost.UI = {
         successState: 'synced',
         spinClass: 'is-syncing',
         successClass: 'is-synced',
-        buildSpin: () => createSpinnerNode('sync', { width: '16', height: '16' }),
+        omitSpinTitle: false,
+        buildSpin: () => createCancellableSpinnerNode('sync', { width: '16', height: '16' }),
         buildSuccess: () => createSvgIcon('check'),
         buildIdle: () => createSvgIcon('sync', { width: '16', height: '16' }),
         defaultTooltip: (s) => (s === 'syncing' ? strings.syncLoading : s === 'synced' ? strings.syncSuccess : strings.syncIdle)
@@ -821,7 +1154,9 @@ GemiBoost.UI = {
         successState: 'success',
         spinClass: 'is-loading',
         successClass: 'is-success',
-        buildSpin: () => createSpinnerNode('spinnerRing'),
+        omitSpinTitle: true,
+        spinAriaLabel: strings.exportCancelAria,
+        buildSpin: () => createCancellableSpinnerNode('spinnerRing'),
         buildSuccess: () => createSvgIcon('check'),
         buildIdle: () => createSvgIcon('export'),
         defaultTooltip: (s) => (s === 'syncing' ? strings.exportSyncing : s === 'exporting' ? strings.exportLoading : s === 'success' ? strings.exportSuccess : strings.exportIdle)
@@ -842,7 +1177,9 @@ GemiBoost.UI = {
         successState: 'success',
         spinClass: 'is-loading',
         successClass: 'is-success',
-        buildSpin: () => createSpinnerNode('spinnerRing'),
+        omitSpinTitle: false,
+        spinAriaLabel: strings.exportCancelAria,
+        buildSpin: () => createCancellableSpinnerNode('spinnerRing'),
         buildSuccess: () => createSvgIcon('check'),
         buildIdle: () => createSvgIcon('obsidian'),
         defaultTooltip: (s) => (s === 'syncing' ? strings.obsidianSyncing : s === 'loading' ? strings.obsidianLoading : s === 'success' ? strings.obsidianSuccess : strings.obsidianIdle)
@@ -1768,6 +2105,405 @@ GemiBoost.UI = {
         searchRafId = null;
       }
     };
+  },
+
+  // Show dismissible notice banner between drawer header and list when images were skipped for permission
+  showImagePermissionNotice: function (skippedCount = 1) {
+    const notice = document.getElementById('gemiboost-toc-perm-notice');
+    const textEl = document.getElementById('gemiboost-toc-perm-notice-text');
+    if (!notice || !textEl) return;
+    const msg =
+      this.t(
+        'exportImagePermissionNotice',
+        [String(skippedCount)],
+        '$1 image(s) kept as external links. Open GemiBoost settings and click Allow under "Include attachments (ZIP)".'
+      ) || `${skippedCount} image(s) kept as external links. Open GemiBoost settings and click Allow under "Include attachments (ZIP)".`;
+    textEl.textContent = msg;
+    notice.classList.remove('is-hidden');
+  },
+
+  hideImagePermissionNotice: function () {
+    const notice = document.getElementById('gemiboost-toc-perm-notice');
+    if (notice) {
+      notice.classList.add('is-hidden');
+    }
+  },
+
+  isImagePermissionGuideWaiting: function () {
+    return Boolean(this._activePermGuide && this._activePermGuide.isWaiting());
+  },
+
+  cancelImagePermissionGuide: function (reason = 'cancelled') {
+    if (this._activePermGuide) {
+      this._activePermGuide.cancel(reason);
+    }
+  },
+
+  // Show in-page MD3 guide modal with 1:1 mini-popup animation and await user decision or permission grant
+  showImagePermissionGuide: function ({ onMinimizeToToast } = {}) {
+    if (this._activePermGuide) {
+      this._activePermGuide.cancel('cancelled');
+    }
+
+    if (
+      typeof chrome === 'undefined' ||
+      !chrome.runtime?.id ||
+      typeof chrome.runtime.sendMessage !== 'function' ||
+      typeof chrome.runtime.onMessage?.addListener !== 'function'
+    ) {
+      return Promise.resolve('denied');
+    }
+
+    const strings = this.getStrings();
+    const uiSelf = this;
+
+    return new Promise((resolve) => {
+      let settled = false;
+      let isWaitingMode = false;
+      let autoCancelTimer = null;
+      let backdrop = null;
+      let waitingToast = null;
+
+      const sendUnregister = () => {
+        try {
+          chrome.runtime.sendMessage({ type: 'GEMIBOOST_UNREGISTER_IMAGE_PERM_WAITER' }, () => {
+            void chrome.runtime?.lastError;
+          });
+        } catch (e) {}
+      };
+
+      const removeBackdrop = () => {
+        try {
+          document.removeEventListener?.('keydown', onKeyDown, true);
+        } catch (e) {}
+        if (backdrop) {
+          backdrop.remove();
+          backdrop = null;
+        }
+      };
+
+      const removeWaitingToast = () => {
+        if (waitingToast) {
+          waitingToast.remove();
+          waitingToast = null;
+        }
+      };
+
+      const cleanup = () => {
+        removeBackdrop();
+        removeWaitingToast();
+        try {
+          chrome.runtime.onMessage.removeListener(onRuntimeMessage);
+        } catch (e) {}
+        try {
+          window.removeEventListener?.('beforeunload', onPageUnload);
+          window.removeEventListener?.('pagehide', onPageUnload);
+        } catch (e) {}
+        if (autoCancelTimer) {
+          clearTimeout(autoCancelTimer);
+          autoCancelTimer = null;
+        }
+      };
+
+      const finish = (outcome, { unregister = false } = {}) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (uiSelf._activePermGuide === controller) {
+          uiSelf._activePermGuide = null;
+        }
+        if (unregister) {
+          sendUnregister();
+        }
+        resolve(outcome);
+      };
+
+      const onRuntimeMessage = (msg) => {
+        if (msg && msg.type === 'GEMIBOOST_IMAGE_PERMISSION_GRANTED') {
+          finish('granted', { unregister: false });
+        }
+      };
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape' && !isWaitingMode && !settled) {
+          e.preventDefault?.();
+          e.stopPropagation?.();
+          finish('cancelled', { unregister: true });
+        }
+      };
+
+      const onPageUnload = () => {
+        if (!settled) {
+          finish('cancelled', { unregister: true });
+        }
+      };
+
+      const controller = {
+        cancel: (reason = 'cancelled') => finish(reason, { unregister: true }),
+        isWaiting: () => !settled && isWaitingMode
+      };
+      uiSelf._activePermGuide = controller;
+
+      try {
+        chrome.runtime.onMessage.addListener(onRuntimeMessage);
+        document.addEventListener?.('keydown', onKeyDown, true);
+        window.addEventListener?.('beforeunload', onPageUnload);
+        window.addEventListener?.('pagehide', onPageUnload);
+      } catch (e) {
+        finish('denied', { unregister: false });
+        return;
+      }
+
+      autoCancelTimer = setTimeout(() => {
+        finish('cancelled', { unregister: true });
+      }, 300000);
+
+      const getExtIconNode = (className, size = 16) => {
+        try {
+          if (typeof chrome.runtime.getURL === 'function') {
+            return createEl('img', {
+              className,
+              attrs: {
+                src: chrome.runtime.getURL('icons/icon48.png'),
+                alt: '',
+                width: String(size),
+                height: String(size),
+                'aria-hidden': 'true'
+              }
+            });
+          }
+        } catch (e) {}
+        return createSvgIcon('image', {
+          class: className,
+          width: String(size),
+          height: String(size)
+        });
+      };
+
+      const buildBlurredRow = (iconName, titleText, descText, isSwitchOn) =>
+        createEl('div', { className: 'gb-anim-pop-row is-blurred' }, [
+          createEl('div', { className: 'gb-anim-pop-icon' }, createSvgIcon(iconName, { width: '16', height: '16' })),
+          createEl('div', { className: 'gb-anim-pop-info' }, [
+            createEl('span', { className: 'gb-anim-pop-title', text: titleText }),
+            createEl('span', { className: 'gb-anim-pop-desc', text: descText })
+          ]),
+          createEl('div', { className: isSwitchOn ? 'gb-anim-switch is-on' : 'gb-anim-switch' }, [
+            createEl('div', { className: 'gb-anim-switch-thumb' })
+          ])
+        ]);
+
+      const enterWaitingMode = () => {
+        if (settled || isWaitingMode) return;
+        isWaitingMode = true;
+        removeBackdrop();
+
+        const toastCancelBtn = createEl('button', {
+          className: 'gb-perm-waiting-cancel-btn',
+          text: strings.permGuideWaitingCancelBtn,
+          attrs: {
+            type: 'button',
+            title: strings.permGuideWaitingCancelTitle,
+            'aria-label': strings.permGuideWaitingCancelTitle
+          }
+        });
+        toastCancelBtn.addEventListener('click', () => finish('cancelled', { unregister: true }));
+
+        waitingToast = createEl(
+          'div',
+          {
+            id: 'gemiboost-img-perm-waiting-toast',
+            className: 'gb-perm-waiting-toast',
+            attrs: { role: 'status', 'aria-live': 'polite' }
+          },
+          [
+            getExtIconNode('gb-perm-waiting-icon', 17),
+            createEl('span', { className: 'gb-perm-waiting-text', text: strings.permGuideWaitingTitle }),
+            createEl('span', { className: 'gb-perm-waiting-sep', attrs: { 'aria-hidden': 'true' } }),
+            toastCancelBtn
+          ]
+        );
+        document.body.appendChild(waitingToast);
+
+        if (typeof onMinimizeToToast === 'function') {
+          onMinimizeToToast();
+        }
+      };
+
+      const closeBtn = createEl(
+        'button',
+        {
+          id: 'gb-perm-close-btn',
+          className: 'gb-perm-close',
+          attrs: { type: 'button', title: strings.closeTitle, 'aria-label': strings.closeTitle }
+        },
+        createSvgIcon('close', { width: '16', height: '16' })
+      );
+      closeBtn.addEventListener('click', () => finish('cancelled', { unregister: true }));
+
+      const denyBtn = createEl('button', {
+        id: 'gb-perm-deny-btn',
+        className: 'gb-perm-btn gb-perm-btn-deny',
+        text: strings.permPromptDenyBtn,
+        attrs: { type: 'button' }
+      });
+      denyBtn.addEventListener('click', () => finish('denied', { unregister: true }));
+
+      const okBtn = createEl('button', {
+        id: 'gb-perm-ok-btn',
+        className: 'gb-perm-btn gb-perm-btn-ok',
+        text: strings.permGuideOkBtn,
+        attrs: { type: 'button' }
+      });
+      okBtn.addEventListener('click', enterWaitingMode);
+
+      const extIconTarget = createEl('div', { className: 'gb-anim-ext-btn' }, [
+        getExtIconNode('gb-anim-ext-img'),
+        createEl('span', { className: 'gb-anim-badge', text: '!' })
+      ]);
+
+      const animAllowBtn = createEl('span', {
+        className: 'gb-anim-allow-btn',
+        text: strings.imagePermAllowBtn
+      });
+
+      const miniPopCard = createEl('div', { className: 'gb-anim-pop-card' }, [
+        buildBlurredRow('link', 'Prompt numbers', 'Add sequence numbers (e.g., ## 1.) to prompt headings', false),
+        createEl('div', { className: 'gb-anim-pop-divider' }),
+        createEl('div', { className: 'gb-anim-pop-row has-sub' }, [
+          createEl('div', { className: 'gb-anim-pop-icon' }, createSvgIcon('bundle', { width: '16', height: '16' })),
+          createEl('div', { className: 'gb-anim-pop-info' }, [
+            createEl('span', { className: 'gb-anim-pop-title', text: strings.settingBundleAssetsTitle }),
+            createEl('span', { className: 'gb-anim-pop-desc', text: strings.settingBundleAssetsDescOn })
+          ]),
+          createEl('div', { className: 'gb-anim-switch is-on' }, [
+            createEl('div', { className: 'gb-anim-switch-thumb' })
+          ])
+        ]),
+        createEl('div', { className: 'gb-anim-perm-wrap' }, [
+          createEl('div', { className: 'gb-anim-perm-sub' }, [
+            createEl('div', { className: 'gb-anim-perm-text-wrap' }, [
+              createEl('span', { className: 'gb-anim-perm-dot' }),
+              createEl('span', { className: 'gb-anim-perm-text', text: strings.imagePermInlineNotice })
+            ]),
+            animAllowBtn
+          ])
+        ]),
+        createEl('div', { className: 'gb-anim-pop-divider' }),
+        buildBlurredRow('account', 'Desktop notifications', 'Notify when generation is complete (background only)', true)
+      ]);
+
+      const miniPopup = createEl('div', { className: 'gb-anim-pop' }, [
+        createEl('div', { className: 'gb-anim-pop-header' }, [
+          getExtIconNode('gb-anim-pop-brand-img'),
+          createEl('span', { className: 'gb-anim-pop-brand-name', text: 'GemiBoost' })
+        ]),
+        createEl('div', { className: 'gb-anim-pop-section', text: strings.exportSectionTitle }),
+        miniPopCard
+      ]);
+
+      const cleanDoneText = (strings.permGuideAnimDone || '').replace(/^✓\s*/, '');
+      const animBox = createEl(
+        'div',
+        { className: 'gb-perm-anim-box', attrs: { 'aria-hidden': 'true' } },
+        [
+          createEl('div', { className: 'gb-anim-chrome-bar' }, [
+            createEl('div', { className: 'gb-anim-url-pill', text: 'gemini.google.com' }),
+            createEl('div', { className: 'gb-anim-bar-sep' }),
+            extIconTarget,
+            createEl('div', { className: 'gb-anim-chrome-icon' }, createSvgIcon('puzzle')),
+            createEl('div', { className: 'gb-anim-chrome-icon' }, createSvgIcon('moreVert'))
+          ]),
+          createEl('div', { className: 'gb-anim-popup-anchor' }, miniPopup),
+          createEl('div', { className: 'gb-anim-click-ring' }),
+          createEl('div', { className: 'gb-anim-cursor' }, createSvgIcon('cursor')),
+          createEl('div', { className: 'gb-anim-success-toast' }, [
+            createSvgIcon('check', { width: '14', height: '14' }),
+            createEl('span', { text: cleanDoneText })
+          ])
+        ]
+      );
+
+      const dialog = createEl(
+        'div',
+        {
+          className: 'gb-perm-dialog',
+          attrs: {
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-labelledby': 'gb-perm-dialog-title'
+          }
+        },
+        [
+          createEl('div', { className: 'gb-perm-head' }, [
+            createEl('div', { className: 'gb-perm-icon-circle', attrs: { 'aria-hidden': 'true' } },
+              createSvgIcon('image', { width: '20', height: '20' })
+            ),
+            createEl('h2', {
+              id: 'gb-perm-dialog-title',
+              className: 'gb-perm-title',
+              text: strings.permPromptTitle
+            }),
+            closeBtn
+          ]),
+          createEl('p', { className: 'gb-perm-desc', text: strings.permGuideBody }),
+          animBox,
+          createEl('div', { className: 'gb-perm-actions' }, [
+            createEl('span', { className: 'gb-perm-actions-steps', text: strings.permGuideAnimSteps }),
+            createEl('div', { className: 'gb-perm-actions-btns' }, [denyBtn, okBtn])
+          ])
+        ]
+      );
+
+      backdrop = createEl(
+        'div',
+        { id: 'gemiboost-img-perm-backdrop', className: 'gb-perm-backdrop' },
+        dialog
+      );
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) {
+          finish('cancelled', { unregister: true });
+        }
+      });
+
+      document.body.appendChild(backdrop);
+
+      // Measure resting un-animated target rects (immune to entrance scale transforms) and size container compactly
+      if (typeof animBox.getBoundingClientRect === 'function' && animBox.style) {
+        const boxRect = animBox.getBoundingClientRect();
+        const iconRect = extIconTarget.getBoundingClientRect();
+        const btnRect = animAllowBtn.getBoundingClientRect();
+        const popRect = typeof miniPopup.getBoundingClientRect === 'function'
+          ? miniPopup.getBoundingClientRect()
+          : null;
+        const scaleX = animBox.offsetWidth && boxRect.width ? boxRect.width / animBox.offsetWidth : 1;
+        const scaleY = animBox.offsetHeight && boxRect.height ? boxRect.height / animBox.offsetHeight : scaleX;
+        if (popRect && popRect.height > 0) {
+          const scaledPopupHeight = popRect.height / (scaleY || 1);
+          animBox.style.minHeight = `${Math.ceil(30 + scaledPopupHeight + 8)}px`;
+        }
+        if (boxRect.width > 0 && boxRect.height > 0 && btnRect.width > 0 && iconRect.width > 0 && animBox.style.setProperty) {
+          const iconX = (iconRect.left - boxRect.left + iconRect.width / 2) / scaleX;
+          const iconY = (iconRect.top - boxRect.top + iconRect.height / 2) / scaleY;
+          const btnX = (btnRect.left - boxRect.left + btnRect.width / 2) / scaleX;
+          const btnY = (btnRect.top - boxRect.top + btnRect.height / 2) / scaleY;
+          animBox.style.setProperty('--gb-anim-icon-x', `${iconX.toFixed(1)}px`);
+          animBox.style.setProperty('--gb-anim-icon-y', `${iconY.toFixed(1)}px`);
+          animBox.style.setProperty('--gb-anim-btn-x', `${btnX.toFixed(1)}px`);
+          animBox.style.setProperty('--gb-anim-btn-y', `${btnY.toFixed(1)}px`);
+        }
+      }
+      void animBox.offsetWidth;
+      animBox.classList.add('is-playing');
+
+      try {
+        chrome.runtime.sendMessage({ type: 'GEMIBOOST_REGISTER_IMAGE_PERM_WAITER' }, (reply) => {
+          void chrome.runtime?.lastError;
+          if (!settled && reply && reply.alreadyGranted) {
+            finish('granted', { unregister: false });
+          }
+        });
+      } catch (e) {}
+    });
   },
 
   // Backwards-compatible standalone scroll method

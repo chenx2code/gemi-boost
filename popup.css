@@ -50,6 +50,11 @@
   --md-sys-color-switch-thumb-on: #ffffff;
   --md-sys-color-switch-check: #0b57d0;
   --md-sys-color-success: #137333;
+  --md-sys-color-perm-text: #8a5300;
+  --md-sys-color-perm-dot: #d97706;
+  --perm-breath-low: rgba(217, 119, 6, 0.02);
+  --perm-breath-peak: rgba(217, 119, 6, 0.14);
+  --perm-btn-ring: rgba(11, 87, 208, 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -73,6 +78,11 @@
     --md-sys-color-switch-thumb-on: #00325b;
     --md-sys-color-switch-check: #a8c7fa;
     --md-sys-color-success: #81c995;
+    --md-sys-color-perm-text: #fdd663;
+    --md-sys-color-perm-dot: #fdd663;
+    --perm-breath-low: rgba(253, 214, 99, 0.02);
+    --perm-breath-peak: rgba(253, 214, 99, 0.16);
+    --perm-btn-ring: rgba(168, 199, 250, 0.34);
   }
 }
 
@@ -96,6 +106,11 @@
   --md-sys-color-switch-thumb-on: #00325b;
   --md-sys-color-switch-check: #a8c7fa;
   --md-sys-color-success: #81c995;
+  --md-sys-color-perm-text: #fdd663;
+  --md-sys-color-perm-dot: #fdd663;
+  --perm-breath-low: rgba(253, 214, 99, 0.02);
+  --perm-breath-peak: rgba(253, 214, 99, 0.16);
+  --perm-btn-ring: rgba(168, 199, 250, 0.34);
 }
 
 /* Locale-scoped CJK font fallbacks placed ahead of system-ui/Segoe UI so CJK UI renders consistently while isolating TC/JA/KO glyphs */
@@ -282,11 +297,153 @@ body {
   transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1), filter 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 
+.setting-row.is-disabled,
 .setting-field-row.is-disabled {
   opacity: 0.42;
   pointer-events: none;
   cursor: not-allowed;
   filter: grayscale(0.5);
+}
+
+/* Unified parent + dependent permission sub-row group */
+.setting-item-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-item-group .setting-row.has-sub {
+  padding-bottom: 8px;
+}
+
+/* Box-free flush-aligned permission sub-row
+   Left edge: 60px = 14px row padding + 34px icon + 12px gap (matches .setting-title)
+   Right edge: 14px (matches .switch-container) */
+.perm-sub-wrap {
+  overflow: hidden;
+  max-height: 140px;
+  opacity: 1;
+  visibility: visible;
+  transition: max-height 0.24s cubic-bezier(0.2, 0, 0, 1), opacity 0.18s ease, visibility 0s linear 0s;
+}
+
+.perm-sub-wrap.is-hidden {
+  max-height: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: max-height 0.24s cubic-bezier(0.2, 0, 0, 1), opacity 0.18s ease, visibility 0s linear 0.24s;
+}
+
+.perm-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 14px 0 60px;
+  padding: 9px 0 12px;
+  border-top: 1px dashed var(--md-sys-color-divider);
+}
+
+.perm-sub-text-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.perm-sub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--md-sys-color-perm-dot);
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.perm-sub-text {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.38;
+  color: var(--md-sys-color-perm-text);
+}
+
+.perm-allow-btn {
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 24px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-switch-thumb-on);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  box-shadow: 0 1px 2px rgba(11, 87, 208, 0.18);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+
+.perm-allow-btn:hover {
+  background-color: var(--md-sys-color-primary-hover);
+}
+
+.perm-allow-btn:active {
+  transform: scale(0.96);
+}
+
+.perm-allow-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+#permSubWrap.is-guided-breathing:not(.is-hidden) {
+  animation: permRowBreath 2.4s ease-in-out infinite;
+}
+
+@keyframes permRowBreath {
+  0%, 100% { background-color: var(--perm-breath-low); }
+  50% { background-color: var(--perm-breath-peak); }
+}
+
+#permSubWrap.is-guided-breathing:not(.is-hidden) .perm-sub-dot {
+  animation: permDotPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes permDotPulse {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.3); opacity: 1; }
+}
+
+#permSubWrap:not(.is-hidden):not(.is-guided-breathing) #imagePermAllowBtn {
+  animation: permBtnGlow 1.1s ease-in-out 0.25s 3;
+}
+
+#permSubWrap.is-guided-breathing:not(.is-hidden) #imagePermAllowBtn {
+  animation: permBtnGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes permBtnGlow {
+  0%, 100% { box-shadow: 0 1px 2px rgba(11, 87, 208, 0.18), 0 0 0 0 transparent; }
+  50% { box-shadow: 0 1px 2px rgba(11, 87, 208, 0.18), 0 0 0 4px var(--perm-btn-ring); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #permSubWrap.is-guided-breathing:not(.is-hidden),
+  #permSubWrap.is-guided-breathing:not(.is-hidden) .perm-sub-dot,
+  #permSubWrap.is-guided-breathing:not(.is-hidden) #imagePermAllowBtn,
+  #permSubWrap:not(.is-hidden):not(.is-guided-breathing) #imagePermAllowBtn {
+    animation: none;
+  }
+
+  #permSubWrap.is-guided-breathing:not(.is-hidden) {
+    background-color: var(--perm-breath-peak);
+  }
 }
 
 .setting-field-row.is-disabled .m3-text-input {

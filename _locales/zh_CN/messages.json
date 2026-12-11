@@ -47,6 +47,26 @@
     "message": "在导出的每个提问标题前添加轮次序号（如：## 1.）",
     "description": "是否在提问标题前添加轮次序号开关说明。"
   },
+  "settingBundleAssetsTitle": {
+    "message": "打包附件 (ZIP)",
+    "description": "是否将图片、视频、文件与 Canvas 打包为 ZIP 开关标题。"
+  },
+  "settingBundleAssetsDescOn": {
+    "message": "将图片、视频、文件与 Canvas 一起打包为 ZIP",
+    "description": "开启打包附件进 ZIP 时的开关副标题。"
+  },
+  "settingBundleAssetsDescOff": {
+    "message": "仅导出纯 Markdown 文本 (.md)",
+    "description": "关闭打包附件进 ZIP 时的开关副标题。"
+  },
+  "imagePermInlineNotice": {
+    "message": "需授权才能下载图片，否则将跳过图片",
+    "description": "缺少图片读取权限时在打包附件下方展示的从属提示文案。"
+  },
+  "imagePermAllowBtn": {
+    "message": "允许",
+    "description": "请求 Google 图片读取权限的按钮文案。"
+  },
   "notificationSectionTitle": {
     "message": "通知提醒",
     "description": "弹窗中通知提醒分组标题。"
@@ -196,6 +216,46 @@
   "exportLoading": {
     "message": "正在下载 Markdown 文件...",
     "description": "下载 Markdown 按钮加载态默认提示。"
+  },
+  "exportDownloadingAssets": {
+    "message": "正在打包非文本产物 ($DONE$/$TOTAL$ · $SIZE$)...",
+    "description": "打包图片、视频、文件及 Canvas 进 ZIP 时的进度提示。",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "12"
+      },
+      "size": {
+        "content": "$3",
+        "example": "28.4 MB"
+      }
+    }
+  },
+  "exportImagePermissionNotice": {
+    "message": "$COUNT$ 张图片保留为外链，请在扩展弹窗「打包附件 (ZIP)」下方点击「允许」以离线打包图片。",
+    "description": "因缺少可选主机权限而跳过打包生成图时的提示条文案。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "imageFallbackPermissionNotice": {
+    "message": "未下载：在 GemiBoost 中允许图片权限后可自动打包",
+    "description": "因缺少可选主机权限跳过图片下载时，附加在降级链接后的简短说明。"
+  },
+  "imageFallbackSizeLimitNotice": {
+    "message": "未下载：图片超过大小限制",
+    "description": "因图片超过体积上限而跳过下载时，附加在降级链接后的简短说明。"
+  },
+  "imageFallbackDownloadFailedNotice": {
+    "message": "未下载：图片获取失败",
+    "description": "因网络或服务器错误跳过图片下载时，附加在降级链接后的简短说明。"
   },
   "exportSuccess": {
     "message": "Markdown 已下载！",
@@ -368,5 +428,49 @@
   "defaultConversationTitle": {
     "message": "未命名对话",
     "description": "对话无标题时的默认导出标题与文件名。"
+  },
+  "permPromptTitle": {
+    "message": "允许下载对话中的图片？",
+    "description": "导出前页内图片权限引导浮层标题。"
+  },
+  "permGuideBody": {
+    "message": "只需授权一次，后续导出会自动将图片打包为 ZIP。若拒绝，将跳过图片并仅保留链接。",
+    "description": "导出前页内图片权限引导浮层说明正文。"
+  },
+  "permGuideAnimSteps": {
+    "message": "1. 点右上角图标 → 2. 点「允许」并确认",
+    "description": "演示动图底部的分步操作提示。"
+  },
+  "permGuideAnimDone": {
+    "message": "✓ 已授权，自动继续下载 ZIP",
+    "description": "演示动图结尾显示已授权并继续下载的提示。"
+  },
+  "permPromptDenyBtn": {
+    "message": "拒绝",
+    "description": "导出前图片权限引导浮层的拒绝按钮。"
+  },
+  "permGuideOkBtn": {
+    "message": "好的",
+    "description": "导出前图片权限引导浮层的确认收起按钮。"
+  },
+  "permGuideWaitingTitle": {
+    "message": "等待授权：点击 GemiBoost 图标允许",
+    "description": "点击好的之后在页面顶部显示的等待授权单行胶囊文案。"
+  },
+  "permGuideWaitingCancelBtn": {
+    "message": "取消",
+    "description": "等待授权单行胶囊右侧文字取消按钮文案。"
+  },
+  "permGuideWaitingCancelTitle": {
+    "message": "取消等待",
+    "description": "等待授权单行胶囊取消按钮的提示与无障碍标签。"
+  },
+  "exportCancelAria": {
+    "message": "取消导出",
+    "description": "正在导出时停止按钮的无障碍标签与提示文案。"
+  },
+  "exportPackingZip": {
+    "message": "正在打包 ZIP…",
+    "description": "打包生成 ZIP 压缩包阶段的进度提示文案。"
   }
 }

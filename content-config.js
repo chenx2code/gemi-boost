@@ -4,6 +4,12 @@
 window.GemiBoost = window.GemiBoost || {};
 
 GemiBoost.Config = {
+  // Optional host permissions required to fetch Google-hosted generated images locally across CDN redirects
+  IMAGE_HOST_ORIGINS: [
+    'https://*.googleusercontent.com/*',
+    'https://lh3.google.com/*'
+  ],
+
   // DOM element IDs
   DOM_IDS: {
     CONTAINER: 'gemiboost-toc-container',
@@ -168,6 +174,7 @@ GemiBoost.Config = {
       includeLink: false,
       includeAccount: false,
       includePromptNumber: true,
+      bundleAssets: true,
       enableNotifications: true,
       obsidianFolder: 'Gemini',
       obsidianVault: '',

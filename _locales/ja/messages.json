@@ -47,6 +47,26 @@
     "message": "見出しに連番（例：## 1.）を追加",
     "description": "プロンプト見出しに連番を付ける設定の説明。"
   },
+  "settingBundleAssetsTitle": {
+    "message": "添付ファイルを ZIP に含める",
+    "description": "画像・動画・ファイル・Canvas を ZIP にまとめる設定タイトル。"
+  },
+  "settingBundleAssetsDescOn": {
+    "message": "画像・動画・ファイル・Canvas を ZIP にまとめます",
+    "description": "ZIP 同梱設定がオンのときの説明文。"
+  },
+  "settingBundleAssetsDescOff": {
+    "message": "Markdown テキスト (.md) のみエクスポート",
+    "description": "ZIP 同梱設定がオフのときの説明文。"
+  },
+  "imagePermInlineNotice": {
+    "message": "画像のダウンロードには許可が必要です（未許可時はスキップ）",
+    "description": "Google 画像ホスト権限が未付与のときに表示するインライン注記。"
+  },
+  "imagePermAllowBtn": {
+    "message": "許可",
+    "description": "Google 画像読み取り権限を要求するボタン文言。"
+  },
   "notificationSectionTitle": {
     "message": "通知設定",
     "description": "ポップアップ内の通知設定セクション見出し。"
@@ -196,6 +216,46 @@
   "exportLoading": {
     "message": "Markdown ファイルをダウンロード中…",
     "description": "Markdown ダウンロード処理中のデフォルトツールチップ。"
+  },
+  "exportDownloadingAssets": {
+    "message": "アセットを取得中 ($DONE$/$TOTAL$ · $SIZE$)…",
+    "description": "ZIP 梱包時のアセットダウンロード進捗ツールチップ。",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "12"
+      },
+      "size": {
+        "content": "$3",
+        "example": "28.4 MB"
+      }
+    }
+  },
+  "exportImagePermissionNotice": {
+    "message": "$COUNT$ 件の画像は外部リンクのまま出力されました。拡張機能の設定を開き、「添付ファイルを ZIP に含める」の下にある「許可」をクリックすると画像を ZIP に同梱できます。",
+    "description": "オプションホスト権限がないため生成画像をスキップした際の通知バー文言。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "imageFallbackPermissionNotice": {
+    "message": "未ダウンロード（GemiBoost で画像アクセスを許可すると同梱されます）",
+    "description": "オプションホスト権限未付与のため画像をスキップした際のフォールバックリンク注記。"
+  },
+  "imageFallbackSizeLimitNotice": {
+    "message": "未ダウンロード（サイズ上限を超過）",
+    "description": "サイズ上限超過により画像をスキップした際のフォールバックリンク注記。"
+  },
+  "imageFallbackDownloadFailedNotice": {
+    "message": "未ダウンロード（画像の取得に失敗）",
+    "description": "取得エラーにより画像をスキップした際のフォールバックリンク注記。"
   },
   "exportSuccess": {
     "message": "Markdown をダウンロードしました",
@@ -368,5 +428,49 @@
   "defaultConversationTitle": {
     "message": "無題の会話",
     "description": "タイトル未設定時のデフォルト会話タイトルおよびファイル名。"
+  },
+  "permPromptTitle": {
+    "message": "チャット内の画像をダウンロードしますか？",
+    "description": "エクスポート前のページ内画像権限ガイドのタイトル。"
+  },
+  "permGuideBody": {
+    "message": "一度許可すると、今後のエクスポートで画像が自動的に ZIP に同梱されます。拒否した場合、画像はスキップされリンクのみ残ります。",
+    "description": "エクスポート前のページ内画像権限ガイドの説明文。"
+  },
+  "permGuideAnimSteps": {
+    "message": "1. 右上アイコン → 2.「許可」を押して確認",
+    "description": "ミニポップアップ操作デモ下部の手順案内。"
+  },
+  "permGuideAnimDone": {
+    "message": "✓ 許可完了・ZIP ダウンロードを再開",
+    "description": "ミニポップアップ操作デモ完了時のトースト文言。"
+  },
+  "permPromptDenyBtn": {
+    "message": "拒否",
+    "description": "エクスポート前画像権限ガイドの拒否ボタンラベル。"
+  },
+  "permGuideOkBtn": {
+    "message": "OK",
+    "description": "エクスポート前画像権限ガイドの閉じるボタンラベル。"
+  },
+  "permGuideWaitingTitle": {
+    "message": "許可待ち：GemiBoost アイコンから許可",
+    "description": "OK を押した後に上部へ表示される待機カプセルの 1 行テキスト。"
+  },
+  "permGuideWaitingCancelBtn": {
+    "message": "キャンセル",
+    "description": "待機カプセル右側のテキストキャンセルボタンのラベル。"
+  },
+  "permGuideWaitingCancelTitle": {
+    "message": "待機をキャンセル",
+    "description": "待機カプセルのキャンセルボタンのツールチップとアクセシブルラベル。"
+  },
+  "exportCancelAria": {
+    "message": "エクスポートをキャンセル",
+    "description": "エクスポート実行中の停止ボタン用アクセシブルラベルとツールチップ。"
+  },
+  "exportPackingZip": {
+    "message": "ZIP を作成中…",
+    "description": "ZIP アーカイブ作成中の進捗表示テキスト。"
   }
 }

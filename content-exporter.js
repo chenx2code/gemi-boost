@@ -5,34 +5,123 @@ window.GemiBoost = window.GemiBoost || {};
 
 GemiBoost.Exporter = {
   isExporting: false,
+  isWaitingPermission: false,
+  _exportEpoch: 0,
+  _activeAbortController: null,
+  _activeTarget: null,
 
-  // Check if an export process is currently running
+  // Check if an active export (not background waiting-for-permission) is running
   isCurrentlyExporting: function () {
-    return this.isExporting;
+    return this.isExporting && !this.isWaitingPermission;
+  },
+
+  // Check whether chat identity, Google account scope, or SPA route epoch changed
+  _isRouteChanged: function (chatId, accountScope, startEpoch) {
+    const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+    return (
+      GemiBoost.Utils.getChatId() !== chatId ||
+      curScope !== accountScope ||
+      (GemiBoost.App && GemiBoost.App._routeEpoch !== startEpoch)
+    );
+  },
+
+  // Reset the specified action button back to idle state
+  _resetTargetButton: function (target) {
+    if (!GemiBoost.UI) return;
+    if (target === 'obsidian') {
+      GemiBoost.UI.setObsidianButtonState?.('idle');
+    } else if (target === 'markdown') {
+      GemiBoost.UI.setExportButtonState?.('idle');
+    }
+  },
+
+  // Cancel any open permission guide modal or waiting corner toast
+  cancelPendingPermissionWait: function () {
+    this.isWaitingPermission = false;
+    if (GemiBoost.UI && typeof GemiBoost.UI.cancelImagePermissionGuide === 'function') {
+      GemiBoost.UI.cancelImagePermissionGuide('cancelled');
+    }
+    if (GemiBoost.UI && typeof GemiBoost.UI.setExportButtonState === 'function') {
+      GemiBoost.UI.setExportButtonState('idle');
+    }
+  },
+
+  // Immediately abort any active export (sync, asset download, or ZIP packaging)
+  cancelActiveExport: function () {
+    if (this.isWaitingPermission || GemiBoost.UI?.isImagePermissionGuideWaiting?.()) {
+      this.cancelPendingPermissionWait();
+    }
+    if (!this.isExporting) {
+      GemiBoost.UI?.hideExportProgressCard?.();
+      GemiBoost.UI?.setToggleExportingState?.(false);
+      return;
+    }
+
+    const activeTarget = this._activeTarget;
+    const ctrl = this._activeAbortController;
+    this._exportEpoch++;
+    this._activeAbortController = null;
+    this._activeTarget = null;
+    this.isExporting = false;
+    this.isWaitingPermission = false;
+
+    if (ctrl) {
+      try { ctrl.abort(); } catch (e) {}
+    }
+    if (GemiBoost.Sync?.isCurrentlySyncing?.()) {
+      GemiBoost.Sync.abortSync();
+    }
+    GemiBoost.UI?.hideExportProgressCard?.();
+    GemiBoost.UI?.setToggleExportingState?.(false);
+    this._resetTargetButton(activeTarget || 'markdown');
+    GemiBoost.Extractor?.clearPageAccountInfo?.();
   },
 
   // Main entry point for exporting conversation to Markdown
   exportToMarkdown: async function () {
-    if (this.isExporting) return;
+    const isGuideWaiting = this.isWaitingPermission || Boolean(GemiBoost.UI?.isImagePermissionGuideWaiting?.());
+    if (this.isExporting && !isGuideWaiting) {
+      if (this._activeTarget === 'markdown') {
+        this.cancelActiveExport();
+      }
+      return;
+    }
+    if (isGuideWaiting) {
+      this.cancelPendingPermissionWait();
+    }
 
     const chatId = GemiBoost.Utils.getChatId();
     const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+    const startEpoch = GemiBoost.App ? GemiBoost.App._routeEpoch : 0;
     if (!chatId) {
       console.warn('[GemiBoost] Not on an active chat page.');
       return;
     }
 
+    const isRouteChanged = () => this._isRouteChanged(chatId, accountScope, startEpoch);
+
+    const runEpoch = ++this._exportEpoch;
+    const abortCtrl = new AbortController();
+    const isAborted = () => this._exportEpoch !== runEpoch || abortCtrl.signal.aborted || isRouteChanged();
+    const exportStart = performance.now();
     this.isExporting = true;
+    this.isWaitingPermission = false;
+    this._activeAbortController = abortCtrl;
+    this._activeTarget = 'markdown';
     if (GemiBoost.UI) {
+      GemiBoost.UI.hideImagePermissionNotice?.();
+      GemiBoost.UI.setToggleExportingState?.(true);
       const preparingTip = GemiBoost.I18n?.t('exportPreparing', null, 'Preparing Markdown download...') || 'Preparing Markdown download...';
       GemiBoost.UI.setExportButtonState('exporting', preparingTip);
     }
 
     try {
       // 1. Ensure conversation is fully loaded from top to bottom (or wait seamlessly if sync active)
-      const isReady = await this.ensureFullHistoryLoaded('markdown');
-      if (!isReady) {
-        if (GemiBoost.UI) {
+      const syncStart = performance.now();
+      const isReady = await this.ensureFullHistoryLoaded('markdown', { isCancelled: isAborted });
+      const syncMs = Math.round(performance.now() - syncStart);
+      if (!isReady || isAborted()) {
+        if (this._exportEpoch === runEpoch && GemiBoost.UI) {
           GemiBoost.UI.setExportButtonState('idle');
         }
         return;
@@ -45,38 +134,191 @@ GemiBoost.Exporter = {
 
       // Load user export preferences (from popup switches)
       const settings = await this.loadExportSettings();
+      if (isAborted()) {
+        if (this._exportEpoch === runEpoch && GemiBoost.UI) {
+          GemiBoost.UI.setExportButtonState('idle');
+        }
+        return;
+      }
       await this.prepareAccountForExport(settings);
-      const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
-      if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
-        if (GemiBoost.UI) {
+      if (isAborted()) {
+        if (this._exportEpoch === runEpoch && GemiBoost.UI) {
           GemiBoost.UI.setExportButtonState('idle');
         }
         return;
       }
 
+      const shouldBundle = settings.bundleAssets !== false && Boolean(GemiBoost.Assets && GemiBoost.Zip);
+      const assetCollector = shouldBundle
+        ? GemiBoost.Assets.createCollector()
+        : null;
+
       // 2. Extract conversation turns from live DOM (delegated to Extractor)
-      const conversationData = this.extractConversationData(settings);
-      if (!conversationData || conversationData.turns.length === 0) {
-        console.warn('[GemiBoost] No conversation turns found to export.');
-        if (GemiBoost.UI) {
+      const conversationData = this.extractConversationData(settings, assetCollector);
+      if (!conversationData || conversationData.turns.length === 0 || isAborted()) {
+        if (!conversationData || conversationData.turns.length === 0) {
+          console.warn('[GemiBoost] No conversation turns found to export.');
+        }
+        if (this._exportEpoch === runEpoch && GemiBoost.UI) {
           GemiBoost.UI.setExportButtonState('idle');
         }
         return;
       }
 
       // 3. Assemble Markdown document
-      const markdown = this.assembleMarkdown(conversationData, settings);
+      let markdown = this.assembleMarkdown(conversationData, settings);
+      const mdFilename = this.generateFilename(conversationData.title);
+      let downloadedFilename = mdFilename;
+      let timings = { captureUrlsMs: 0, canvasMs: 0, fetchAssetsMs: 0 };
+      let zipBuildMs = 0;
+      let assetCount = 0;
+      let totalBytes = 0;
 
-      // 4. Download file
-      const filename = this.generateFilename(conversationData.title);
-      this.triggerDownload(markdown, filename);
+      // 4. Pre-flight host permission check when Google images are queued for ZIP bundling
+      if (assetCollector && this.hasGoogleImagesInTasks(assetCollector, markdown)) {
+        const hasPerm = await this.checkAssetPermissions();
+        if (isAborted()) {
+          if (this._exportEpoch === runEpoch && GemiBoost.UI) {
+            GemiBoost.UI.setExportButtonState('idle');
+          }
+          return;
+        }
+        if (!hasPerm) {
+          const permOutcome = await this.requestImagePermissionViaGuide({
+            isRouteChanged,
+            onMinimizeToToast: () => {
+              if (this._exportEpoch !== runEpoch || abortCtrl.signal.aborted) return;
+              this.isWaitingPermission = true;
+              if (GemiBoost.UI) {
+                GemiBoost.UI.hideExportProgressCard?.();
+                GemiBoost.UI.setToggleExportingState?.(false);
+                GemiBoost.UI.setExportButtonState('idle');
+              }
+            }
+          });
+          this.isWaitingPermission = false;
+          if (permOutcome === 'cancelled' || isAborted()) {
+            if (this._exportEpoch === runEpoch && GemiBoost.UI) {
+              GemiBoost.UI.setExportButtonState('idle');
+            }
+            return;
+          }
+          if (GemiBoost.UI) {
+            GemiBoost.UI.setToggleExportingState?.(true);
+            const resumingTip =
+              GemiBoost.I18n?.t('exportPreparing', null, 'Preparing Markdown download...') ||
+              'Preparing Markdown download...';
+            GemiBoost.UI.setExportButtonState('exporting', resumingTip);
+          }
+        }
+      }
 
-      if (GemiBoost.UI) {
+      // 5. Resolve non-text assets into a ZIP archive if enabled and any assets succeed
+      if (assetCollector && assetCollector.tasks.length > 0) {
+        const bundleRes = await GemiBoost.Assets.resolveAll(assetCollector, {
+          chatId,
+          accountScope,
+          routeEpoch: startEpoch,
+          markdown,
+          mdFilename,
+          signal: abortCtrl.signal,
+          shouldAbort: isAborted,
+          onProgress: (done, total, downloadedBytes = 0) => {
+            if (isAborted()) return;
+            if (GemiBoost.UI) {
+              const mbText = `${((Number(downloadedBytes) || 0) / (1024 * 1024)).toFixed(1)} MB`;
+              const progressTip =
+                GemiBoost.I18n?.t(
+                  'exportDownloadingAssets',
+                  [String(done), String(total), mbText],
+                  'Downloading assets ($1/$2 · $3)...'
+                ) || `Downloading assets (${done}/${total} · ${mbText})...`;
+              GemiBoost.UI.setExportButtonState('exporting', progressTip);
+              GemiBoost.UI.updateExportProgress?.({
+                text: progressTip,
+                done,
+                total,
+                indeterminate: false
+              });
+            }
+          }
+        });
+
+        if (bundleRes.aborted || isAborted()) {
+          if (this._exportEpoch === runEpoch && GemiBoost.UI) {
+            GemiBoost.UI.setExportButtonState('idle');
+          }
+          return;
+        }
+
+        markdown = bundleRes.markdown;
+        timings = bundleRes.timings || timings;
+
+        if (bundleRes.permissionSkippedCount > 0 && GemiBoost.UI?.showImagePermissionNotice) {
+          GemiBoost.UI.showImagePermissionNotice(bundleRes.permissionSkippedCount);
+        }
+
+        if (bundleRes.zipEntries.length > 0) {
+          if (isAborted()) return;
+          if (GemiBoost.UI?.updateExportProgress) {
+            const packingTip =
+              GemiBoost.I18n?.t('exportPackingZip', null, 'Building ZIP archive…') || 'Building ZIP archive…';
+            GemiBoost.UI.updateExportProgress({ text: packingTip, indeterminate: true });
+          }
+          assetCount = bundleRes.zipEntries.length;
+          const rawBase = mdFilename.replace(/\.md$/i, '');
+          const zipRootDir =
+            (GemiBoost.Zip?.sanitizeSegment && GemiBoost.Zip.sanitizeSegment(rawBase, 80)) ||
+            'Conversation';
+          const zipFilename = `${zipRootDir}.zip`;
+          const zipStart = performance.now();
+          const zipBlob = GemiBoost.Zip.build([
+            { path: `${zipRootDir}/${mdFilename}`, data: markdown },
+            ...bundleRes.zipEntries.map((entry) => ({
+              ...entry,
+              path: `${zipRootDir}/${entry.path}`
+            }))
+          ]);
+          zipBuildMs = Math.round(performance.now() - zipStart);
+          if (isAborted()) {
+            if (this._exportEpoch === runEpoch && GemiBoost.UI) {
+              GemiBoost.UI.setExportButtonState('idle');
+            }
+            return;
+          }
+          totalBytes = zipBlob.size;
+          this.triggerBlobDownload(zipBlob, zipFilename, 60000);
+          downloadedFilename = zipFilename;
+        } else {
+          if (isAborted()) return;
+          totalBytes = new Blob([markdown]).size;
+          this.triggerDownload(markdown, mdFilename);
+        }
+      } else {
+        if (isAborted()) return;
+        totalBytes = new Blob([markdown]).size;
+        this.triggerDownload(markdown, mdFilename);
+      }
+
+      console.info('[GemiBoost] Export timing (ms):', {
+        syncMs,
+        captureUrlsMs: timings.captureUrlsMs,
+        canvasMs: timings.canvasMs,
+        fetchAssetsMs: timings.fetchAssetsMs,
+        zipBuildMs,
+        totalMs: Math.round(performance.now() - exportStart),
+        assetCount,
+        totalBytes
+      });
+
+      if (GemiBoost.UI && this._exportEpoch === runEpoch) {
+        GemiBoost.UI.hideExportProgressCard?.();
+        GemiBoost.UI.setToggleExportingState?.(false);
         const successTip = GemiBoost.I18n?.t(
           'exportSuccessDetail',
-          [String(conversationData.turns.length), filename],
+          [String(conversationData.turns.length), downloadedFilename],
           'Downloaded $1 turns to $2'
-        ) || `Downloaded ${conversationData.turns.length} turns to ${filename}`;
+        ) || `Downloaded ${conversationData.turns.length} turns to ${downloadedFilename}`;
         GemiBoost.UI.setExportButtonState('success', successTip);
         if (GemiBoost.UI.scheduleButtonReset) {
           GemiBoost.UI.scheduleButtonReset('export', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
@@ -87,21 +329,98 @@ GemiBoost.Exporter = {
         }
       }
     } catch (err) {
-      console.error('[GemiBoost] Error during Markdown export:', err);
-      if (GemiBoost.UI) {
-        GemiBoost.UI.setExportButtonState('idle');
+      if (this._exportEpoch === runEpoch) {
+        console.error('[GemiBoost] Error during Markdown export:', err);
+        if (GemiBoost.UI) {
+          GemiBoost.UI.setExportButtonState('idle');
+        }
       }
     } finally {
-      this.isExporting = false;
-      GemiBoost.Extractor?.clearPageAccountInfo?.();
+      if (this._exportEpoch === runEpoch) {
+        this.isExporting = false;
+        this.isWaitingPermission = false;
+        if (this._activeAbortController === abortCtrl) {
+          this._activeAbortController = null;
+        }
+        if (this._activeTarget === 'markdown') {
+          this._activeTarget = null;
+        }
+        GemiBoost.UI?.hideExportProgressCard?.();
+        GemiBoost.UI?.setToggleExportingState?.(false);
+        GemiBoost.Extractor?.clearPageAccountInfo?.();
+      }
     }
   },
 
-  // Check and trigger sync if older turns might not be loaded into DOM (returns Promise<boolean>)
-  ensureFullHistoryLoaded: function (target = 'markdown') {
+  // Check whether any queued image task in the exported Markdown targets a Google-hosted image
+  hasGoogleImagesInTasks: function (assetCollector, markdown) {
+    if (!assetCollector || !Array.isArray(assetCollector.tasks) || typeof markdown !== 'string') {
+      return false;
+    }
+    const isGoogleImg = GemiBoost.Assets?.isGoogleImageUrl;
+    if (typeof isGoogleImg !== 'function') {
+      return false;
+    }
+    return assetCollector.tasks.some(
+      (task) => task && task.kind === 'image' && isGoogleImg(task.rawUrl) && markdown.includes(task.placeholder)
+    );
+  },
+
+  // Query background service worker for optional host permission status
+  checkAssetPermissions: function () {
     return new Promise((resolve) => {
+      try {
+        if (typeof chrome === 'undefined' || !chrome.runtime?.id || typeof chrome.runtime.sendMessage !== 'function') {
+          resolve(false);
+          return;
+        }
+        chrome.runtime.sendMessage({ type: 'CHECK_ASSET_PERMISSIONS' }, (reply) => {
+          if (chrome.runtime?.lastError) {
+            resolve(false);
+            return;
+          }
+          resolve(Boolean(reply && reply.granted));
+        });
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  },
+
+  // Show in-page MD3 guide modal and abort cleanly if the chat route changes while waiting
+  requestImagePermissionViaGuide: function ({ isRouteChanged, onMinimizeToToast } = {}) {
+    if (!GemiBoost.UI || typeof GemiBoost.UI.showImagePermissionGuide !== 'function') {
+      return Promise.resolve('denied');
+    }
+
+    let routePoll = null;
+    if (typeof isRouteChanged === 'function') {
+      routePoll = setInterval(() => {
+        if (isRouteChanged()) {
+          clearInterval(routePoll);
+          routePoll = null;
+          GemiBoost.UI.cancelImagePermissionGuide?.('cancelled');
+        }
+      }, 150);
+    }
+
+    return GemiBoost.UI.showImagePermissionGuide({ onMinimizeToToast }).finally(() => {
+      if (routePoll) {
+        clearInterval(routePoll);
+        routePoll = null;
+      }
+    });
+  },
+
+  // Check and trigger sync if older turns might not be loaded into DOM (returns Promise<boolean>)
+  ensureFullHistoryLoaded: function (target = 'markdown', options = {}) {
+    const { isCancelled = null } = options;
+    const checkCancelled = () => typeof isCancelled === 'function' && isCancelled();
+
+    return new Promise((resolve) => {
+      if (checkCancelled()) return resolve(false);
       GemiBoost.App?._syncRouteIfChanged?.();
-      if (GemiBoost.App?.isDomStaleFromPreviousRoute?.()) {
+      if (GemiBoost.App?.isDomStaleFromPreviousRoute?.() || checkCancelled()) {
         return resolve(false);
       }
 
@@ -112,7 +431,7 @@ GemiBoost.Exporter = {
 
       // Helper to update only the triggering button's state to prevent cross-contamination
       const updateSyncUI = (count) => {
-        if (!GemiBoost.UI) return;
+        if (!GemiBoost.UI || checkCancelled()) return;
         const msg = count
           ? (GemiBoost.I18n?.t('exportSyncProgress', [String(count)], 'Loading earlier history ($1 loaded)...') || `Loading earlier history (${count} loaded)...`)
           : (target === 'obsidian'
@@ -125,6 +444,9 @@ GemiBoost.Exporter = {
         } else {
           if (GemiBoost.UI.setExportButtonState) {
             GemiBoost.UI.setExportButtonState('syncing', msg);
+          }
+          if (GemiBoost.UI.updateExportProgress) {
+            GemiBoost.UI.updateExportProgress({ text: msg, indeterminate: true });
           }
         }
       };
@@ -147,7 +469,7 @@ GemiBoost.Exporter = {
         }
         updateSyncUI();
         GemiBoost.Sync.waitForActiveSync().then((outcome) => {
-          if (outcome && outcome.status === 'aborted') {
+          if (checkCancelled() || (outcome && outcome.status === 'aborted')) {
             return resolve(false);
           }
           const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
@@ -200,6 +522,9 @@ GemiBoost.Exporter = {
       };
 
       const checkWithCache = (cached) => {
+        if (checkCancelled()) {
+          return resolve(false);
+        }
         // Re-check in case a sync started while loadChatCache() was pending asynchronously
         if (waitForRunningSync()) {
           return;
@@ -227,12 +552,16 @@ GemiBoost.Exporter = {
           silentUI: true,
           restoreScrollAnchor: scrollAnchor,
           onBatchLoaded: (count) => {
+            if (checkCancelled()) return;
             const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
             if (GemiBoost.Utils.getChatId() === chatId && curScope === accountScope) {
               updateSyncUI(count);
             }
           },
           onComplete: (fullItems, meta = {}) => {
+            if (checkCancelled()) {
+              return resolve(false);
+            }
             const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
             if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
               return resolve(false);
@@ -271,6 +600,9 @@ GemiBoost.Exporter = {
 
       if (GemiBoost.Storage && GemiBoost.Storage.loadChatCache && chatId) {
         GemiBoost.Storage.loadChatCache(chatId, (cached) => {
+          if (checkCancelled()) {
+            return resolve(false);
+          }
           const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
           if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
             return resolve(false);
@@ -304,15 +636,16 @@ GemiBoost.Exporter = {
         resolve({
           includeLink: false,
           includeAccount: false,
-          includePromptNumber: true
+          includePromptNumber: true,
+          bundleAssets: true
         });
       }
     });
   },
 
   // Extract all (user-query, model-response) pairs in chronological order (delegates to Extractor)
-  extractConversationData: function (settings = {}) {
-    return GemiBoost.Extractor.extractConversationData(settings);
+  extractConversationData: function (settings = {}, assetCollector = null) {
+    return GemiBoost.Extractor.extractConversationData(settings, assetCollector);
   },
 
   // Extract user Google account email from DOM if available (delegates to Extractor)
@@ -321,8 +654,8 @@ GemiBoost.Exporter = {
   },
 
   // Extract structured user turn (delegates to Extractor)
-  extractUserTurn: function (promptEl) {
-    return GemiBoost.Extractor.extractUserTurn(promptEl);
+  extractUserTurn: function (promptEl, options) {
+    return GemiBoost.Extractor.extractUserTurn(promptEl, options);
   },
 
   // Backward-compatible string extractor (delegates to Extractor)
@@ -344,6 +677,10 @@ GemiBoost.Exporter = {
   formatUserTurn: function (turnIndex, userTurnData, _isChinese, options = {}) {
     const text = userTurnData && userTurnData.text ? userTurnData.text.trim() : '';
     const attachments = (userTurnData && userTurnData.attachments) || [];
+    const items = Array.isArray(userTurnData?.attachmentItems)
+      ? userTurnData.attachmentItems
+      : attachments.map((label) => ({ label, placeholder: '', kind: 'text', isAsset: false }));
+    const renderAttachmentBlock = (item) => (item && item.placeholder ? item.placeholder : `> ${item.label}`);
 
     const shouldIncludeNumber = options.includePromptNumber !== undefined
       ? !!options.includePromptNumber
@@ -355,7 +692,7 @@ GemiBoost.Exporter = {
       : (GemiBoost.I18n?.t('promptLabel', null, 'User Prompt') || 'User Prompt');
     let heading = '';
     let quoteBlock = '';
-    const attachmentQuotes = [];
+    const attachmentBlocks = [];
 
     if (text) {
       const isMultiline = text.includes('\n');
@@ -388,16 +725,19 @@ GemiBoost.Exporter = {
           lines.map((l) => (l.trim() ? `> ${l}` : '>')).join('\n');
       }
 
-      // Attachments follow heading as blockquotes
-      attachments.forEach((att) => {
-        attachmentQuotes.push(`> ${att}`);
+      // Render attachment placeholders unwrapped so blockquotes and media blocks format cleanly
+      items.forEach((item) => {
+        attachmentBlocks.push(renderAttachmentBlock(item));
       });
     } else {
-      if (attachments.length > 0) {
-        // No text, only attachments: first attachment promotes to H2
-        heading = attachments[0];
-        for (let i = 1; i < attachments.length; i++) {
-          attachmentQuotes.push(`> ${attachments[i]}`);
+      if (items.length > 0) {
+        // No text, only attachments: keep readable text in H2 and embed placeholder block below if bundled
+        heading = items[0].label;
+        if (items[0].placeholder) {
+          attachmentBlocks.push(items[0].placeholder);
+        }
+        for (let i = 1; i < items.length; i++) {
+          attachmentBlocks.push(renderAttachmentBlock(items[i]));
         }
       } else {
         heading = GemiBoost.I18n?.t('untitledPrompt', null, 'Untitled Prompt') || 'Untitled Prompt';
@@ -408,8 +748,8 @@ GemiBoost.Exporter = {
     const finalHeading = `## ${prefix}${heading}`;
 
     const parts = [finalHeading];
-    if (attachmentQuotes.length > 0) {
-      parts.push(attachmentQuotes.join('\n\n'));
+    if (attachmentBlocks.length > 0) {
+      parts.push(attachmentBlocks.join('\n\n'));
     }
     if (quoteBlock) {
       parts.push(quoteBlock);
@@ -525,9 +865,8 @@ GemiBoost.Exporter = {
     return query ? `obsidian://${action}?${query}` : `obsidian://${action}`;
   },
 
-  // Trigger client-side file download via dynamic Blob URL
-  triggerDownload: function (content, filename) {
-    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  // Trigger client-side download for any Blob with configurable URL revocation delay
+  triggerBlobDownload: function (blob, filename, revokeDelayMs = 60000) {
     const url = URL.createObjectURL(blob);
 
     const a = document.createElement('a');
@@ -539,36 +878,68 @@ GemiBoost.Exporter = {
     a.click();
 
     setTimeout(() => {
-      document.body.removeChild(a);
+      if (a.parentNode) {
+        a.parentNode.removeChild(a);
+      }
+    }, 1000);
+
+    setTimeout(() => {
       URL.revokeObjectURL(url);
-    }, 100);
+    }, revokeDelayMs);
+  },
+
+  // Trigger client-side file download via dynamic Blob URL
+  triggerDownload: function (content, filename) {
+    const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+    this.triggerBlobDownload(blob, filename, 1000);
   },
 
   // Main entry point for exporting conversation directly to Obsidian
   exportToObsidian: async function (options = {}) {
-    if (this.isExporting) return;
+    const isGuideWaiting = this.isWaitingPermission || Boolean(GemiBoost.UI?.isImagePermissionGuideWaiting?.());
+    if (this.isExporting && !isGuideWaiting) {
+      if (this._activeTarget === 'obsidian') {
+        this.cancelActiveExport();
+      }
+      return;
+    }
+    if (isGuideWaiting) {
+      this.cancelPendingPermissionWait();
+    }
 
     const chatId = GemiBoost.Utils.getChatId();
     const accountScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
+    const startEpoch = GemiBoost.App ? GemiBoost.App._routeEpoch : 0;
     if (!chatId) {
       console.warn('[GemiBoost] Not on an active chat page.');
       return;
     }
 
+    const isRouteChanged = () => this._isRouteChanged(chatId, accountScope, startEpoch);
+
+    const runEpoch = ++this._exportEpoch;
+    const abortCtrl = new AbortController();
+    const isAborted = () => this._exportEpoch !== runEpoch || abortCtrl.signal.aborted || isRouteChanged();
     this.isExporting = true;
+    this.isWaitingPermission = false;
+    this._activeAbortController = abortCtrl;
+    this._activeTarget = 'obsidian';
     const uiStrings = GemiBoost.UI && GemiBoost.UI.getStrings ? GemiBoost.UI.getStrings() : null;
     const loadingMsg = uiStrings
       ? uiStrings.obsidianLoading
       : (GemiBoost.I18n?.t('obsidianLoading', null, 'Exporting to Obsidian...') || 'Exporting to Obsidian...');
-    if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
-      GemiBoost.UI.setObsidianButtonState('loading', loadingMsg);
+    if (GemiBoost.UI) {
+      GemiBoost.UI.setToggleExportingState?.(true);
+      if (GemiBoost.UI.setObsidianButtonState) {
+        GemiBoost.UI.setObsidianButtonState('loading', loadingMsg);
+      }
     }
 
     try {
       // 1. Ensure conversation is fully loaded from top to bottom (or wait seamlessly if sync active)
-      const isReady = await this.ensureFullHistoryLoaded('obsidian');
-      if (!isReady) {
-        if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+      const isReady = await this.ensureFullHistoryLoaded('obsidian', { isCancelled: isAborted });
+      if (!isReady || isAborted()) {
+        if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
           GemiBoost.UI.setObsidianButtonState('idle');
         }
         return;
@@ -580,20 +951,27 @@ GemiBoost.Exporter = {
 
       // Load user export preferences (from popup switches and settings)
       const settings = await this.loadExportSettings();
+      if (isAborted()) {
+        if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+          GemiBoost.UI.setObsidianButtonState('idle');
+        }
+        return;
+      }
       await this.prepareAccountForExport(settings);
-      const curScope = GemiBoost.Utils.getAccountScope ? GemiBoost.Utils.getAccountScope() : 'default';
-      if (GemiBoost.Utils.getChatId() !== chatId || curScope !== accountScope) {
-        if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+      if (isAborted()) {
+        if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
           GemiBoost.UI.setObsidianButtonState('idle');
         }
         return;
       }
 
-      // 2. Extract conversation turns from live DOM (delegated to Extractor)
-      const conversationData = this.extractConversationData(settings);
-      if (!conversationData || conversationData.turns.length === 0) {
-        console.warn('[GemiBoost] No conversation turns found to export to Obsidian.');
-        if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+      // 2. Extract conversation turns from live DOM (never collect ZIP assets for Obsidian URI export)
+      const conversationData = this.extractConversationData(settings, null);
+      if (!conversationData || conversationData.turns.length === 0 || isAborted()) {
+        if (!conversationData || conversationData.turns.length === 0) {
+          console.warn('[GemiBoost] No conversation turns found to export to Obsidian.');
+        }
+        if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
           GemiBoost.UI.setObsidianButtonState('idle');
         }
         return;
@@ -611,6 +989,12 @@ GemiBoost.Exporter = {
 
       // 5. Copy Markdown to clipboard (Official Obsidian 1.7.2+ clipboard-transit pattern)
       await this.writeToClipboard(markdown);
+      if (isAborted()) {
+        if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+          GemiBoost.UI.setObsidianButtonState('idle');
+        }
+        return;
+      }
 
       // 6. Build official Obsidian URI scheme parameters with RFC 3986 encoding (%20 for spaces)
       const paramEntries = [
@@ -629,29 +1013,45 @@ GemiBoost.Exporter = {
       const obsidianUri = this.buildObsidianUri('new', paramEntries);
 
       // 7. Trigger native URI dispatch
+      if (isAborted()) return;
       this.triggerObsidianUri(obsidianUri);
 
-      if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
-        const successMsg =
-          GemiBoost.I18n?.t('obsidianSuccessWithPath', [notePath], 'Exported to Obsidian ($1)') ||
-          `Exported to Obsidian (${notePath})`;
-        GemiBoost.UI.setObsidianButtonState('success', successMsg);
-        if (GemiBoost.UI.scheduleButtonReset) {
-          GemiBoost.UI.scheduleButtonReset('obsidian', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
-        } else {
-          setTimeout(() => {
-            GemiBoost.UI.setObsidianButtonState('idle');
-          }, GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
+      if (GemiBoost.UI && this._exportEpoch === runEpoch) {
+        GemiBoost.UI.setToggleExportingState?.(false);
+        if (GemiBoost.UI.setObsidianButtonState) {
+          const successMsg =
+            GemiBoost.I18n?.t('obsidianSuccessWithPath', [notePath], 'Exported to Obsidian ($1)') ||
+            `Exported to Obsidian (${notePath})`;
+          GemiBoost.UI.setObsidianButtonState('success', successMsg);
+          if (GemiBoost.UI.scheduleButtonReset) {
+            GemiBoost.UI.scheduleButtonReset('obsidian', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
+          } else {
+            setTimeout(() => {
+              GemiBoost.UI.setObsidianButtonState('idle');
+            }, GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
+          }
         }
       }
     } catch (err) {
-      console.error('[GemiBoost] Error during Obsidian export:', err);
-      if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
-        GemiBoost.UI.setObsidianButtonState('idle');
+      if (this._exportEpoch === runEpoch) {
+        console.error('[GemiBoost] Error during Obsidian export:', err);
+        if (GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+          GemiBoost.UI.setObsidianButtonState('idle');
+        }
       }
     } finally {
-      this.isExporting = false;
-      GemiBoost.Extractor?.clearPageAccountInfo?.();
+      if (this._exportEpoch === runEpoch) {
+        this.isExporting = false;
+        this.isWaitingPermission = false;
+        if (this._activeAbortController === abortCtrl) {
+          this._activeAbortController = null;
+        }
+        if (this._activeTarget === 'obsidian') {
+          this._activeTarget = null;
+        }
+        GemiBoost.UI?.setToggleExportingState?.(false);
+        GemiBoost.Extractor?.clearPageAccountInfo?.();
+      }
     }
   },
 
