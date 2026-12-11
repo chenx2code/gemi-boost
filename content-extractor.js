@@ -224,18 +224,38 @@ GemiBoost.Extractor = {
         const hasExplicitDomExt = Boolean(explicitExtMatch && !/^\d+$/.test(explicitExtMatch[1]));
         const domExt = hasExplicitDomExt ? explicitExtMatch[1].toLowerCase() : '';
 
-        let cleanStem = rawName || rawVisible || rawFull;
+        const rawBaseStem = (rawName || rawVisible || rawFull).trim();
+        let cleanStem = rawBaseStem;
+        let inferredBadgeExt = '';
+        let strippedByRawType = false;
         if (rawType && !['file', 'document'].includes(lowerType)) {
           const leadingTypeRe = new RegExp(`^${escapeRegExp(rawType)}\\s+`, 'i');
           if (leadingTypeRe.test(cleanStem)) {
             const stripped = cleanStem.replace(leadingTypeRe, '').trim();
-            if (stripped) cleanStem = stripped;
+            if (stripped) {
+              cleanStem = stripped;
+              strippedByRawType = true;
+            }
           }
         }
+        if (!strippedByRawType && (!rawType || NON_EXT_TYPES.has(lowerType))) {
+          const genericBadgeMatch = cleanStem.match(
+            /^(PDF|CSV|TSV|XLSX|XLS|DOCX|DOC|PPTX|PPT|TXT|MD|PY|JS|TS|JSX|TSX|JSON|XML|YAML|YML|HTML|HTM|CSS|SQL|SH|ZIP|TAR|GZ|7Z|RAR)\s+(.+)$/i
+          );
+          if (genericBadgeMatch && genericBadgeMatch[2].trim()) {
+            inferredBadgeExt = genericBadgeMatch[1].toLowerCase();
+            cleanStem = genericBadgeMatch[2].trim();
+          }
+        }
+        let rawCleanStem = rawBaseStem;
         if (hasExplicitDomExt) {
-          cleanStem = cleanStem.replace(new RegExp(`\\.${escapeRegExp(domExt)}$`, 'i'), '').trim();
+          const trailingExtRe = new RegExp(`\\.${escapeRegExp(domExt)}$`, 'i');
+          cleanStem = cleanStem.replace(trailingExtRe, '').trim();
+          rawCleanStem = rawCleanStem.replace(trailingExtRe, '').trim();
         }
         const lowerStem = cleanStem.toLowerCase();
+        const rawLowerStem = rawCleanStem.toLowerCase();
+        const preferredType = (lowerType && !NON_EXT_TYPES.has(lowerType)) ? lowerType : inferredBadgeExt;
 
         const fullCandidates = Array.from(
           new Set([rawFull, rawName, rawVisible].filter(Boolean).map((s) => s.toLowerCase()))
@@ -250,8 +270,8 @@ GemiBoost.Extractor = {
         }
 
         // Tier 2: Reconstruct stem + DOM extension when DOM omits suffix
-        if (lowerStem && lowerType && !NON_EXT_TYPES.has(lowerType)) {
-          const assembled = `${lowerStem}.${lowerType}`;
+        if (lowerStem && preferredType) {
+          const assembled = `${lowerStem}.${preferredType}`;
           const hit = available.find((entry) => entry.lowerFull === assembled);
           if (hit) return take(hit, rawFull);
         }
@@ -269,36 +289,58 @@ GemiBoost.Extractor = {
           return entryExt === lowerType || Boolean(EXT_ALIASES[lowerType]?.includes(entryExt));
         };
 
-        // Tier 3: Stem match with extension compatibility guard
+        // Tier 3: Stem match with extension compatibility guard (prefer exact/stripped match, fallback to unstripped stem)
         if (lowerStem) {
           const stemMatches = available.filter((entry) => entry.lowerStem && entry.lowerStem === lowerStem);
           if (stemMatches.length > 0) {
-            const targetExt = domExt || (!NON_EXT_TYPES.has(lowerType) ? lowerType : '');
+            const targetExt = domExt || preferredType;
             if (targetExt) {
               const exactExtHit = stemMatches.find((entry) => entry.ext === targetExt);
               if (exactExtHit) return take(exactExtHit, rawFull);
             }
+          }
+        }
+        if (rawLowerStem && rawLowerStem !== lowerStem) {
+          const rawStemMatches = available.filter((entry) => entry.lowerStem && entry.lowerStem === rawLowerStem);
+          if (rawStemMatches.length > 0) {
+            const targetExt = domExt || (lowerType && !NON_EXT_TYPES.has(lowerType) ? lowerType : '');
+            if (targetExt) {
+              const exactRawHit = rawStemMatches.find((entry) => entry.ext === targetExt);
+              if (exactRawHit) return take(exactRawHit, rawFull);
+            }
+            const compatRawHit = rawStemMatches.find((entry) => isCompatibleExt(entry.ext));
+            if (compatRawHit) return take(compatRawHit, rawFull);
+          }
+        }
+        if (lowerStem) {
+          const stemMatches = available.filter((entry) => entry.lowerStem && entry.lowerStem === lowerStem);
+          if (stemMatches.length > 0) {
             const compatHit = stemMatches.find((entry) => isCompatibleExt(entry.ext));
             if (compatHit) return take(compatHit, rawFull);
           }
         }
 
         // Tier 4: Ellipsis-truncated DOM filename prefix match
-        if (!hasExplicitDomExt && (cleanStem.endsWith('...') || cleanStem.endsWith('…'))) {
-          const prefix = cleanStem.replace(/[.\u2026]+$/, '').trim().toLowerCase();
-          if (prefix.length >= 3) {
-            const prefixMatches = available.filter(
-              (entry) =>
-                (entry.lowerStem && entry.lowerStem.startsWith(prefix)) ||
-                (entry.lowerFull && entry.lowerFull.startsWith(prefix))
-            );
-            if (prefixMatches.length > 0) {
-              if (lowerType && !NON_EXT_TYPES.has(lowerType)) {
-                const exactExtHit = prefixMatches.find((entry) => entry.ext === lowerType);
-                if (exactExtHit) return take(exactExtHit, rawFull);
+        const stemCandidates = rawLowerStem && rawLowerStem !== lowerStem
+          ? [cleanStem, rawCleanStem]
+          : [cleanStem];
+        for (const stemCand of stemCandidates) {
+          if (!hasExplicitDomExt && (stemCand.endsWith('...') || stemCand.endsWith('…'))) {
+            const prefix = stemCand.replace(/[.\u2026]+$/, '').trim().toLowerCase();
+            if (prefix.length >= 3) {
+              const prefixMatches = available.filter(
+                (entry) =>
+                  (entry.lowerStem && entry.lowerStem.startsWith(prefix)) ||
+                  (entry.lowerFull && entry.lowerFull.startsWith(prefix))
+              );
+              if (prefixMatches.length > 0) {
+                if (preferredType) {
+                  const exactExtHit = prefixMatches.find((entry) => entry.ext === preferredType);
+                  if (exactExtHit) return take(exactExtHit, rawFull);
+                }
+                const compatHit = prefixMatches.find((entry) => isCompatibleExt(entry.ext));
+                if (compatHit) return take(compatHit, rawFull);
               }
-              const compatHit = prefixMatches.find((entry) => isCompatibleExt(entry.ext));
-              if (compatHit) return take(compatHit, rawFull);
             }
           }
         }
@@ -1892,28 +1934,29 @@ GemiBoost.Extractor = {
   },
 
   // Detect whether a file container represents a Google Drive / Docs / Sheets / Slides reference
-  _isGoogleDriveAttachment: function (fileEl, fMeta, elHtmlLower = '') {
+  _isGoogleDriveAttachment: function (fileEl, fMeta) {
     if (!fileEl) return false;
-    if (fMeta?.fileType === 'SHEET' || fMeta?.fileType === 'SLIDE') {
+    const extMatch = (fMeta?.fullFileName || '').match(/\.([a-zA-Z0-9]{1,10})$/);
+    const hasExplicitLocalExt = Boolean(extMatch && !/^\d+$/.test(extMatch[1]));
+    if (!hasExplicitLocalExt && (fMeta?.fileType === 'SHEET' || fMeta?.fileType === 'SLIDE')) {
       return true;
     }
-    const html = elHtmlLower || (fileEl.outerHTML || '').toLowerCase();
     if (
-      fileEl.querySelector?.('a[href*="drive.google.com"], a[href*="docs.google.com"]') ||
-      /drive\.google\.com|docs\.google\.com/.test(html)
+      fileEl.querySelector?.(
+        'a[href*="drive.google.com/"]:not([href*="/viewer/"]), a[href*="docs.google.com/"]'
+      )
     ) {
       return true;
     }
     if (
       fileEl.querySelector?.(
-        'img[src*="drive-thirdparty.googleusercontent.com"], img[alt*="google docs" i], img[alt*="google sheets" i], img[alt*="google slides" i], img[alt*="google drive" i]'
+        'img[src*="drive-thirdparty.googleusercontent.com"][src*="vnd.google-apps."], img[alt*="google docs" i], img[alt*="google sheets" i], img[alt*="google slides" i], img[alt*="google drive" i]'
       )
     ) {
       return true;
     }
-    if (fMeta?.fileType === 'DOC') {
-      const hasLocalDocExt = /\.(?:doc|docx)$/i.test(fMeta.fullFileName || '');
-      if (!hasLocalDocExt && fileEl.querySelector?.('img[alt*="docs icon" i]')) {
+    if (!hasExplicitLocalExt && fMeta?.fileType === 'DOC') {
+      if (fileEl.querySelector?.('img[alt*="docs icon" i]')) {
         return true;
       }
     }
@@ -2024,7 +2067,7 @@ GemiBoost.Extractor = {
       const category = fMeta.fileCategory;
 
       const mediaInfo = this._getUserMediaElementInfo(fileEl);
-      const isDriveRef = this._isGoogleDriveAttachment(fileEl, fMeta, elHtml);
+      const isDriveRef = this._isGoogleDriveAttachment(fileEl, fMeta);
       const hasYouTubeSignal =
         category !== 'github' &&
         (lower.includes('youtube') || elHtml.includes('youtube') || elHtml.includes('youtu.be'));

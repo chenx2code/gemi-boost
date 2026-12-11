@@ -16,6 +16,8 @@
   const IMAGE_EXT_RE = /\.(?:png|jpe?g|gif|webp|bmp|svg|ico|tiff?|heic|heif|avif|jfif|dng|raw|psd)$/i;
   const ACCOUNT_EMAIL_RE = /^([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$/;
   const OPAQUE_ID_RE = /^(?:rc|c|r)_[a-zA-Z0-9_-]{4,}$/;
+  const CONVERSATION_ID_RE = /^c_([a-zA-Z0-9]{12,32})$/;
+  const RESPONSE_ID_RE = /^r_[a-zA-Z0-9]+$/;
 
   function getUrlAccountIndex(pathname, search) {
     try {
@@ -154,6 +156,54 @@
     }
   }
 
+  // Extract authoritative chatId from parsed RPC payload (preferring paired ["c_<id>", "r_<id>"] turn tuples)
+  function extractChatIdFromRpcPayload(node, maxDepth = 16) {
+    let fallbackId = '';
+    const walk = (cur, depth) => {
+      if (!cur || typeof cur !== 'object' || depth > maxDepth) return '';
+      if (Array.isArray(cur)) {
+        if (
+          cur.length >= 2 &&
+          typeof cur[0] === 'string' &&
+          typeof cur[1] === 'string' &&
+          RESPONSE_ID_RE.test(cur[1])
+        ) {
+          const pairedMatch = cur[0].match(CONVERSATION_ID_RE);
+          if (pairedMatch) return pairedMatch[1];
+        }
+        for (let i = 0; i < cur.length; i++) {
+          const item = cur[i];
+          if (typeof item === 'string') {
+            if (!fallbackId) {
+              const m = item.match(CONVERSATION_ID_RE);
+              if (m) fallbackId = m[1];
+            }
+          } else if (item && typeof item === 'object') {
+            const paired = walk(item, depth + 1);
+            if (paired) return paired;
+          }
+        }
+        return '';
+      }
+
+      const values = Object.values(cur);
+      for (let i = 0; i < values.length; i++) {
+        const val = values[i];
+        if (typeof val === 'string') {
+          if (!fallbackId) {
+            const m = val.match(CONVERSATION_ID_RE);
+            if (m) fallbackId = m[1];
+          }
+        } else if (val && typeof val === 'object') {
+          const paired = walk(val, depth + 1);
+          if (paired) return paired;
+        }
+      }
+      return '';
+    };
+    return walk(node, 0) || fallbackId;
+  }
+
   function isValidFilename(val) {
     if (typeof val !== 'string') return false;
     const trimmed = val.trim();
@@ -253,7 +303,10 @@
           try {
             const inner = JSON.parse(node[2]);
             if (hasImg) extractImageEntries(inner, imageOut, 0);
-            if (hasFile) extractUserFileEntries(inner, fileOut, chatId, 0);
+            if (hasFile) {
+              const payloadChatId = extractChatIdFromRpcPayload(inner) || chatId;
+              extractUserFileEntries(inner, fileOut, payloadChatId, 0);
+            }
           } catch (e) {}
         }
       }
@@ -408,7 +461,10 @@
         parsedAnyLine = true;
         collectFromRpcNode(parsed, collectedImages, collectedFiles, chatId, 0);
         if (lineHasImg) extractImageEntries(parsed, collectedImages, 0);
-        if (lineHasFile) extractUserFileEntries(parsed, collectedFiles, chatId, 0);
+        if (lineHasFile) {
+          const payloadChatId = extractChatIdFromRpcPayload(parsed) || chatId;
+          extractUserFileEntries(parsed, collectedFiles, payloadChatId, 0);
+        }
       } catch (e) {}
     }
 
@@ -420,7 +476,10 @@
           const parsed = JSON.parse(trimmed);
           collectFromRpcNode(parsed, collectedImages, collectedFiles, chatId, 0);
           if (hasGoogleImg) extractImageEntries(parsed, collectedImages, 0);
-          if (hasContribFile) extractUserFileEntries(parsed, collectedFiles, chatId, 0);
+          if (hasContribFile) {
+            const payloadChatId = extractChatIdFromRpcPayload(parsed) || chatId;
+            extractUserFileEntries(parsed, collectedFiles, payloadChatId, 0);
+          }
         } catch (e) {}
       }
     }
