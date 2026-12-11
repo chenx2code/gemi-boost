@@ -247,6 +247,8 @@ GemiBoost.Extractor = {
             cleanStem = genericBadgeMatch[2].trim();
           }
         }
+        const hadEllipsisBeforeStrip = /(?:\.\.\.|…)/.test(cleanStem);
+        const hadRawEllipsisBeforeStrip = /(?:\.\.\.|…)/.test(rawBaseStem);
         let rawCleanStem = rawBaseStem;
         if (hasExplicitDomExt) {
           const trailingExtRe = new RegExp(`\\.${escapeRegExp(domExt)}$`, 'i');
@@ -320,28 +322,58 @@ GemiBoost.Extractor = {
           }
         }
 
-        // Tier 4: Ellipsis-truncated DOM filename prefix match
-        const stemCandidates = rawLowerStem && rawLowerStem !== lowerStem
-          ? [cleanStem, rawCleanStem]
-          : [cleanStem];
-        for (const stemCand of stemCandidates) {
-          if (!hasExplicitDomExt && (stemCand.endsWith('...') || stemCand.endsWith('…'))) {
-            const prefix = stemCand.replace(/[.\u2026]+$/, '').trim().toLowerCase();
+        // Tier 4: Ellipsis-truncated DOM filename match (trailing or middle ellipsis, with or without explicit extension)
+        const normalizeEllipsisCandidate = (stem, hadEllipsis) => {
+          const trimmed = typeof stem === 'string' ? stem.trim() : '';
+          if (!trimmed) return '';
+          if (/(?:\.\.\.|…)/.test(trimmed)) return trimmed;
+          // Restore 3rd dot when stripping .ext from "foo...mp4" leaves trailing ".."
+          if (hadEllipsis && trimmed.endsWith('..')) {
+            return `${trimmed}.`;
+          }
+          return '';
+        };
+        const ellipsisCandidates = Array.from(
+          new Set(
+            [
+              normalizeEllipsisCandidate(cleanStem, hadEllipsisBeforeStrip),
+              normalizeEllipsisCandidate(rawCleanStem, hadRawEllipsisBeforeStrip)
+            ].filter(Boolean)
+          )
+        );
+        for (const cand of ellipsisCandidates) {
+          const trimmedCand = cand.toLowerCase();
+          let prefixMatches = [];
+          if (trimmedCand.endsWith('...') || trimmedCand.endsWith('…')) {
+            const prefix = trimmedCand.replace(/[.\u2026]+$/, '').trim();
             if (prefix.length >= 3) {
-              const prefixMatches = available.filter(
+              prefixMatches = available.filter(
                 (entry) =>
                   (entry.lowerStem && entry.lowerStem.startsWith(prefix)) ||
                   (entry.lowerFull && entry.lowerFull.startsWith(prefix))
               );
-              if (prefixMatches.length > 0) {
-                if (preferredType) {
-                  const exactExtHit = prefixMatches.find((entry) => entry.ext === preferredType);
-                  if (exactExtHit) return take(exactExtHit, rawFull);
-                }
-                const compatHit = prefixMatches.find((entry) => isCompatibleExt(entry.ext));
-                if (compatHit) return take(compatHit, rawFull);
-              }
             }
+          } else {
+            const parts = trimmedCand.split(/\s*(?:\.\.\.|…)\s*/);
+            const prefix = (parts[0] || '').trim();
+            const suffix = (parts[parts.length - 1] || '').trim();
+            if (prefix.length >= 3 && suffix.length >= 2) {
+              prefixMatches = available.filter(
+                (entry) =>
+                  (entry.lowerStem && entry.lowerStem.startsWith(prefix) && entry.lowerStem.endsWith(suffix)) ||
+                  (entry.lowerFull && entry.lowerFull.startsWith(prefix) && entry.lowerFull.endsWith(suffix))
+              );
+            }
+          }
+
+          if (prefixMatches.length > 0) {
+            const targetExt = domExt || preferredType;
+            if (targetExt) {
+              const exactExtHit = prefixMatches.find((entry) => entry.ext === targetExt);
+              if (exactExtHit) return take(exactExtHit, rawFull);
+            }
+            const compatHit = prefixMatches.find((entry) => isCompatibleExt(entry.ext));
+            if (compatHit) return take(compatHit, rawFull);
           }
         }
 
@@ -2068,11 +2100,6 @@ GemiBoost.Extractor = {
 
       const mediaInfo = this._getUserMediaElementInfo(fileEl);
       const isDriveRef = this._isGoogleDriveAttachment(fileEl, fMeta);
-      const hasYouTubeSignal =
-        category !== 'github' &&
-        (lower.includes('youtube') || elHtml.includes('youtube') || elHtml.includes('youtu.be'));
-      const isLegacyVideoExt =
-        category !== 'github' && /\.(mp4|mov|webm|mkv)($|\s)/i.test(lowerFull);
       const isAudio =
         category !== 'github' &&
         (/\.(mp3|wav|m4a|aac|ogg|flac)($|\s)/i.test(lowerFull) ||
@@ -2080,6 +2107,18 @@ GemiBoost.Extractor = {
           fileEl.querySelector('audio'));
       const isImageFile = /\.(png|jpe?g|gif|webp|bmp|svg)($|\s)/i.test(lowerFull);
       const hasFileExtension = /\.[a-zA-Z0-9]{1,10}($|\s)/.test(lowerFull);
+      const hasExplicitYouTubeEmbed =
+        category !== 'github' &&
+        Boolean(
+          fileEl.querySelector?.(
+            'a[href*="youtube.com"], a[href*="youtu.be"], img[alt*="youtube" i], img[src*="youtube"]'
+          )
+        );
+      const hasTextYouTubeHint =
+        category !== 'github' &&
+        !hasFileExtension &&
+        !ext &&
+        (lower.includes('youtube') || lower.includes('youtu.be'));
 
       const folderFallback = GemiBoost.I18n?.t('folderLabel', null, 'Folder') || 'Folder';
       const audioFallback = GemiBoost.I18n?.t('audioFileLabel', null, 'Audio file') || 'Audio file';
@@ -2091,7 +2130,7 @@ GemiBoost.Extractor = {
         category !== 'github' &&
         category !== 'folder' &&
         !isDriveRef &&
-        !hasYouTubeSignal &&
+        !hasExplicitYouTubeEmbed &&
         mediaInfo?.isDownloadableMediaSrc
       ) {
         const isAudioMedia = mediaInfo.mediaKind === 'audio';
@@ -2130,12 +2169,12 @@ GemiBoost.Extractor = {
         return;
       }
 
-      if (hasYouTubeSignal) {
+      if (hasExplicitYouTubeEmbed) {
         pushAttachment('[YouTube Video]', { kind: 'youtube' });
         return;
       }
 
-      // Check whether this file element qualifies as a downloadable user file before legacy YouTube fallback
+      // Check whether this file element qualifies as a downloadable user file before plain-text YouTube fallback
       let attTag = '';
       let badgeType = 'File';
       let canMatchDownload = false;
@@ -2216,7 +2255,7 @@ GemiBoost.Extractor = {
         }
       }
 
-      if (isLegacyVideoExt && !fileEl.querySelector?.('video')) {
+      if (hasTextYouTubeHint && !isDriveRef && !fileEl.querySelector?.('video, audio')) {
         pushAttachment('[YouTube Video]', { kind: 'youtube' });
         return;
       }

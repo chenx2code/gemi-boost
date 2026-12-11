@@ -1194,7 +1194,8 @@ window.GemiBoost = window.GemiBoost || {};
       const tableSafeUrl = isTableCell ? relUrl.replace(/\|/g, '%7C') : relUrl;
       const displayName = result.displayName || task.fileName || task.kind;
       if (task.kind === 'image') {
-        return `![${safeLabel(task.alt || defaultImgAlt)}](${tableSafeUrl})`;
+        const imgMd = `![${safeLabel(task.alt || defaultImgAlt)}](${tableSafeUrl})`;
+        return isUserOrigin && !isTableCell ? `> ${imgMd}` : imgMd;
       }
       if (isTableCell) {
         if (task.kind === 'video') {
@@ -1210,14 +1211,16 @@ window.GemiBoost = window.GemiBoost || {};
       }
       if (task.kind === 'video') {
         if (profile === 'obsidian') {
-          return `![${safeLabel(displayName)}](${relUrl})`;
+          const vidMd = `![${safeLabel(displayName)}](${relUrl})`;
+          return isUserOrigin ? `> ${vidMd}` : vidMd;
         }
         const safeSrc = escapeHtmlAttr(relUrl);
         return `<video src="${safeSrc}" controls preload="metadata" playsinline style="max-width: 100%; max-height: 540px;"></video>`;
       }
       if (task.kind === 'audio') {
         if (profile === 'obsidian') {
-          return `![${safeLabel(displayName)}](${relUrl})`;
+          const audMd = `![${safeLabel(displayName)}](${relUrl})`;
+          return isUserOrigin ? `> ${audMd}` : audMd;
         }
         const safeSrc = escapeHtmlAttr(relUrl);
         return `<audio src="${safeSrc}" controls preload="metadata"></audio>`;
