@@ -509,6 +509,8 @@ body[data-theme="dark"],
   transform: none;
 }
 
+.gemiboost-toc-sync-btn.is-syncing:hover,
+.gemiboost-toc-sync-btn.is-syncing:focus-visible,
 .gemiboost-toc-export-btn.is-loading:hover,
 .gemiboost-toc-export-btn.is-loading:focus-visible,
 .gemiboost-toc-obsidian-btn.is-loading:hover,
@@ -517,6 +519,7 @@ body[data-theme="dark"],
   color: var(--gb-danger);
 }
 
+.gemiboost-toc-sync-btn.is-syncing:focus-visible,
 .gemiboost-toc-export-btn.is-loading:focus-visible,
 .gemiboost-toc-obsidian-btn.is-loading:focus-visible {
   outline: 2px solid var(--gb-danger);
@@ -524,6 +527,8 @@ body[data-theme="dark"],
 }
 
 /* Fade spinner via opacity instead of display:none so compositor rotation never resets on unhover */
+.gemiboost-toc-sync-btn.is-syncing:hover .gemiboost-spinner-composited,
+.gemiboost-toc-sync-btn.is-syncing:focus-visible .gemiboost-spinner-composited,
 .gemiboost-toc-export-btn.is-loading:hover .gemiboost-spinner-composited,
 .gemiboost-toc-export-btn.is-loading:focus-visible .gemiboost-spinner-composited,
 .gemiboost-toc-obsidian-btn.is-loading:hover .gemiboost-spinner-composited,
@@ -531,6 +536,8 @@ body[data-theme="dark"],
   opacity: 0;
 }
 
+.gemiboost-toc-sync-btn.is-syncing:hover .gb-export-stop-icon,
+.gemiboost-toc-sync-btn.is-syncing:focus-visible .gb-export-stop-icon,
 .gemiboost-toc-export-btn.is-loading:hover .gb-export-stop-icon,
 .gemiboost-toc-export-btn.is-loading:focus-visible .gb-export-stop-icon,
 .gemiboost-toc-obsidian-btn.is-loading:hover .gb-export-stop-icon,
@@ -1014,6 +1021,7 @@ body[data-theme="dark"],
     background: Highlight;
   }
 
+  .gemiboost-toc-sync-btn.is-syncing:hover,
   .gemiboost-toc-export-btn.is-loading:hover,
   .gemiboost-toc-obsidian-btn.is-loading:hover {
     outline: 1px solid Highlight;

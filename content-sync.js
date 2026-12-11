@@ -143,6 +143,7 @@ GemiBoost.Sync = {
 
     if (!this.activeSilentUI && GemiBoost.UI) {
       GemiBoost.UI.setSyncButtonState('idle');
+      GemiBoost.UI.setToggleSyncingState?.(false);
     }
     this.activeSilentUI = false;
   },
@@ -191,6 +192,7 @@ GemiBoost.Sync = {
       if (!silentUI && GemiBoost.UI) {
         const loadingTip = GemiBoost.I18n?.t('syncLoading', null, 'Syncing full history... (click to cancel)') || 'Syncing full history... (click to cancel)';
         GemiBoost.UI.setSyncButtonState('syncing', loadingTip);
+        GemiBoost.UI.setToggleSyncingState?.(true);
       }
 
       const initialQueries = GemiBoost.Utils.getUserQueryElements();
@@ -441,6 +443,12 @@ GemiBoost.Sync = {
         this.activeChatId = null;
         this.activeAccountScope = null;
         this.activeSilentUI = false;
+        if (!silentUI && GemiBoost.UI) {
+          GemiBoost.UI.setToggleSyncingState?.(false);
+          if (syncFailed) {
+            GemiBoost.UI.setSyncButtonState?.('idle');
+          }
+        }
       }
       if ((syncFailed || signal.aborted) && this._activeSyncPromise === syncPromise && this._resolveActiveSync) {
         this._resolveActiveSync({ status: 'aborted', items: null });
@@ -486,6 +494,10 @@ GemiBoost.Sync = {
         }
       }
     } catch (err) {
+      if (!silentUI && GemiBoost.UI) {
+        GemiBoost.UI.setSyncButtonState?.('idle');
+        GemiBoost.UI.setToggleSyncingState?.(false);
+      }
       if (this._activeSyncPromise === syncPromise && this._resolveActiveSync) {
         this._resolveActiveSync({ status: 'aborted', items: null });
         this._resolveActiveSync = null;

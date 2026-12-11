@@ -292,6 +292,7 @@ GemiBoost.UI = {
   _exportProgressCardEl: null,
   _isExportBtnHovered: false,
   _isExportActive: false,
+  _isSyncActive: false,
 
   // Resolve localized UI string via centralized _locales helper
   t: function (key, substitutions, fallback = '') {
@@ -1092,7 +1093,7 @@ GemiBoost.UI = {
     const isDrawerOpen =
       Boolean(document.body?.classList?.contains('gemiboost-toc-open')) ||
       Boolean(container?.classList?.contains('panel-visible'));
-    const shouldShow = Boolean(this._isExportActive && !isDrawerOpen);
+    const shouldShow = Boolean((this._isExportActive || this._isSyncActive) && !isDrawerOpen);
 
     if (shouldShow) {
       toggleBtn.classList.add('is-exporting');
@@ -1114,6 +1115,12 @@ GemiBoost.UI = {
     this._syncToggleExportRing();
   },
 
+  // Set whether a manual history sync is currently running for collapsed toggle feedback
+  setToggleSyncingState: function (isSyncing) {
+    this._isSyncActive = Boolean(isSyncing);
+    this._syncToggleExportRing();
+  },
+
   // Update sync button icon and state without disrupting ongoing CSS animations
   setSyncButtonState: function (state, tooltip) {
     const strings = this.getStrings();
@@ -1125,7 +1132,8 @@ GemiBoost.UI = {
         successState: 'synced',
         spinClass: 'is-syncing',
         successClass: 'is-synced',
-        buildSpin: () => createSpinnerNode('sync', { width: '16', height: '16' }),
+        omitSpinTitle: false,
+        buildSpin: () => createCancellableSpinnerNode('sync', { width: '16', height: '16' }),
         buildSuccess: () => createSvgIcon('check'),
         buildIdle: () => createSvgIcon('sync', { width: '16', height: '16' }),
         defaultTooltip: (s) => (s === 'syncing' ? strings.syncLoading : s === 'synced' ? strings.syncSuccess : strings.syncIdle)
