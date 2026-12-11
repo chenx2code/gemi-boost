@@ -256,6 +256,16 @@ window.GemiBoost = window.GemiBoost || {};
     return cleaned;
   }
 
+  function normalizeAssetDir(rawDir) {
+    const raw = typeof rawDir === 'string' ? rawDir : '';
+    const segments = raw
+      .replace(/\\/g, '/')
+      .split('/')
+      .map((seg) => sanitizeSegment(seg, 100))
+      .filter(Boolean);
+    return segments.length > 0 ? segments.join('/') : 'assets';
+  }
+
   function splitBaseAndExt(fileName, fallbackExt = '') {
     const clean = sanitizeSegment(fileName, 120);
     if (!clean) {
@@ -1373,6 +1383,7 @@ window.GemiBoost = window.GemiBoost || {};
         routeEpoch,
         markdown = '',
         mdFilename = 'Conversation.md',
+        assetDir = 'assets',
         profile = 'standard',
         signal = null,
         shouldAbort = null,
@@ -1422,6 +1433,7 @@ window.GemiBoost = window.GemiBoost || {};
       const usedPathsLower = new Set();
       const normRootMd = GemiBoost.Zip?.normalizePath ? GemiBoost.Zip.normalizePath(mdFilename) : mdFilename;
       usedPathsLower.add(normRootMd.toLowerCase());
+      const resolvedAssetDir = normalizeAssetDir(assetDir);
 
       const encoder = new TextEncoder();
       let totalBundledBytes = encoder.encode(markdown).byteLength;
@@ -1844,7 +1856,7 @@ window.GemiBoost = window.GemiBoost || {};
             const saveCanvasResult = (rawFileName, data, defaultExt, canvasKindOverride = '') => {
               const parsed = splitBaseAndExt(rawFileName, '');
               const targetName = parsed.ext ? rawFileName : `${rawFileName}${defaultExt}`;
-              const zipPath = allocateUniqueZipPath('canvas', targetName, `canvas_${origIdx + 1}`, defaultExt, usedPathsLower);
+              const zipPath = allocateUniqueZipPath(resolvedAssetDir, targetName, `canvas_${origIdx + 1}`, defaultExt, usedPathsLower);
               const dataBytes = typeof data === 'string' ? encoder.encode(data) : data;
               addDownloadedBytes(dataBytes.byteLength);
               if (!commitEntry(zipPath, dataBytes, task.id)) {
@@ -1989,7 +2001,7 @@ window.GemiBoost = window.GemiBoost || {};
             const seqKey = task.origin === 'user' ? 'user_img' : 'img';
             const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, seqKey);
             const baseName = `turn${pad2(task.turnIndex || 1)}_${seqKey}${pad2(seq)}`;
-            zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
+            zipPath = allocateUniqueZipPath(resolvedAssetDir, `${baseName}${ext}`, baseName, ext, usedPathsLower);
             fallbackDisplay = zipPath.split('/').pop();
           } else if (task.kind === 'video' || task.kind === 'audio') {
             const defaultExt = task.kind === 'audio' ? '.mp3' : '.mp4';
@@ -1997,7 +2009,7 @@ window.GemiBoost = window.GemiBoost || {};
             const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, seqKey);
             const baseName = `turn${pad2(task.turnIndex || 1)}_${seqKey}${pad2(seq)}`;
             const ext = extFromMime(fetched.contentType, extFromUrl(task.sourceUrl) || defaultExt);
-            zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
+            zipPath = allocateUniqueZipPath(resolvedAssetDir, `${baseName}${ext}`, baseName, ext, usedPathsLower);
             fallbackDisplay = task.origin === 'user'
               ? (task.fileName || task._fallbackName || zipPath.split('/').pop())
               : (task._fallbackName || zipPath.split('/').pop());
@@ -2010,7 +2022,7 @@ window.GemiBoost = window.GemiBoost || {};
               const inferredExt = extFromMime(fetched.contentType, extFromUrl(task.sourceUrl) || '.bin');
               finalName = `${domName}${inferredExt}`;
             }
-            zipPath = allocateUniqueZipPath('files', finalName, `file_${(task._fileIndex || 0) + 1}`, '.bin', usedPathsLower);
+            zipPath = allocateUniqueZipPath(resolvedAssetDir, finalName, `file_${(task._fileIndex || 0) + 1}`, '.bin', usedPathsLower);
             fallbackDisplay = finalName;
           }
 

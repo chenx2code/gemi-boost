@@ -266,11 +266,18 @@ GemiBoost.Exporter = {
             GemiBoost.UI.updateExportProgress({ text: packingTip, indeterminate: true });
           }
           assetCount = bundleRes.zipEntries.length;
-          const zipFilename = mdFilename.replace(/\.md$/i, '') + '.zip';
+          const rawBase = mdFilename.replace(/\.md$/i, '');
+          const zipRootDir =
+            (GemiBoost.Zip?.sanitizeSegment && GemiBoost.Zip.sanitizeSegment(rawBase, 80)) ||
+            'Conversation';
+          const zipFilename = `${zipRootDir}.zip`;
           const zipStart = performance.now();
           const zipBlob = GemiBoost.Zip.build([
-            { path: mdFilename, data: markdown },
-            ...bundleRes.zipEntries
+            { path: `${zipRootDir}/${mdFilename}`, data: markdown },
+            ...bundleRes.zipEntries.map((entry) => ({
+              ...entry,
+              path: `${zipRootDir}/${entry.path}`
+            }))
           ]);
           zipBuildMs = Math.round(performance.now() - zipStart);
           if (isAborted()) {
