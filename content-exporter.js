@@ -647,8 +647,8 @@ GemiBoost.Exporter = {
   },
 
   // Extract structured user turn (delegates to Extractor)
-  extractUserTurn: function (promptEl) {
-    return GemiBoost.Extractor.extractUserTurn(promptEl);
+  extractUserTurn: function (promptEl, options) {
+    return GemiBoost.Extractor.extractUserTurn(promptEl, options);
   },
 
   // Backward-compatible string extractor (delegates to Extractor)
@@ -670,6 +670,10 @@ GemiBoost.Exporter = {
   formatUserTurn: function (turnIndex, userTurnData, _isChinese, options = {}) {
     const text = userTurnData && userTurnData.text ? userTurnData.text.trim() : '';
     const attachments = (userTurnData && userTurnData.attachments) || [];
+    const items = Array.isArray(userTurnData?.attachmentItems)
+      ? userTurnData.attachmentItems
+      : attachments.map((label) => ({ label, placeholder: '', kind: 'text', isAsset: false }));
+    const renderAttachmentBlock = (item) => (item && item.placeholder ? item.placeholder : `> ${item.label}`);
 
     const shouldIncludeNumber = options.includePromptNumber !== undefined
       ? !!options.includePromptNumber
@@ -681,7 +685,7 @@ GemiBoost.Exporter = {
       : (GemiBoost.I18n?.t('promptLabel', null, 'User Prompt') || 'User Prompt');
     let heading = '';
     let quoteBlock = '';
-    const attachmentQuotes = [];
+    const attachmentBlocks = [];
 
     if (text) {
       const isMultiline = text.includes('\n');
@@ -714,16 +718,19 @@ GemiBoost.Exporter = {
           lines.map((l) => (l.trim() ? `> ${l}` : '>')).join('\n');
       }
 
-      // Attachments follow heading as blockquotes
-      attachments.forEach((att) => {
-        attachmentQuotes.push(`> ${att}`);
+      // Render attachment placeholders unwrapped so blockquotes and media blocks format cleanly
+      items.forEach((item) => {
+        attachmentBlocks.push(renderAttachmentBlock(item));
       });
     } else {
-      if (attachments.length > 0) {
-        // No text, only attachments: first attachment promotes to H2
-        heading = attachments[0];
-        for (let i = 1; i < attachments.length; i++) {
-          attachmentQuotes.push(`> ${attachments[i]}`);
+      if (items.length > 0) {
+        // No text, only attachments: keep readable text in H2 and embed placeholder block below if bundled
+        heading = items[0].label;
+        if (items[0].placeholder) {
+          attachmentBlocks.push(items[0].placeholder);
+        }
+        for (let i = 1; i < items.length; i++) {
+          attachmentBlocks.push(renderAttachmentBlock(items[i]));
         }
       } else {
         heading = GemiBoost.I18n?.t('untitledPrompt', null, 'Untitled Prompt') || 'Untitled Prompt';
@@ -734,8 +741,8 @@ GemiBoost.Exporter = {
     const finalHeading = `## ${prefix}${heading}`;
 
     const parts = [finalHeading];
-    if (attachmentQuotes.length > 0) {
-      parts.push(attachmentQuotes.join('\n\n'));
+    if (attachmentBlocks.length > 0) {
+      parts.push(attachmentBlocks.join('\n\n'));
     }
     if (quoteBlock) {
       parts.push(quoteBlock);

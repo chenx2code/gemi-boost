@@ -191,8 +191,8 @@ window.GemiBoost = window.GemiBoost || {};
       : '';
 
     const rawUrl = String(url || '').replace(/[\r\n]+/g, '');
-    // Avoid turning massive Base64 data URIs or empty URLs into broken/bloated links
-    if (!rawUrl || /^data:/i.test(rawUrl)) {
+    // Avoid turning massive Base64 data URIs, transient blob URLs, or empty URLs into broken/bloated links
+    if (!rawUrl || /^(?:data|blob):/i.test(rawUrl)) {
       const textCore = `${safeAlt}${noteSuffix}`;
       return isTableCell ? textCore : `> ${textCore}`;
     }
@@ -1177,6 +1177,8 @@ window.GemiBoost = window.GemiBoost || {};
 
   function formatAssetReplacement(task, result, isTableCell, options = {}) {
     const profile = options && options.profile === 'obsidian' ? 'obsidian' : 'standard';
+    const isUserOrigin = task.origin === 'user';
+    const defaultImgAlt = isUserOrigin ? 'Uploaded Image' : 'Generated Image';
     const isCanvasTask =
       task.kind === 'canvas' || task.kind === 'canvas_md' || task.kind === 'canvas_html';
     const isMdCanvas =
@@ -1192,7 +1194,7 @@ window.GemiBoost = window.GemiBoost || {};
       const tableSafeUrl = isTableCell ? relUrl.replace(/\|/g, '%7C') : relUrl;
       const displayName = result.displayName || task.fileName || task.kind;
       if (task.kind === 'image') {
-        return `![${safeLabel(task.alt || 'Generated Image')}](${tableSafeUrl})`;
+        return `![${safeLabel(task.alt || defaultImgAlt)}](${tableSafeUrl})`;
       }
       if (isTableCell) {
         if (task.kind === 'video') {
@@ -1221,6 +1223,10 @@ window.GemiBoost = window.GemiBoost || {};
         return `<audio src="${safeSrc}" controls preload="metadata"></audio>`;
       }
       if (task.kind === 'file') {
+        if (isUserOrigin) {
+          const typeBadge = safeLabel(task.fileType || 'File');
+          return `> [${typeBadge}] [${safeLabel(displayName)}](${relUrl})`;
+        }
         return `> 📦 **Generated File:** [${safeLabel(displayName)}](${relUrl})`;
       }
       if (isMdCanvas && profile === 'obsidian') {
@@ -1231,7 +1237,7 @@ window.GemiBoost = window.GemiBoost || {};
 
     if (task.kind === 'image') {
       return formatFallbackImageMarkdown({
-        alt: task.alt || 'Generated Image',
+        alt: task.alt || defaultImgAlt,
         url: task.rawUrl || '',
         reason: result.reason || 'fetch_failed',
         isTableCell,
@@ -1241,6 +1247,21 @@ window.GemiBoost = window.GemiBoost || {};
 
     const reason = result.reason || 'unavailable';
     const labelName = safeLabel(result.displayName || task.fileName || task.kind);
+    if (isUserOrigin) {
+      if (task.kind === 'file') {
+        const typeBadge = safeLabel(task.fileType || 'File');
+        return isTableCell
+          ? `[${typeBadge}] ${labelName} (${reason})`
+          : `> [${typeBadge}] ${labelName} *(${reason})*`;
+      }
+      if (task.kind === 'audio' || task.kind === 'video') {
+        const mediaTag = task.kind === 'audio' ? 'Audio' : 'Video';
+        return isTableCell
+          ? `[${mediaTag}] ${labelName} (${reason})`
+          : `> [${mediaTag}] ${labelName} *(${reason})*`;
+      }
+    }
+
     const kindHeader =
       task.kind === 'video' ? 'Generated Video' :
       task.kind === 'audio' ? 'Generated Audio' :
@@ -1473,23 +1494,42 @@ window.GemiBoost = window.GemiBoost || {};
 
       const imageTasks = activeTasks.filter((t) => t.kind === 'image');
       for (const t of imageTasks) {
-        t.seq = collector.nextTurnSeq(t.turnIndex || 1, 'img');
+        const seqKey = t.origin === 'user' ? 'user_img' : 'img';
+        t.seq = collector.nextTurnSeq(t.turnIndex || 1, seqKey);
       }
       const mediaTasks = activeTasks.filter((t) => t.kind === 'video' || t.kind === 'audio');
       for (const t of mediaTasks) {
-        t.seq = collector.nextTurnSeq(t.turnIndex || 1, t.kind);
+        const seqKey = t.origin === 'user' ? `user_${t.kind}` : t.kind;
+        t.seq = collector.nextTurnSeq(t.turnIndex || 1, seqKey);
       }
       const fileTasks = activeTasks.filter((t) => t.kind === 'file');
+      const directFileTasks = [];
+      const captureFileTasks = [];
+      fileTasks.forEach((t, idx) => {
+        t._fileIndex = idx;
+        if (t.rawUrl && isAllowedDownloadHost(t.rawUrl)) {
+          t.sourceUrl = t.rawUrl;
+          t._domName = t.fileName || '';
+          directFileTasks.push(t);
+        } else {
+          captureFileTasks.push(t);
+        }
+      });
       const canvasTasks = activeTasks.filter((t) => t.kind === 'canvas');
 
       const queuedMediaTasks = [];
       for (const task of mediaTasks) {
         const defaultExt = task.kind === 'audio' ? '.mp3' : '.mp4';
-        const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, task.kind);
-        const fallbackName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}${defaultExt}`;
+        const seqKey = task.origin === 'user' ? `user_${task.kind}` : task.kind;
+        const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, seqKey);
+        const fallbackName = `turn${pad2(task.turnIndex || 1)}_${seqKey}${pad2(seq)}${defaultExt}`;
         task._fallbackName = fallbackName;
         if (!task.rawUrl) {
-          results.set(task.id, { status: 'failed', reason: 'missing_url', displayName: fallbackName });
+          results.set(task.id, {
+            status: 'failed',
+            reason: 'missing_url',
+            displayName: task.origin === 'user' ? (task.fileName || fallbackName) : fallbackName
+          });
           completedCount++;
           continue;
         }
@@ -1497,8 +1537,8 @@ window.GemiBoost = window.GemiBoost || {};
         queuedMediaTasks.push(task);
       }
 
-      const largeQueue = createAsyncWorkQueue(queuedMediaTasks);
-      if (fileTasks.length === 0) {
+      const largeQueue = createAsyncWorkQueue([...queuedMediaTasks, ...directFileTasks]);
+      if (captureFileTasks.length === 0) {
         largeQueue.finish();
       }
 
@@ -1619,7 +1659,9 @@ window.GemiBoost = window.GemiBoost || {};
 
       const fetchLargeTask = async (task) => {
         if (isAborted()) return;
-        const displayHint = task._domName || task._fallbackName || task.fileName || task.kind;
+        const displayHint = task.origin === 'user'
+          ? (task.fileName || task._fallbackName || task.kind)
+          : (task._domName || task._fallbackName || task.fileName || task.kind);
         try {
           const parsedDom = task.kind === 'file' ? splitBaseAndExt(displayHint, '') : { ext: '' };
           const allowHtml = task.kind === 'file' && (parsedDom.ext === '.html' || parsedDom.ext === '.htm');
@@ -1680,12 +1722,11 @@ window.GemiBoost = window.GemiBoost || {};
       const runUiTrack = async () => {
         const captureStart = performance.now();
         try {
-          for (let i = 0; i < fileTasks.length; i++) {
+          for (let i = 0; i < captureFileTasks.length; i++) {
             if (isAborted()) break;
-            const task = fileTasks[i];
-            const domName = task.fileName || extractGeneratedFileName(task.element) || `generated_file_${i + 1}`;
+            const task = captureFileTasks[i];
+            const domName = task.fileName || extractGeneratedFileName(task.element) || `generated_file_${(task._fileIndex || 0) + 1}`;
             task._domName = domName;
-            task._fileIndex = i;
             try {
               const clickTarget =
                 task.element?.querySelector?.('.chip-lr.clickable, button, [role="button"]') ||
@@ -1724,12 +1765,12 @@ window.GemiBoost = window.GemiBoost || {};
               reportProgress(true);
             }
 
-            if (i + 1 < fileTasks.length && !isAborted()) {
+            if (i + 1 < captureFileTasks.length && !isAborted()) {
               await GemiBoost.Utils.sleep(FILE_CAPTURE_DELAY_MS);
             }
           }
         } finally {
-          captureUrlsMs = fileTasks.length > 0 ? Math.round(performance.now() - captureStart) : 0;
+          captureUrlsMs = captureFileTasks.length > 0 ? Math.round(performance.now() - captureStart) : 0;
           largeQueue.finish();
         }
 
@@ -1942,19 +1983,24 @@ window.GemiBoost = window.GemiBoost || {};
           let fallbackDisplay = '';
           if (task.kind === 'image') {
             const ext = extFromMime(fetched.contentType, extFromUrl(task.rawUrl) || '.png');
-            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, 'img');
-            const baseName = `turn${pad2(task.turnIndex || 1)}_img${pad2(seq)}`;
+            const seqKey = task.origin === 'user' ? 'user_img' : 'img';
+            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, seqKey);
+            const baseName = `turn${pad2(task.turnIndex || 1)}_${seqKey}${pad2(seq)}`;
             zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
             fallbackDisplay = zipPath.split('/').pop();
           } else if (task.kind === 'video' || task.kind === 'audio') {
             const defaultExt = task.kind === 'audio' ? '.mp3' : '.mp4';
-            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, task.kind);
-            const baseName = `turn${pad2(task.turnIndex || 1)}_${task.kind}${pad2(seq)}`;
+            const seqKey = task.origin === 'user' ? `user_${task.kind}` : task.kind;
+            const seq = task.seq || collector.nextTurnSeq(task.turnIndex || 1, seqKey);
+            const baseName = `turn${pad2(task.turnIndex || 1)}_${seqKey}${pad2(seq)}`;
             const ext = extFromMime(fetched.contentType, extFromUrl(task.sourceUrl) || defaultExt);
             zipPath = allocateUniqueZipPath('assets', `${baseName}${ext}`, baseName, ext, usedPathsLower);
-            fallbackDisplay = task._fallbackName || zipPath.split('/').pop();
+            fallbackDisplay = task.origin === 'user'
+              ? (task.fileName || task._fallbackName || zipPath.split('/').pop())
+              : (task._fallbackName || zipPath.split('/').pop());
           } else {
-            const domName = task._domName || `generated_file_${(task._fileIndex || 0) + 1}`;
+            const fallbackBasePrefix = task.origin === 'user' ? 'user_file' : 'generated_file';
+            const domName = task._domName || `${fallbackBasePrefix}_${(task._fileIndex || 0) + 1}`;
             const parsedDom = splitBaseAndExt(domName, '');
             let finalName = domName;
             if (!parsedDom.ext) {
@@ -1985,7 +2031,7 @@ window.GemiBoost = window.GemiBoost || {};
         try { abortCtrl.abort(); } catch (e) {}
         streamClient?.disconnect();
 
-        if (!isAborted()) {
+        if (!isAborted() && (captureFileTasks.length > 0 || canvasTasks.length > 0)) {
           await dismissOverlayMenu(isAborted);
           if (scroller && scrollAnchor && GemiBoost.Utils?.restoreScrollAnchor) {
             GemiBoost.Utils.restoreScrollAnchor(scroller, scrollAnchor);

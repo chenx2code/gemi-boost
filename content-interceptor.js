@@ -1,15 +1,18 @@
 // content-interceptor.js
 // Runs in the page MAIN world at document_start to passively capture image URL-to-filename mappings
-// from Gemini's batchexecute / StreamGenerate responses and local File object URLs, plus on-demand account lookup.
+// and user-uploaded file download URLs from Gemini's batchexecute / StreamGenerate responses and local File object URLs, plus on-demand account lookup.
 
 (() => {
   if (window.__gemiBoostInterceptorInstalled) return;
   window.__gemiBoostInterceptorInstalled = true;
 
   const MAX_STORED_ENTRIES = 1000;
+  const GOOGLE_IMAGE_HOST_HINT = 'lh3.googleusercontent.com';
+  const USER_FILE_DOWNLOAD_PREFIX = 'https://contribution.usercontent.google.com/download';
   const canonicalEntries = new Map();
   const lookupMap = new Map();
   const normalizedRefCount = new Map();
+  const userFileEntries = new Map();
   const IMAGE_EXT_RE = /\.(?:png|jpe?g|gif|webp|bmp|svg|ico|tiff?|heic|heif|avif|jfif|dng|raw|psd)$/i;
   const ACCOUNT_EMAIL_RE = /^([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$/;
   const OPAQUE_ID_RE = /^(?:rc|c|r)_[a-zA-Z0-9_-]{4,}$/;
@@ -111,6 +114,46 @@
     );
   }
 
+  function isValidUserFileDownloadUrl(val) {
+    if (typeof val !== 'string') return false;
+    if (!val.startsWith(USER_FILE_DOWNLOAD_PREFIX)) return false;
+    try {
+      const u = new URL(val);
+      return (
+        u.protocol === 'https:' &&
+        u.hostname === 'contribution.usercontent.google.com' &&
+        u.pathname === '/download' &&
+        Boolean(u.searchParams.get('c'))
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function extractChatIdFromPath(pathname) {
+    if (typeof pathname !== 'string' || !pathname) return '';
+    const appMatch = pathname.match(/^(?:\/u\/\d+)?\/app\/([a-zA-Z0-9_-]+)(?:[/?#]|$)/);
+    if (appMatch) return appMatch[1];
+    const gemMatch = pathname.match(/^(?:\/u\/\d+)?\/gem\/[a-zA-Z0-9_-]+\/([a-zA-Z0-9_-]+)(?:[/?#]|$)/);
+    return gemMatch ? gemMatch[1] : '';
+  }
+
+  function extractChatIdFromReqUrl(reqUrl) {
+    if (typeof reqUrl === 'string' && reqUrl) {
+      try {
+        const parsed = new URL(reqUrl, window.location.origin);
+        const sourcePath = parsed.searchParams.get('source-path');
+        const sourceChatId = extractChatIdFromPath(sourcePath);
+        if (sourceChatId) return sourceChatId;
+      } catch (e) {}
+    }
+    try {
+      return extractChatIdFromPath(window.location.pathname || '');
+    } catch (e) {
+      return '';
+    }
+  }
+
   function isValidFilename(val) {
     if (typeof val !== 'string') return false;
     const trimmed = val.trim();
@@ -127,6 +170,20 @@
     if (!isValidFilename(val)) return false;
     const trimmed = val.trim();
     return IMAGE_EXT_RE.test(trimmed);
+  }
+
+  function extractUserFileNameFromUrl(rawUrl) {
+    try {
+      const u = new URL(rawUrl);
+      const raw = u.searchParams.get('filename');
+      if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        if (trimmed && trimmed.length <= 260 && !/[\\\/\r\n\x00]/.test(trimmed)) {
+          return trimmed;
+        }
+      }
+    } catch (e) {}
+    return '';
   }
 
   // Recursively locate [..., fileName, imageUrl, ...] pairs in parsed Gemini RPC payloads
@@ -154,25 +211,57 @@
     }
   }
 
-  function collectFromRpcNode(node, out, depth = 0) {
+  // Recursively locate user-uploaded file download URLs in parsed Gemini RPC payloads
+  function extractUserFileEntries(node, out, chatId, depth = 0) {
+    if (!node || typeof node !== 'object' || depth > 35) return;
+
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        const cur = node[i];
+        if (cur && typeof cur === 'object') {
+          extractUserFileEntries(cur, out, chatId, depth + 1);
+        } else if (isValidUserFileDownloadUrl(cur)) {
+          let fileName = extractUserFileNameFromUrl(cur);
+          if (!fileName && i > 0 && isValidFilename(node[i - 1])) {
+            fileName = node[i - 1].trim();
+          } else if (!fileName && i + 1 < node.length && isValidFilename(node[i + 1])) {
+            fileName = node[i + 1].trim();
+          }
+          out.push({ url: cur, fileName, chatId: chatId || '' });
+        }
+      }
+      return;
+    }
+
+    const values = Object.values(node);
+    for (let i = 0; i < values.length; i++) {
+      const val = values[i];
+      if (val && typeof val === 'object') {
+        extractUserFileEntries(val, out, chatId, depth + 1);
+      }
+    }
+  }
+
+  function collectFromRpcNode(node, imageOut, fileOut, chatId, depth = 0) {
     if (!node || typeof node !== 'object' || depth > 12) return;
 
     if (Array.isArray(node)) {
-      if (
-        node[0] === 'wrb.fr' &&
-        typeof node[2] === 'string' &&
-        node[2].includes('lh3.googleusercontent.com')
-      ) {
-        try {
-          const inner = JSON.parse(node[2]);
-          extractImageEntries(inner, out, 0);
-        } catch (e) {}
+      if (node[0] === 'wrb.fr' && typeof node[2] === 'string') {
+        const hasImg = node[2].includes(GOOGLE_IMAGE_HOST_HINT);
+        const hasFile = node[2].includes(USER_FILE_DOWNLOAD_PREFIX);
+        if (hasImg || hasFile) {
+          try {
+            const inner = JSON.parse(node[2]);
+            if (hasImg) extractImageEntries(inner, imageOut, 0);
+            if (hasFile) extractUserFileEntries(inner, fileOut, chatId, 0);
+          } catch (e) {}
+        }
       }
 
       for (let i = 0; i < node.length; i++) {
         const child = node[i];
         if (child && typeof child === 'object') {
-          collectFromRpcNode(child, out, depth + 1);
+          collectFromRpcNode(child, imageOut, fileOut, chatId, depth + 1);
         }
       }
     }
@@ -246,24 +335,80 @@
     }
   }
 
-  function processRpcText(text) {
-    if (!text || typeof text !== 'string' || !text.includes('lh3.googleusercontent.com')) {
-      return;
+  function recordUserFileEntries(entries) {
+    if (!entries || entries.length === 0) return;
+
+    const freshFileEntries = [];
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      if (!entry || !entry.url) continue;
+
+      const cleanName = typeof entry.fileName === 'string' ? entry.fileName.trim() : '';
+      const cleanChatId = typeof entry.chatId === 'string' ? entry.chatId : '';
+      const existing = userFileEntries.get(entry.url);
+
+      if (
+        existing &&
+        existing.fileName === cleanName &&
+        (existing.chatId === cleanChatId || !cleanChatId)
+      ) {
+        continue;
+      }
+
+      if (!existing && userFileEntries.size >= MAX_STORED_ENTRIES) {
+        const oldestKey = userFileEntries.keys().next().value;
+        if (oldestKey) {
+          userFileEntries.delete(oldestKey);
+        }
+      }
+
+      const nextEntry = {
+        url: entry.url,
+        fileName: cleanName || existing?.fileName || '',
+        chatId: cleanChatId || existing?.chatId || ''
+      };
+      userFileEntries.set(entry.url, nextEntry);
+      freshFileEntries.push(nextEntry);
     }
 
-    const collected = [];
+    if (freshFileEntries.length > 0) {
+      try {
+        window.postMessage(
+          {
+            source: 'gemiboost-main',
+            type: 'USER_FILE_URLS',
+            entries: freshFileEntries
+          },
+          window.location.origin
+        );
+      } catch (e) {}
+    }
+  }
+
+  function processRpcText(text, reqUrl = '') {
+    if (!text || typeof text !== 'string') return;
+    const hasGoogleImg = text.includes(GOOGLE_IMAGE_HOST_HINT);
+    const hasContribFile = text.includes(USER_FILE_DOWNLOAD_PREFIX);
+    if (!hasGoogleImg && !hasContribFile) return;
+
+    const chatId = hasContribFile ? extractChatIdFromReqUrl(reqUrl) : '';
+    const collectedImages = [];
+    const collectedFiles = [];
     let parsedAnyLine = false;
     const lines = text.split('\n');
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim();
       if (!line || (line[0] !== '[' && line[0] !== '{')) continue;
-      if (!line.includes('lh3.googleusercontent.com')) continue;
+      const lineHasImg = line.includes(GOOGLE_IMAGE_HOST_HINT);
+      const lineHasFile = line.includes(USER_FILE_DOWNLOAD_PREFIX);
+      if (!lineHasImg && !lineHasFile) continue;
 
       try {
         const parsed = JSON.parse(line);
         parsedAnyLine = true;
-        collectFromRpcNode(parsed, collected, 0);
-        extractImageEntries(parsed, collected, 0);
+        collectFromRpcNode(parsed, collectedImages, collectedFiles, chatId, 0);
+        if (lineHasImg) extractImageEntries(parsed, collectedImages, 0);
+        if (lineHasFile) extractUserFileEntries(parsed, collectedFiles, chatId, 0);
       } catch (e) {}
     }
 
@@ -273,21 +418,25 @@
       if (trimmed && (trimmed[0] === '[' || trimmed[0] === '{')) {
         try {
           const parsed = JSON.parse(trimmed);
-          collectFromRpcNode(parsed, collected, 0);
-          extractImageEntries(parsed, collected, 0);
+          collectFromRpcNode(parsed, collectedImages, collectedFiles, chatId, 0);
+          if (hasGoogleImg) extractImageEntries(parsed, collectedImages, 0);
+          if (hasContribFile) extractUserFileEntries(parsed, collectedFiles, chatId, 0);
         } catch (e) {}
       }
     }
 
-    if (collected.length > 0) {
-      recordEntries(collected);
+    if (collectedImages.length > 0) {
+      recordEntries(collectedImages);
+    }
+    if (collectedFiles.length > 0) {
+      recordUserFileEntries(collectedFiles);
     }
   }
 
-  async function readResponseIncremental(clonedRes) {
+  async function readResponseIncremental(clonedRes, reqUrl = '') {
     if (!clonedRes.body || typeof clonedRes.body.getReader !== 'function' || typeof TextDecoder === 'undefined') {
       const fullText = await clonedRes.text();
-      processRpcText(fullText);
+      processRpcText(fullText, reqUrl);
       return;
     }
 
@@ -305,7 +454,7 @@
           if (lastNl !== -1) {
             const completePart = buffer.slice(0, lastNl + 1);
             buffer = buffer.slice(lastNl + 1);
-            processRpcText(completePart);
+            processRpcText(completePart, reqUrl);
           }
         }
       }
@@ -316,7 +465,7 @@
         buffer += decoder.decode();
       } catch (e) {}
       if (buffer.trim()) {
-        processRpcText(buffer);
+        processRpcText(buffer, reqUrl);
       }
     }
   }
@@ -371,7 +520,7 @@
               finishRpc();
               return;
             }
-            readResponseIncremental(res.clone())
+            readResponseIncremental(res.clone(), url)
               .catch(() => {})
               .finally(finishRpc);
           })
@@ -421,7 +570,7 @@
             if (!isTargetRpcUrl(this._gbUrl)) return;
             if (typeof this.status === 'number' && this.status !== 0 && (this.status < 200 || this.status >= 300)) return;
             if (this.responseType === '' || this.responseType === 'text') {
-              processRpcText(this.responseText);
+              processRpcText(this.responseText, this._gbUrl);
             }
           } catch (e) {}
         });
@@ -634,7 +783,21 @@
       return;
     }
 
+    const emitUserFileUrlsReplay = () => {
+      if (userFileEntries.size === 0) return;
+      postToIsolated({
+        type: 'USER_FILE_URLS',
+        entries: Array.from(userFileEntries.values())
+      });
+    };
+
+    if (data.type === 'REQUEST_USER_FILE_URLS') {
+      emitUserFileUrlsReplay();
+      return;
+    }
+
     if (data.type !== 'REQUEST_IMAGE_FILENAMES') return;
+    emitUserFileUrlsReplay();
     if (canonicalEntries.size === 0) return;
 
     const entries = [];
