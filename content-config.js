@@ -180,7 +180,10 @@ GemiBoost.Config = {
       obsidianVault: '',
       obsidianSilent: true,
       obsidianPromptFolder: true,
-      obsidianFolderHistory: ['Gemini']
+      obsidianFolderHistory: ['Gemini'],
+      obsidianBundleAssets: false,
+      obsidianZipFallback: false,
+      obsidianVaultDirName: ''
     }
   }
 };

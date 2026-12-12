@@ -48,7 +48,7 @@
     "description": "Setting description for numbering prompt headings in Markdown export."
   },
   "settingBundleAssetsTitle": {
-    "message": "Include attachments (ZIP)",
+    "message": "Attachments (ZIP)",
     "description": "Setting title for bundling images, videos, files, and Canvas into a ZIP archive."
   },
   "settingBundleAssetsDescOn": {
@@ -84,28 +84,60 @@
     "description": "Section header for Obsidian export preferences."
   },
   "obsidianPromptFolderTitle": {
-    "message": "Ask for folder on export",
-    "description": "Setting title for prompting destination folder before Obsidian export."
+    "message": "Ask before each export",
+    "description": "Setting title for prompting export options before Obsidian export."
   },
   "obsidianPromptFolderDesc": {
-    "message": "Choose folder and note title before each export",
-    "description": "Setting description for prompting destination folder and title before Obsidian export."
+    "message": "Use settings below when off",
+    "description": "Setting description for prompting options before Obsidian export."
+  },
+  "obsidianBundleAssetsTitle": {
+    "message": "Attachments",
+    "description": "Setting title for exporting attachments alongside Obsidian notes."
+  },
+  "obsidianBundleAssetsDesc": {
+    "message": "Save images, videos, Canvas & other files",
+    "description": "Setting description for exporting attachments alongside Obsidian notes."
   },
   "obsidianFolderTitle": {
-    "message": "Default folder",
+    "message": "Note folder",
     "description": "Setting title for default Obsidian destination folder."
   },
   "obsidianFolderDesc": {
-    "message": "Used when the option above is off",
+    "message": "Subfolder inside your vault",
     "description": "Setting description for default Obsidian destination folder."
   },
   "obsidianVaultTitle": {
-    "message": "Vault name",
-    "description": "Setting title for target Obsidian vault name."
+    "message": "Obsidian Vault",
+    "description": "Setting title for target Obsidian vault."
   },
   "obsidianVaultDesc": {
-    "message": "Leave blank to use the active vault",
-    "description": "Setting description for target Obsidian vault name."
+    "message": "Leave blank for active vault",
+    "description": "Setting description for target Obsidian vault name in text mode."
+  },
+  "obsidianVaultUnboundDesc": {
+    "message": "Chosen on first export",
+    "description": "Setting description for Obsidian Vault row when attachments are enabled and no directory is bound."
+  },
+  "obsidianVaultBoundDesc": {
+    "message": "Notes & attachments save here",
+    "description": "Setting description for Obsidian Vault row when a local vault directory is bound."
+  },
+  "obsidianVaultZipDesc": {
+    "message": "Using ZIP fallback",
+    "description": "Setting description for Obsidian Vault row when ZIP fallback mode is active."
+  },
+  "obsidianVaultUnboundPill": {
+    "message": "Not set",
+    "description": "Status pill shown when Obsidian attachment export has no bound vault folder yet."
+  },
+  "obsidianVaultClearTooltip": {
+    "message": "Clear binding to re-pick on next export",
+    "description": "Tooltip and accessible label for the button that clears the bound Obsidian vault folder."
+  },
+  "obsidianVaultRestoreBtn": {
+    "message": "Restore",
+    "description": "Button label to switch back from Obsidian ZIP fallback mode to direct folder writing."
   },
   "obsidianVaultPlaceholder": {
     "message": "Default",
@@ -236,7 +268,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings and click Allow under \"Include attachments (ZIP)\".",
+    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings and click Allow under \"Attachments (ZIP)\".",
     "description": "Banner notice shown when generated Google images were skipped due to missing optional permission.",
     "placeholders": {
       "count": {
@@ -305,8 +337,12 @@
     "message": "Export to Obsidian",
     "description": "Heading of the Obsidian export confirmation modal."
   },
+  "obsidianModalTitleForced": {
+    "message": "Export Attachments to Obsidian",
+    "description": "Heading of the minimal forced fallback modal when vault binding or permission is required."
+  },
   "obsidianModalFolderLabel": {
-    "message": "Target folder",
+    "message": "Note folder",
     "description": "Label for the destination folder input in the Obsidian modal."
   },
   "obsidianModalFolderPlaceholder": {
@@ -314,16 +350,74 @@
     "description": "Placeholder example for the destination folder input."
   },
   "obsidianModalTitleLabel": {
-    "message": "Note title",
+    "message": "Title",
     "description": "Label for the note title input in the Obsidian modal."
   },
   "obsidianModalRecentLabel": {
-    "message": "Recent folders:",
+    "message": "Recent:",
     "description": "Label prefix for recent folder history chips."
   },
   "obsidianModalSetDefault": {
-    "message": "Set as default folder and don't ask again",
-    "description": "Checkbox label to remember the selected folder as default."
+    "message": "Remember settings and don't ask again",
+    "description": "Checkbox label to remember settings and skip the confirmation modal on future exports."
+  },
+  "obsidianModalIncludeAtt": {
+    "message": "Include attachments",
+    "description": "Checkbox label in the Obsidian modal header to toggle exporting attachments."
+  },
+  "obsidianModalSelectVaultPlaceholder": {
+    "message": "Select your local vault folder",
+    "description": "Placeholder shown in the Obsidian modal when no local vault folder is bound."
+  },
+  "obsidianModalPickFolder": {
+    "message": "Select folder",
+    "description": "Button label to pick a local Obsidian vault directory."
+  },
+  "obsidianModalChangeFolder": {
+    "message": "Change",
+    "description": "Button label to change the bound local Obsidian vault directory."
+  },
+  "obsidianModalZipStatus": {
+    "message": "Obsidian ZIP fallback active",
+    "description": "Status text in the Obsidian modal when ZIP fallback mode is active."
+  },
+  "obsidianModalExportZip": {
+    "message": "Export ZIP",
+    "description": "Confirm button label in the Obsidian modal when exporting as an Obsidian ZIP package."
+  },
+  "obsidianPermissionDeniedHint": {
+    "message": "Folder permission was not granted. Pick another folder or export as ZIP.",
+    "description": "Inline notice shown in the Obsidian modal when write permission to the selected folder is denied."
+  },
+  "obsidianDirectWriteUnsupportedToast": {
+    "message": "Direct folder write isn't supported in this browser — exported as Obsidian ZIP.",
+    "description": "Toast notice shown when File System Access API is unavailable and export falls back to Obsidian ZIP."
+  },
+  "obsidianSavedToVault": {
+    "message": "Saved to $PATH$",
+    "description": "Toast title shown after directly writing note and attachments to the bound Obsidian vault.",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "MyKnowledge/Gemini"
+      }
+    }
+  },
+  "obsidianOpenInApp": {
+    "message": "Open in Obsidian",
+    "description": "Action button in the saved toast to open the exported note in Obsidian."
+  },
+  "obsidianFallbackToast": {
+    "message": "No local Vault chosen? If using macOS iCloud, switch to ZIP.",
+    "description": "Toast message shown when directory picking is cancelled or blocked (e.g. macOS iCloud Drive)."
+  },
+  "obsidianFallbackZipOnce": {
+    "message": "Download ZIP once",
+    "description": "Action button to download an Obsidian ZIP package once without changing default settings."
+  },
+  "obsidianFallbackAlwaysZip": {
+    "message": "Always use ZIP",
+    "description": "Action button to switch Obsidian attachment exports to ZIP fallback mode by default."
   },
   "cancelBtn": {
     "message": "Cancel",

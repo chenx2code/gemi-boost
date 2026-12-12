@@ -17,7 +17,10 @@ const DEFAULT_SETTINGS = CONFIG_SETTINGS?.DEFAULTS || {
   obsidianVault: '',
   obsidianSilent: true,
   obsidianPromptFolder: true,
-  obsidianFolderHistory: ['Gemini']
+  obsidianFolderHistory: ['Gemini'],
+  obsidianBundleAssets: false,
+  obsidianZipFallback: false,
+  obsidianVaultDirName: ''
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -35,7 +38,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const notificationsToggle = document.getElementById('enableNotifications');
   const versionChip = document.getElementById('versionChip');
   const obsidianPromptFolder = document.getElementById('obsidianPromptFolder');
-  const obsidianFolderRow = document.getElementById('obsidianFolderRow');
+  const obsidianBundleAssetsToggle = document.getElementById('obsidianBundleAssets');
+  const obsidianVaultDesc = document.getElementById('obsidianVaultDesc');
+  const obsidianVaultInputWrap = document.getElementById('obsidianVaultInputWrap');
+  const obsidianVaultUnboundPill = document.getElementById('obsidianVaultUnboundPill');
+  const obsidianVaultBoundChip = document.getElementById('obsidianVaultBoundChip');
+  const obsidianVaultDirNameEl = document.getElementById('obsidianVaultDirName');
+  const obsidianClearVaultBtn = document.getElementById('obsidianClearVaultBtn');
+  const obsidianRestoreVaultBtn = document.getElementById('obsidianRestoreVaultBtn');
   const obsidianFolder = document.getElementById('obsidianFolder');
   const obsidianVault = document.getElementById('obsidianVault');
   const statusIndicator = document.getElementById('statusIndicator');
@@ -88,19 +98,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(scrollTarget, 260);
   };
 
-  // Material Design 3 disabled state handler for dependent target folder field
-  const updateFolderRowDisabledState = (isPromptMode) => {
-    if (obsidianFolderRow && obsidianFolder) {
-      if (isPromptMode) {
-        obsidianFolderRow.classList.add('is-disabled');
-        obsidianFolder.disabled = true;
-      } else {
-        obsidianFolderRow.classList.remove('is-disabled');
-        obsidianFolder.disabled = false;
-      }
-    }
-  };
-
   const allControls = [
     linkToggle,
     accountToggle,
@@ -108,6 +105,9 @@ document.addEventListener('DOMContentLoaded', () => {
     bundleAssetsToggle,
     notificationsToggle,
     obsidianPromptFolder,
+    obsidianBundleAssetsToggle,
+    obsidianClearVaultBtn,
+    obsidianRestoreVaultBtn,
     obsidianFolder,
     obsidianVault
   ].filter(Boolean);
@@ -116,6 +116,98 @@ document.addEventListener('DOMContentLoaded', () => {
     allControls.forEach((ctrl) => {
       ctrl.disabled = disabled;
     });
+  };
+
+  // Track non-input settings so toggling unrelated popup controls preserves them
+  let preservedSettings = {
+    obsidianSilent: DEFAULT_SETTINGS.obsidianSilent !== undefined ? !!DEFAULT_SETTINGS.obsidianSilent : true,
+    obsidianFolderHistory: Array.isArray(DEFAULT_SETTINGS.obsidianFolderHistory)
+      ? DEFAULT_SETTINGS.obsidianFolderHistory.slice()
+      : ['Gemini'],
+    obsidianZipFallback: !!DEFAULT_SETTINGS.obsidianZipFallback,
+    obsidianVaultDirName: typeof DEFAULT_SETTINGS.obsidianVaultDirName === 'string'
+      ? DEFAULT_SETTINGS.obsidianVaultDirName
+      : '',
+    obsidianVault: typeof DEFAULT_SETTINGS.obsidianVault === 'string'
+      ? DEFAULT_SETTINGS.obsidianVault
+      : ''
+  };
+
+  const syncPreservedFromSource = (primary, secondary) => {
+    if (primary && primary.obsidianSilent !== undefined) {
+      preservedSettings.obsidianSilent = !!primary.obsidianSilent;
+    } else if (secondary && secondary.obsidianSilent !== undefined) {
+      preservedSettings.obsidianSilent = !!secondary.obsidianSilent;
+    }
+
+    if (primary && Array.isArray(primary.obsidianFolderHistory)) {
+      preservedSettings.obsidianFolderHistory = primary.obsidianFolderHistory.slice();
+    } else if (secondary && Array.isArray(secondary.obsidianFolderHistory)) {
+      preservedSettings.obsidianFolderHistory = secondary.obsidianFolderHistory.slice();
+    }
+
+    if (primary && primary.obsidianZipFallback !== undefined) {
+      preservedSettings.obsidianZipFallback = !!primary.obsidianZipFallback;
+    } else if (secondary && secondary.obsidianZipFallback !== undefined) {
+      preservedSettings.obsidianZipFallback = !!secondary.obsidianZipFallback;
+    }
+
+    if (primary && typeof primary.obsidianVaultDirName === 'string') {
+      preservedSettings.obsidianVaultDirName = primary.obsidianVaultDirName;
+    } else if (secondary && typeof secondary.obsidianVaultDirName === 'string') {
+      preservedSettings.obsidianVaultDirName = secondary.obsidianVaultDirName;
+    }
+
+    if (primary && typeof primary.obsidianVault === 'string') {
+      preservedSettings.obsidianVault = primary.obsidianVault;
+    } else if (secondary && typeof secondary.obsidianVault === 'string') {
+      preservedSettings.obsidianVault = secondary.obsidianVault;
+    }
+  };
+
+  // Render Row 3 (Obsidian Vault) across 4 states without shifting the row title
+  const updateObsidianVaultRowState = () => {
+    const isObsidianBundle = obsidianBundleAssetsToggle ? obsidianBundleAssetsToggle.checked : false;
+    const isZipFallback = !!preservedSettings.obsidianZipFallback;
+    const boundDirName = (preservedSettings.obsidianVaultDirName || '').trim();
+
+    if (obsidianVaultInputWrap) obsidianVaultInputWrap.classList.add('is-hidden');
+    if (obsidianVaultUnboundPill) obsidianVaultUnboundPill.classList.add('is-hidden');
+    if (obsidianVaultBoundChip) obsidianVaultBoundChip.classList.add('is-hidden');
+    if (obsidianRestoreVaultBtn) obsidianRestoreVaultBtn.classList.add('is-hidden');
+
+    if (!isObsidianBundle) {
+      if (obsidianVaultDesc) {
+        obsidianVaultDesc.textContent = t('obsidianVaultDesc', 'Leave blank for active vault');
+      }
+      if (obsidianVaultInputWrap) obsidianVaultInputWrap.classList.remove('is-hidden');
+      return;
+    }
+
+    if (isZipFallback) {
+      if (obsidianVaultDesc) {
+        obsidianVaultDesc.textContent = t('obsidianVaultZipDesc', 'Using ZIP fallback');
+      }
+      if (obsidianRestoreVaultBtn) obsidianRestoreVaultBtn.classList.remove('is-hidden');
+      return;
+    }
+
+    if (boundDirName) {
+      if (obsidianVaultDesc) {
+        obsidianVaultDesc.textContent = t('obsidianVaultBoundDesc', 'Notes & attachments save here');
+      }
+      if (obsidianVaultDirNameEl) {
+        obsidianVaultDirNameEl.textContent = boundDirName;
+        obsidianVaultDirNameEl.title = boundDirName;
+      }
+      if (obsidianVaultBoundChip) obsidianVaultBoundChip.classList.remove('is-hidden');
+      return;
+    }
+
+    if (obsidianVaultDesc) {
+      obsidianVaultDesc.textContent = t('obsidianVaultUnboundDesc', 'Chosen on first export');
+    }
+    if (obsidianVaultUnboundPill) obsidianVaultUnboundPill.classList.remove('is-hidden');
   };
 
   // Populate UI inputs from settings object (skipping keys already edited by user before async load)
@@ -135,35 +227,18 @@ document.addEventListener('DOMContentLoaded', () => {
       ? obsidianPromptFolder.checked
       : !!settings.obsidianPromptFolder;
     if (obsidianPromptFolder && canSet('obsidianPromptFolder')) obsidianPromptFolder.checked = isPrompt;
-    if (obsidianFolder && canSet('obsidianFolder')) {
+    if (obsidianBundleAssetsToggle && canSet('obsidianBundleAssets')) {
+      obsidianBundleAssetsToggle.checked = !!settings.obsidianBundleAssets;
+    }
+    if (obsidianFolder && canSet('obsidianFolder') && document.activeElement !== obsidianFolder) {
       obsidianFolder.value = settings.obsidianFolder || DEFAULT_SETTINGS.obsidianFolder || 'Gemini';
     }
-    if (obsidianVault && canSet('obsidianVault')) obsidianVault.value = settings.obsidianVault || '';
+    if (obsidianVault && canSet('obsidianVault') && document.activeElement !== obsidianVault) {
+      obsidianVault.value = settings.obsidianVault || '';
+    }
     setControlsBootDisabled(false);
-    updateFolderRowDisabledState(isPrompt);
+    updateObsidianVaultRowState();
     updateBundleAttachmentsUI();
-  };
-
-  // Track non-popup settings (e.g. obsidianFolderHistory, obsidianSilent) so toggling UI options preserves them
-  let preservedSettings = {
-    obsidianSilent: DEFAULT_SETTINGS.obsidianSilent !== undefined ? !!DEFAULT_SETTINGS.obsidianSilent : true,
-    obsidianFolderHistory: Array.isArray(DEFAULT_SETTINGS.obsidianFolderHistory)
-      ? DEFAULT_SETTINGS.obsidianFolderHistory.slice()
-      : ['Gemini']
-  };
-
-  const syncPreservedFromSource = (primary, secondary) => {
-    if (primary && primary.obsidianSilent !== undefined) {
-      preservedSettings.obsidianSilent = !!primary.obsidianSilent;
-    } else if (secondary && secondary.obsidianSilent !== undefined) {
-      preservedSettings.obsidianSilent = !!secondary.obsidianSilent;
-    }
-
-    if (primary && Array.isArray(primary.obsidianFolderHistory)) {
-      preservedSettings.obsidianFolderHistory = primary.obsidianFolderHistory.slice();
-    } else if (secondary && Array.isArray(secondary.obsidianFolderHistory)) {
-      preservedSettings.obsidianFolderHistory = secondary.obsidianFolderHistory.slice();
-    }
   };
 
   const LEGACY_FLAT_KEYS = Array.isArray(CONFIG_SETTINGS?.LEGACY_KEYS)
@@ -195,20 +270,27 @@ document.addEventListener('DOMContentLoaded', () => {
     setControlsBootDisabled(true);
   }
 
-  // Defer bundle desc/sub-row switches until initialLoadDone (unless user already toggled #bundleAssets via dirtyKeys)
+  // Defer bundle desc/sub-row switches until initialLoadDone (unless user already toggled attachment switches via dirtyKeys)
   const updateBundleAttachmentsUI = () => {
-    const hasBundleDecision = initialLoadDone || dirtyKeys.has('bundleAssets');
-    const isBundling = hasBundleDecision
+    const hasZipDecision = initialLoadDone || dirtyKeys.has('bundleAssets');
+    const isZipBundling = hasZipDecision
       ? (bundleAssetsToggle ? bundleAssetsToggle.checked : true)
       : true;
+    const hasObsidianDecision = initialLoadDone || dirtyKeys.has('obsidianBundleAssets');
+    const isObsidianBundling = hasObsidianDecision
+      ? (obsidianBundleAssetsToggle ? obsidianBundleAssetsToggle.checked : false)
+      : false;
 
     if (bundleAssetsDesc) {
-      bundleAssetsDesc.textContent = isBundling
+      bundleAssetsDesc.textContent = isZipBundling
         ? t('settingBundleAssetsDescOn', 'Save images, videos, files & Canvas in a ZIP')
         : t('settingBundleAssetsDescOff', 'Export plain Markdown text only (.md)');
     }
 
-    const shouldShowPermSub = hasBundleDecision && isBundling && hasGoogleImagePermission === false;
+    const shouldShowPermSub =
+      (hasZipDecision || hasObsidianDecision) &&
+      (isZipBundling || isObsidianBundling) &&
+      hasGoogleImagePermission === false;
     if (permSubWrap) {
       permSubWrap.classList.toggle('is-hidden', !shouldShowPermSub);
       permSubWrap.classList.toggle('is-guided-breathing', Boolean(shouldShowPermSub && hasPendingPermWaiter));
@@ -264,6 +346,9 @@ document.addEventListener('DOMContentLoaded', () => {
       settings = { ...DEFAULT_SETTINGS, ...res[STORAGE_KEY] };
       delete settings.includeThinking;
       delete settings.includeVideosInZip;
+      settings.obsidianBundleAssets = !!settings.obsidianBundleAssets;
+      settings.obsidianZipFallback = !!settings.obsidianZipFallback;
+      settings.obsidianVaultDirName = typeof settings.obsidianVaultDirName === 'string' ? settings.obsidianVaultDirName : '';
       let backfilled = false;
       if (!Array.isArray(res[STORAGE_KEY].obsidianFolderHistory) && Array.isArray(res.obsidianFolderHistory)) {
         settings.obsidianFolderHistory = res.obsidianFolderHistory;
@@ -323,7 +408,11 @@ document.addEventListener('DOMContentLoaded', () => {
       chrome.storage.onChanged.addListener((changes, areaName) => {
         if (areaName !== 'local') return;
         if (changes[STORAGE_KEY]?.newValue && typeof changes[STORAGE_KEY].newValue === 'object') {
-          syncPreservedFromSource(changes[STORAGE_KEY].newValue, null);
+          const nextSettings = { ...DEFAULT_SETTINGS, ...changes[STORAGE_KEY].newValue };
+          syncPreservedFromSource(nextSettings, null);
+          if (initialLoadDone) {
+            applySettingsToUI(nextSettings);
+          }
           return;
         }
         if (changes.obsidianFolderHistory && Array.isArray(changes.obsidianFolderHistory.newValue)) {
@@ -386,20 +475,29 @@ document.addEventListener('DOMContentLoaded', () => {
       dirtyKeys.add(changedKey);
     }
 
-    const collectCurrentSettings = () => ({
-      includeLink: linkToggle ? linkToggle.checked : false,
-      includeAccount: accountToggle ? accountToggle.checked : false,
-      includePromptNumber: promptNumberToggle ? promptNumberToggle.checked : (DEFAULT_SETTINGS.includePromptNumber ?? true),
-      bundleAssets: bundleAssetsToggle ? bundleAssetsToggle.checked : (DEFAULT_SETTINGS.bundleAssets ?? true),
-      enableNotifications: notificationsToggle ? notificationsToggle.checked : true,
-      obsidianPromptFolder: obsidianPromptFolder ? obsidianPromptFolder.checked : true,
-      obsidianFolder: obsidianFolder ? obsidianFolder.value.trim() || 'Gemini' : 'Gemini',
-      obsidianVault: obsidianVault ? obsidianVault.value.trim() : '',
-      obsidianSilent: preservedSettings.obsidianSilent,
-      obsidianFolderHistory: Array.isArray(preservedSettings.obsidianFolderHistory)
-        ? preservedSettings.obsidianFolderHistory.slice()
-        : ['Gemini']
-    });
+    const collectCurrentSettings = () => {
+      const vaultValue = obsidianVault ? obsidianVault.value.trim() : (preservedSettings.obsidianVault || '');
+      preservedSettings.obsidianVault = vaultValue;
+      return {
+        includeLink: linkToggle ? linkToggle.checked : false,
+        includeAccount: accountToggle ? accountToggle.checked : false,
+        includePromptNumber: promptNumberToggle ? promptNumberToggle.checked : (DEFAULT_SETTINGS.includePromptNumber ?? true),
+        bundleAssets: bundleAssetsToggle ? bundleAssetsToggle.checked : (DEFAULT_SETTINGS.bundleAssets ?? true),
+        enableNotifications: notificationsToggle ? notificationsToggle.checked : true,
+        obsidianPromptFolder: obsidianPromptFolder ? obsidianPromptFolder.checked : true,
+        obsidianBundleAssets: obsidianBundleAssetsToggle ? obsidianBundleAssetsToggle.checked : false,
+        obsidianZipFallback: !!preservedSettings.obsidianZipFallback,
+        obsidianVaultDirName: typeof preservedSettings.obsidianVaultDirName === 'string'
+          ? preservedSettings.obsidianVaultDirName
+          : '',
+        obsidianFolder: obsidianFolder ? obsidianFolder.value.trim() || 'Gemini' : 'Gemini',
+        obsidianVault: vaultValue,
+        obsidianSilent: preservedSettings.obsidianSilent,
+        obsidianFolderHistory: Array.isArray(preservedSettings.obsidianFolderHistory)
+          ? preservedSettings.obsidianFolderHistory.slice()
+          : ['Gemini']
+      };
+    };
 
     const commitSettings = (settingsObj) => {
       if (storage) {
@@ -486,8 +584,36 @@ document.addEventListener('DOMContentLoaded', () => {
   if (notificationsToggle) notificationsToggle.addEventListener('change', (e) => saveSettings(e || 'enableNotifications'));
   if (obsidianPromptFolder) {
     obsidianPromptFolder.addEventListener('change', () => {
-      updateFolderRowDisabledState(obsidianPromptFolder.checked);
       saveSettings('obsidianPromptFolder');
+    });
+  }
+  if (obsidianBundleAssetsToggle) {
+    obsidianBundleAssetsToggle.addEventListener('change', () => {
+      const turningOn = obsidianBundleAssetsToggle.checked;
+      saveSettings('obsidianBundleAssets');
+      updateObsidianVaultRowState();
+      updateBundleAttachmentsUI();
+      if (turningOn && hasGoogleImagePermission === false) {
+        requestImagePermissionInGesture();
+      }
+    });
+  }
+  if (obsidianClearVaultBtn) {
+    obsidianClearVaultBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      preservedSettings.obsidianVaultDirName = '';
+      updateObsidianVaultRowState();
+      saveSettings('obsidianVaultDirName');
+    });
+  }
+  if (obsidianRestoreVaultBtn) {
+    obsidianRestoreVaultBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      preservedSettings.obsidianZipFallback = false;
+      updateObsidianVaultRowState();
+      saveSettings('obsidianZipFallback');
     });
   }
   if (obsidianFolder) {

@@ -37,13 +37,12 @@ GemiBoost.Exporter = {
 
   // Cancel any open permission guide modal or waiting corner toast
   cancelPendingPermissionWait: function () {
+    const activeTarget = this._activeTarget;
     this.isWaitingPermission = false;
     if (GemiBoost.UI && typeof GemiBoost.UI.cancelImagePermissionGuide === 'function') {
       GemiBoost.UI.cancelImagePermissionGuide('cancelled');
     }
-    if (GemiBoost.UI && typeof GemiBoost.UI.setExportButtonState === 'function') {
-      GemiBoost.UI.setExportButtonState('idle');
-    }
+    this._resetTargetButton(activeTarget || 'markdown');
   },
 
   // Immediately abort any active export (sync, asset download, or ZIP packaging)
@@ -441,6 +440,9 @@ GemiBoost.Exporter = {
           if (GemiBoost.UI.setObsidianButtonState) {
             GemiBoost.UI.setObsidianButtonState('syncing', msg);
           }
+          if (GemiBoost.UI.updateExportProgress) {
+            GemiBoost.UI.updateExportProgress({ text: msg, indeterminate: true, target: 'obsidian' });
+          }
         } else {
           if (GemiBoost.UI.setExportButtonState) {
             GemiBoost.UI.setExportButtonState('syncing', msg);
@@ -758,29 +760,60 @@ GemiBoost.Exporter = {
     return parts.join('\n\n');
   },
 
+  // Format a Date into local YYYY-MM-DD for YAML Frontmatter
+  _formatLocalDate: function (dateInput) {
+    const d = dateInput instanceof Date && !Number.isNaN(dateInput.getTime()) ? dateInput : new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  },
+
   // Assemble full Markdown document with metadata and all turns
   assembleMarkdown: function (conversationData, settings = {}) {
     const { title, url, account, turns } = conversationData;
 
     const parts = [];
 
-    // 1. Single Root Heading (H1)
-    parts.push(`# ${title}\n`);
+    if (settings.forObsidian) {
+      // YAML Frontmatter for Obsidian Properties (JSON.stringify prevents breaking on quotes/backslashes/newlines)
+      const fmLines = [
+        '---',
+        `title: ${JSON.stringify(String(title || ''))}`
+      ];
+      if (settings.includeLink && url) {
+        fmLines.push(`source: ${JSON.stringify(String(url))}`);
+      }
+      if (settings.includeAccount && account) {
+        fmLines.push(`account: ${JSON.stringify(String(account))}`);
+      }
+      if (settings.chatId) {
+        fmLines.push(`chat_id: ${JSON.stringify(String(settings.chatId))}`);
+      }
+      fmLines.push(`exported_at: ${JSON.stringify(this._formatLocalDate(conversationData.exportedAt))}`);
+      fmLines.push('tags:');
+      fmLines.push('  - gemini');
+      fmLines.push('---');
+      parts.push(fmLines.join('\n'));
+    } else {
+      // 1. Single Root Heading (H1)
+      parts.push(`# ${title}\n`);
 
-    // 2. Document Metadata (based on user settings)
-    const metaLines = [];
-    if (settings.includeAccount && account) {
-      const accountLabel = GemiBoost.I18n?.t('accountInfo', null, 'Account') || 'Account';
-      metaLines.push(`> **${accountLabel}:** ${account}`);
-    }
-    if (settings.includeLink && url) {
-      const linkLabel = GemiBoost.I18n?.t('originalChatLink', null, 'Original Chat Link') || 'Original Chat Link';
-      metaLines.push(`> **${linkLabel}:** [${url}](${url})`);
-    }
+      // 2. Document Metadata (based on user settings)
+      const metaLines = [];
+      if (settings.includeAccount && account) {
+        const accountLabel = GemiBoost.I18n?.t('accountInfo', null, 'Account') || 'Account';
+        metaLines.push(`> **${accountLabel}:** ${account}`);
+      }
+      if (settings.includeLink && url) {
+        const linkLabel = GemiBoost.I18n?.t('originalChatLink', null, 'Original Chat Link') || 'Original Chat Link';
+        metaLines.push(`> **${linkLabel}:** [${url}](${url})`);
+      }
 
-    if (metaLines.length > 0) {
-      parts.push(metaLines.join('\n'));
-      parts.push('\n---\n');
+      if (metaLines.length > 0) {
+        parts.push(metaLines.join('\n'));
+        parts.push('\n---\n');
+      }
     }
 
     // 3. Conversation Turns
@@ -894,6 +927,129 @@ GemiBoost.Exporter = {
     this.triggerBlobDownload(blob, filename, 1000);
   },
 
+  // Compute collision-safe Obsidian note base name capped at 85 chars so " (N)" suffixes never truncate in normalizeAssetDir
+  getObsidianNoteBase: function (rawTitle) {
+    const baseFromSanitize = this.sanitizeFilename(rawTitle).replace(/\.md$/i, '');
+    const truncated = baseFromSanitize.slice(0, 85).replace(/^[\s.]+|[\s.]+$/g, '');
+    let clean = GemiBoost.Zip?.sanitizeSegment
+      ? GemiBoost.Zip.sanitizeSegment(truncated, 85)
+      : truncated;
+    if (!clean) {
+      clean = GemiBoost.I18n?.t('defaultConversationTitle', null, 'Untitled Conversation') || 'Untitled Conversation';
+    }
+    return clean;
+  },
+
+  // Extract chat_id (or fallback chat ID from source URL) strictly from leading YAML Frontmatter
+  parseFrontmatterChatId: function (headText) {
+    if (typeof headText !== 'string' || !headText) return '';
+    const fmMatch = headText.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+    if (!fmMatch) return '';
+    const fmBody = fmMatch[1];
+
+    const parseYamlScalar = (raw) => {
+      const trimmed = raw.trim();
+      if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+        try {
+          return String(JSON.parse(trimmed)).trim();
+        } catch (e) {}
+      }
+      return trimmed.replace(/^['"]|['"]$/g, '').trim();
+    };
+
+    const chatIdMatch = fmBody.match(/^chat_id:[ \t]*(.+)$/m);
+    if (chatIdMatch) {
+      return parseYamlScalar(chatIdMatch[1]);
+    }
+    const sourceMatch = fmBody.match(/^source:[ \t]*(.+)$/m);
+    if (sourceMatch && GemiBoost.Utils?.getChatId) {
+      const src = parseYamlScalar(sourceMatch[1]);
+      return GemiBoost.Utils.getChatId(src) || '';
+    }
+    return '';
+  },
+
+  // Probe vault folder before resolving assets so finalNoteBase matches both <Note>.md and assets/<Note>/
+  resolveUniqueObsidianNoteBase: async function (dirHandle, folder, safeNoteBase, chatId) {
+    let targetDir = dirHandle;
+    const segments = String(folder || '').split('/').filter(Boolean);
+    for (const seg of segments) {
+      try {
+        targetDir = await targetDir.getDirectoryHandle(seg, { create: false });
+      } catch (err) {
+        if (err && err.name === 'NotFoundError') {
+          return safeNoteBase;
+        }
+        throw err;
+      }
+    }
+
+    for (let attempt = 1; attempt <= 999; attempt++) {
+      const candidate = attempt === 1 ? safeNoteBase : `${safeNoteBase} (${attempt})`;
+      let fileHandle = null;
+      try {
+        fileHandle = await targetDir.getFileHandle(`${candidate}.md`, { create: false });
+      } catch (err) {
+        if (err && err.name === 'NotFoundError') {
+          return candidate;
+        }
+        throw err;
+      }
+
+      const file = await fileHandle.getFile();
+      const headText = await file.slice(0, 2048).text();
+      const existingChatId = this.parseFrontmatterChatId(headText);
+      if (chatId && existingChatId && existingChatId === chatId) {
+        return candidate;
+      }
+    }
+    return `${safeNoteBase} (${Date.now()})`;
+  },
+
+  // Write assets first and the Markdown note last so Obsidian never indexes dangling links mid-write
+  writeObsidianBundleToVault: async function (dirHandle, folder, finalNoteBase, markdown, zipEntries) {
+    const ensureSubdir = async (root, relPath) => {
+      let cur = root;
+      const parts = String(relPath || '').split('/').filter(Boolean);
+      for (const seg of parts) {
+        cur = await cur.getDirectoryHandle(seg, { create: true });
+      }
+      return cur;
+    };
+
+    const targetDir = await ensureSubdir(dirHandle, folder);
+
+    if (Array.isArray(zipEntries) && zipEntries.length > 0) {
+      for (const entry of zipEntries) {
+        const cleanPath = String(entry.path || '').replace(/^\/+/, '');
+        const slashIdx = cleanPath.lastIndexOf('/');
+        const relDir = slashIdx > 0 ? cleanPath.slice(0, slashIdx) : '';
+        const fileName = slashIdx >= 0 ? cleanPath.slice(slashIdx + 1) : cleanPath;
+        if (!fileName) continue;
+        const parentDir = relDir ? await ensureSubdir(targetDir, relDir) : targetDir;
+        const assetHandle = await parentDir.getFileHandle(fileName, { create: true });
+        const writable = await assetHandle.createWritable();
+        try {
+          await writable.write(entry.data);
+          await writable.close();
+        } catch (writeErr) {
+          try { await writable.abort(); } catch (e) {}
+          throw writeErr;
+        }
+      }
+    }
+
+    const noteHandle = await targetDir.getFileHandle(`${finalNoteBase}.md`, { create: true });
+    const noteWritable = await noteHandle.createWritable();
+    try {
+      await noteWritable.write(markdown);
+      await noteWritable.close();
+    } catch (writeErr) {
+      try { await noteWritable.abort(); } catch (e) {}
+      throw writeErr;
+    }
+  },
+
   // Main entry point for exporting conversation directly to Obsidian
   exportToObsidian: async function (options = {}) {
     const isGuideWaiting = this.isWaitingPermission || Boolean(GemiBoost.UI?.isImagePermissionGuideWaiting?.());
@@ -929,10 +1085,12 @@ GemiBoost.Exporter = {
       ? uiStrings.obsidianLoading
       : (GemiBoost.I18n?.t('obsidianLoading', null, 'Exporting to Obsidian...') || 'Exporting to Obsidian...');
     if (GemiBoost.UI) {
+      GemiBoost.UI.hideImagePermissionNotice?.();
       GemiBoost.UI.setToggleExportingState?.(true);
       if (GemiBoost.UI.setObsidianButtonState) {
         GemiBoost.UI.setObsidianButtonState('loading', loadingMsg);
       }
+      GemiBoost.UI.updateExportProgress?.({ text: loadingMsg, indeterminate: true, target: 'obsidian' });
     }
 
     try {
@@ -965,8 +1123,21 @@ GemiBoost.Exporter = {
         return;
       }
 
-      // 2. Extract conversation turns from live DOM (never collect ZIP assets for Obsidian URI export)
-      const conversationData = this.extractConversationData(settings, null);
+      const useBundleAssets = options.forceZipOnce
+        ? true
+        : (options.bundleAssets !== undefined ? !!options.bundleAssets : !!settings.obsidianBundleAssets);
+      let useZipFallback = options.forceZipOnce || options.unsupportedDirectWrite
+        ? true
+        : (options.zipFallback !== undefined ? !!options.zipFallback : !!settings.obsidianZipFallback);
+      const vaultHandle = useBundleAssets && !useZipFallback ? (options.vaultHandle || null) : null;
+      if (useBundleAssets && !vaultHandle) {
+        useZipFallback = true;
+      }
+      const shouldCollectAssets = useBundleAssets && Boolean(GemiBoost.Assets && GemiBoost.Zip);
+      const assetCollector = shouldCollectAssets ? GemiBoost.Assets.createCollector() : null;
+
+      // 2. Extract conversation turns from live DOM
+      const conversationData = this.extractConversationData(settings, assetCollector);
       if (!conversationData || conversationData.turns.length === 0 || isAborted()) {
         if (!conversationData || conversationData.turns.length === 0) {
           console.warn('[GemiBoost] No conversation turns found to export to Obsidian.');
@@ -977,17 +1148,223 @@ GemiBoost.Exporter = {
         return;
       }
 
-      // 3. Assemble Markdown document
-      const markdown = this.assembleMarkdown(conversationData, settings);
-
-      // 4. Sanitize title and compute note path inside Obsidian
-      const rawTitle = options.title !== undefined && options.title.trim() ? options.title : conversationData.title;
-      const cleanTitle = this.sanitizeFilename(rawTitle).replace(/\.md$/i, '');
-      const rawFolder = options.folder !== undefined ? String(options.folder) : (typeof settings.obsidianFolder === 'string' ? settings.obsidianFolder : 'Gemini');
+      // 3. Inject effective title before assembling YAML Frontmatter and resolve collision-safe note base
+      const rawTitle = options.title !== undefined && String(options.title).trim()
+        ? String(options.title).trim()
+        : conversationData.title;
+      const effectiveConversationData = {
+        ...conversationData,
+        title: rawTitle
+      };
+      const rawFolder = options.folder !== undefined
+        ? String(options.folder)
+        : (typeof settings.obsidianFolder === 'string' ? settings.obsidianFolder : 'Gemini');
       const folder = this.sanitizeFolderPath(rawFolder);
-      const notePath = folder ? `${folder}/${cleanTitle}` : cleanTitle;
+      const safeNoteBase = this.getObsidianNoteBase(rawTitle);
 
-      // 5. Copy Markdown to clipboard (Official Obsidian 1.7.2+ clipboard-transit pattern)
+      let finalNoteBase = safeNoteBase;
+      if (vaultHandle) {
+        try {
+          finalNoteBase = await this.resolveUniqueObsidianNoteBase(vaultHandle, folder, safeNoteBase, chatId);
+        } catch (fsErr) {
+          if (fsErr && (fsErr.name === 'NotFoundError' || fsErr.name === 'NotAllowedError')) {
+            await this._handleInvalidVaultHandle(settings, { title: rawTitle, folder });
+          } else {
+            console.error('[GemiBoost] Failed to inspect target Obsidian vault directory:', fsErr);
+          }
+          if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+            GemiBoost.UI.setObsidianButtonState('idle');
+          }
+          return;
+        }
+        if (isAborted()) {
+          if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+            GemiBoost.UI.setObsidianButtonState('idle');
+          }
+          return;
+        }
+      }
+
+      const mdFilename = `${finalNoteBase}.md`;
+      let markdown = this.assembleMarkdown(effectiveConversationData, {
+        ...settings,
+        forObsidian: true,
+        chatId
+      });
+      let zipEntries = [];
+
+      // 4. Pre-flight host permission check when Google images are queued for bundling
+      if (assetCollector && this.hasGoogleImagesInTasks(assetCollector, markdown)) {
+        const hasPerm = await this.checkAssetPermissions();
+        if (isAborted()) {
+          if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+            GemiBoost.UI.setObsidianButtonState('idle');
+          }
+          return;
+        }
+        if (!hasPerm) {
+          const permOutcome = await this.requestImagePermissionViaGuide({
+            isRouteChanged,
+            onMinimizeToToast: () => {
+              if (this._exportEpoch !== runEpoch || abortCtrl.signal.aborted) return;
+              this.isWaitingPermission = true;
+              if (GemiBoost.UI) {
+                GemiBoost.UI.hideExportProgressCard?.();
+                GemiBoost.UI.setToggleExportingState?.(false);
+                GemiBoost.UI.setObsidianButtonState?.('idle');
+              }
+            }
+          });
+          this.isWaitingPermission = false;
+          if (permOutcome === 'cancelled' || isAborted()) {
+            if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+              GemiBoost.UI.setObsidianButtonState('idle');
+            }
+            return;
+          }
+          if (GemiBoost.UI) {
+            GemiBoost.UI.setToggleExportingState?.(true);
+            GemiBoost.UI.setObsidianButtonState?.('loading', loadingMsg);
+            GemiBoost.UI.updateExportProgress?.({ text: loadingMsg, indeterminate: true, target: 'obsidian' });
+          }
+        }
+      }
+
+      // 5. Resolve non-text assets using Obsidian embeds and pre-resolved assets/<finalNoteBase> directory
+      if (assetCollector && assetCollector.tasks.length > 0) {
+        const bundleRes = await GemiBoost.Assets.resolveAll(assetCollector, {
+          chatId,
+          accountScope,
+          routeEpoch: startEpoch,
+          markdown,
+          mdFilename,
+          assetDir: `assets/${finalNoteBase}`,
+          profile: 'obsidian',
+          signal: abortCtrl.signal,
+          shouldAbort: isAborted,
+          onProgress: (done, total, downloadedBytes = 0) => {
+            if (isAborted()) return;
+            if (GemiBoost.UI) {
+              const mbText = `${((Number(downloadedBytes) || 0) / (1024 * 1024)).toFixed(1)} MB`;
+              const progressTip =
+                GemiBoost.I18n?.t(
+                  'exportDownloadingAssets',
+                  [String(done), String(total), mbText],
+                  'Downloading assets ($1/$2 · $3)...'
+                ) || `Downloading assets (${done}/${total} · ${mbText})...`;
+              GemiBoost.UI.setObsidianButtonState?.('loading', progressTip);
+              GemiBoost.UI.updateExportProgress?.({
+                text: progressTip,
+                done,
+                total,
+                indeterminate: false,
+                target: 'obsidian'
+              });
+            }
+          }
+        });
+
+        if (bundleRes.aborted || isAborted()) {
+          if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+            GemiBoost.UI.setObsidianButtonState('idle');
+          }
+          return;
+        }
+
+        markdown = bundleRes.markdown;
+        zipEntries = Array.isArray(bundleRes.zipEntries) ? bundleRes.zipEntries : [];
+
+        if (bundleRes.permissionSkippedCount > 0 && GemiBoost.UI?.showImagePermissionNotice) {
+          GemiBoost.UI.showImagePermissionNotice(bundleRes.permissionSkippedCount);
+        }
+      }
+
+      if (isAborted()) {
+        if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+          GemiBoost.UI.setObsidianButtonState('idle');
+        }
+        return;
+      }
+
+      const notePath = folder ? `${folder}/${finalNoteBase}` : finalNoteBase;
+
+      // 6A. Direct Vault Write mode
+      if (vaultHandle) {
+        try {
+          await this.writeObsidianBundleToVault(vaultHandle, folder, finalNoteBase, markdown, zipEntries);
+        } catch (writeErr) {
+          if (writeErr && (writeErr.name === 'NotFoundError' || writeErr.name === 'NotAllowedError')) {
+            await this._handleInvalidVaultHandle(settings, { title: rawTitle, folder });
+          } else {
+            console.error('[GemiBoost] Error writing Obsidian bundle to vault:', writeErr);
+          }
+          if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+            GemiBoost.UI.setObsidianButtonState('idle');
+          }
+          return;
+        }
+
+        if (GemiBoost.UI && this._exportEpoch === runEpoch) {
+          GemiBoost.UI.hideExportProgressCard?.();
+          GemiBoost.UI.setToggleExportingState?.(false);
+          const pathLabel = folder ? `${vaultHandle.name}/${folder}` : vaultHandle.name;
+          const openUri = this.buildObsidianUri('open', [
+            ['vault', vaultHandle.name],
+            ['file', notePath]
+          ]);
+          GemiBoost.UI.showObsidianSavedToast?.({
+            pathLabel,
+            onOpen: () => this.triggerObsidianUri(openUri)
+          });
+          if (GemiBoost.UI.setObsidianButtonState) {
+            const successMsg =
+              GemiBoost.I18n?.t('obsidianSuccessWithPath', [notePath], 'Exported to Obsidian ($1)') ||
+              `Exported to Obsidian (${notePath})`;
+            GemiBoost.UI.setObsidianButtonState('success', successMsg);
+            GemiBoost.UI.scheduleButtonReset?.('obsidian', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
+          }
+        }
+        return;
+      }
+
+      // 6B. Obsidian ZIP fallback mode (flat structure without outer wrapper folder) when attachments exist
+      if (useBundleAssets && useZipFallback && zipEntries.length > 0) {
+        if (GemiBoost.UI?.updateExportProgress) {
+          const packingTip =
+            GemiBoost.I18n?.t('exportPackingZip', null, 'Building ZIP archive…') || 'Building ZIP archive…';
+          GemiBoost.UI.updateExportProgress({ text: packingTip, indeterminate: true, target: 'obsidian' });
+        }
+        const zipFilename = `${finalNoteBase}.zip`;
+        const zipBlob = GemiBoost.Zip.build([
+          { path: mdFilename, data: markdown },
+          ...zipEntries
+        ]);
+        if (isAborted()) {
+          if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+            GemiBoost.UI.setObsidianButtonState('idle');
+          }
+          return;
+        }
+        this.triggerBlobDownload(zipBlob, zipFilename, 60000);
+
+        if (GemiBoost.UI && this._exportEpoch === runEpoch) {
+          GemiBoost.UI.hideExportProgressCard?.();
+          GemiBoost.UI.setToggleExportingState?.(false);
+          if (options.unsupportedDirectWrite) {
+            GemiBoost.UI.showObsidianUnsupportedZipToast?.();
+          }
+          if (GemiBoost.UI.setObsidianButtonState) {
+            const successMsg =
+              GemiBoost.I18n?.t('obsidianSuccessWithPath', [zipFilename], 'Exported to Obsidian ($1)') ||
+              `Exported to Obsidian (${zipFilename})`;
+            GemiBoost.UI.setObsidianButtonState('success', successMsg);
+            GemiBoost.UI.scheduleButtonReset?.('obsidian', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
+          }
+        }
+        return;
+      }
+
+      // 6C. Plain-text Obsidian URI mode (also used when attachment mode has 0 downloadable assets)
       await this.writeToClipboard(markdown);
       if (isAborted()) {
         if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
@@ -996,15 +1373,16 @@ GemiBoost.Exporter = {
         return;
       }
 
-      // 6. Build official Obsidian URI scheme parameters with RFC 3986 encoding (%20 for spaces)
       const paramEntries = [
         ['file', notePath],
         ['clipboard', 'true']
       ];
 
-      const targetVault = options.vault !== undefined ? options.vault : settings.obsidianVault;
-      if (targetVault && targetVault.trim()) {
-        paramEntries.push(['vault', targetVault.trim()]);
+      if (!useBundleAssets) {
+        const targetVault = options.vault !== undefined ? options.vault : settings.obsidianVault;
+        if (targetVault && targetVault.trim()) {
+          paramEntries.push(['vault', targetVault.trim()]);
+        }
       }
       if (settings.obsidianSilent !== false) {
         paramEntries.push(['silent', 'true']);
@@ -1012,11 +1390,11 @@ GemiBoost.Exporter = {
 
       const obsidianUri = this.buildObsidianUri('new', paramEntries);
 
-      // 7. Trigger native URI dispatch
       if (isAborted()) return;
       this.triggerObsidianUri(obsidianUri);
 
       if (GemiBoost.UI && this._exportEpoch === runEpoch) {
+        GemiBoost.UI.hideExportProgressCard?.();
         GemiBoost.UI.setToggleExportingState?.(false);
         if (GemiBoost.UI.setObsidianButtonState) {
           const successMsg =
@@ -1049,10 +1427,60 @@ GemiBoost.Exporter = {
         if (this._activeTarget === 'obsidian') {
           this._activeTarget = null;
         }
+        GemiBoost.UI?.hideExportProgressCard?.();
         GemiBoost.UI?.setToggleExportingState?.(false);
         GemiBoost.Extractor?.clearPageAccountInfo?.();
       }
     }
+  },
+
+  // Clear stale vault handle on disk removal/revocation and offer ZIP fallback without mutating incognito parent state
+  _handleInvalidVaultHandle: async function (settings, exportContext = {}) {
+    try {
+      await GemiBoost.Storage?.ObsidianVault?.clearHandle?.();
+    } catch (e) {}
+
+    const isIncognito = typeof chrome !== 'undefined' && Boolean(chrome.extension?.inIncognitoContext);
+    if (!isIncognito && GemiBoost.Storage?.saveExportSettings && settings) {
+      await new Promise((resolve) => {
+        GemiBoost.Storage.saveExportSettings({ ...settings, obsidianVaultDirName: '' }, resolve);
+      });
+    }
+
+    GemiBoost.UI?.showObsidianFallbackToast?.({
+      onZipOnce: () => {
+        this.exportToObsidian({
+          title: exportContext.title,
+          folder: exportContext.folder,
+          bundleAssets: true,
+          zipFallback: true,
+          forceZipOnce: true
+        });
+      },
+      onAlwaysZip: () => {
+        const nextSettings = { ...settings, obsidianBundleAssets: true, obsidianZipFallback: true };
+        if (!isIncognito) {
+          nextSettings.obsidianVaultDirName = '';
+        }
+        if (GemiBoost.Storage?.saveExportSettings) {
+          GemiBoost.Storage.saveExportSettings(nextSettings, () => {
+            this.exportToObsidian({
+              title: exportContext.title,
+              folder: exportContext.folder,
+              bundleAssets: true,
+              zipFallback: true
+            });
+          });
+        } else {
+          this.exportToObsidian({
+            title: exportContext.title,
+            folder: exportContext.folder,
+            bundleAssets: true,
+            zipFallback: true
+          });
+        }
+      }
+    });
   },
 
   // Safely write text to system clipboard with fallback

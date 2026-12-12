@@ -411,6 +411,16 @@ GemiBoost.App = {
 
   // Trigger conversation export directly to Obsidian
   handleObsidianExport: function () {
+    if (GemiBoost.Exporter?.isCurrentlyExporting?.()) {
+      if (GemiBoost.Exporter._activeTarget === 'obsidian') {
+        GemiBoost.Exporter.cancelActiveExport();
+      }
+      return;
+    }
+    if (GemiBoost.Exporter?.isWaitingPermission || GemiBoost.UI?.isImagePermissionGuideWaiting?.()) {
+      GemiBoost.Exporter?.cancelPendingPermissionWait?.();
+    }
+
     this._syncRouteIfChanged();
     if (this.isDomStaleFromPreviousRoute()) return;
     if (!GemiBoost.Exporter || !GemiBoost.Exporter.exportToObsidian) return;
@@ -424,54 +434,270 @@ GemiBoost.App = {
     const requestChatId = GemiBoost.Utils.getChatId();
     const requestScope = this._getAccountScope();
 
-    GemiBoost.Storage.loadExportSettings((settings) => {
+    const isSameRouteContext = () => {
       this._syncRouteIfChanged();
-      if (
-        this._routeEpoch !== requestEpoch ||
-        GemiBoost.Utils.getChatId() !== requestChatId ||
-        this._getAccountScope() !== requestScope ||
-        this.isDomStaleFromPreviousRoute()
-      ) {
-        return;
+      return (
+        this._routeEpoch === requestEpoch &&
+        GemiBoost.Utils.getChatId() === requestChatId &&
+        this._getAccountScope() === requestScope &&
+        !this.isDomStaleFromPreviousRoute()
+      );
+    };
+
+    GemiBoost.Storage.loadExportSettings(async (settings) => {
+      if (!isSameRouteContext()) return;
+
+      const vaultStore = GemiBoost.Storage?.ObsidianVault;
+      const isDirectSupported = Boolean(vaultStore && vaultStore.isSupported());
+      const isIncognito = typeof chrome !== 'undefined' && Boolean(chrome.extension?.inIncognitoContext);
+
+      let activeSettings = settings || {};
+      let dirHandle = null;
+      let permState = 'none';
+
+      const shouldProbeVault =
+        activeSettings.obsidianBundleAssets &&
+        isDirectSupported &&
+        vaultStore &&
+        (!activeSettings.obsidianZipFallback || activeSettings.obsidianPromptFolder);
+
+      if (shouldProbeVault) {
+        if (!activeSettings.obsidianVaultDirName) {
+          await vaultStore.clearHandle();
+          dirHandle = null;
+          permState = 'none';
+        } else {
+          dirHandle = await vaultStore.getHandle();
+          if (!dirHandle) {
+            if (!isIncognito && GemiBoost.Storage.saveExportSettings) {
+              activeSettings = { ...activeSettings, obsidianVaultDirName: '' };
+              await new Promise((resolve) => {
+                GemiBoost.Storage.saveExportSettings(activeSettings, resolve);
+              });
+            }
+            permState = 'none';
+          } else {
+            permState = await vaultStore.getPermissionState(dirHandle);
+          }
+        }
       }
-      if (settings && settings.obsidianPromptFolder && GemiBoost.UI && GemiBoost.UI.showObsidianModal) {
-        const title = GemiBoost.Extractor ? GemiBoost.Extractor.extractChatTitle() : '';
-        const defaultFolder = (settings.obsidianFolderHistory && settings.obsidianFolderHistory[0]) || settings.obsidianFolder || 'Gemini';
-        const historyFolders = settings.obsidianFolderHistory || [];
+
+      if (!isSameRouteContext()) return;
+
+      const saveSettingsAsync = (nextObj) =>
+        new Promise((resolve) => {
+          if (GemiBoost.Storage?.saveExportSettings) {
+            GemiBoost.Storage.saveExportSettings(nextObj, resolve);
+          } else {
+            resolve();
+          }
+        });
+
+      const loadFreshSettingsAsync = () =>
+        new Promise((resolve) => {
+          if (GemiBoost.Storage?.loadExportSettings) {
+            GemiBoost.Storage.loadExportSettings((fresh) => resolve(fresh || activeSettings));
+          } else {
+            resolve(activeSettings);
+          }
+        });
+
+      const pickVaultDirectory = async () => {
+        if (!vaultStore || !vaultStore.isSupported()) return null;
+        try {
+          return await window.showDirectoryPicker({ mode: 'readwrite' });
+        } catch (err) {
+          return null;
+        }
+      };
+
+      const requestVaultPermission = async (handle) => {
+        if (!vaultStore || !handle) return false;
+        return vaultStore.verifyPermission(handle, true);
+      };
+
+      const persistAndExport = async ({
+        title: chosenTitle,
+        folder: chosenFolder,
+        vaultName: chosenVault,
+        bundleAssets,
+        zipFallback,
+        dontAskAgain,
+        dirHandle: confirmedHandle
+      }) => {
+        if (!isSameRouteContext()) return;
+        const freshSettings = await loadFreshSettingsAsync();
+        if (!isSameRouteContext()) return;
+
+        const cleanFolder = (chosenFolder || freshSettings.obsidianFolder || 'Gemini').trim() || 'Gemini';
+        let history = Array.isArray(freshSettings.obsidianFolderHistory)
+          ? freshSettings.obsidianFolderHistory.slice()
+          : ['Gemini'];
+        history = [cleanFolder, ...history.filter((f) => f.toLowerCase() !== cleanFolder.toLowerCase())].slice(0, 5);
+
+        let nextVaultDirName = typeof freshSettings.obsidianVaultDirName === 'string'
+          ? freshSettings.obsidianVaultDirName
+          : '';
+
+        if (bundleAssets && !zipFallback && confirmedHandle && vaultStore) {
+          const saved = await vaultStore.saveHandle(confirmedHandle);
+          if (saved) {
+            nextVaultDirName = confirmedHandle.name || nextVaultDirName;
+          }
+        } else if (bundleAssets && !zipFallback && !confirmedHandle) {
+          if (vaultStore) {
+            await vaultStore.clearHandle();
+          }
+          nextVaultDirName = '';
+        }
+
+        const updatedSettings = {
+          ...freshSettings,
+          obsidianBundleAssets: !!bundleAssets,
+          obsidianZipFallback: !!zipFallback,
+          obsidianFolder: cleanFolder,
+          obsidianFolderHistory: history,
+          obsidianVault: chosenVault !== undefined ? String(chosenVault) : (freshSettings.obsidianVault || ''),
+          obsidianVaultDirName: nextVaultDirName,
+          obsidianPromptFolder: dontAskAgain ? false : freshSettings.obsidianPromptFolder
+        };
+
+        await saveSettingsAsync(updatedSettings);
+        if (!isSameRouteContext()) return;
+
+        GemiBoost.Exporter.exportToObsidian({
+          title: chosenTitle,
+          folder: cleanFolder,
+          vault: updatedSettings.obsidianVault,
+          bundleAssets: !!bundleAssets,
+          zipFallback: !!zipFallback,
+          vaultHandle: bundleAssets && !zipFallback ? confirmedHandle : null
+        });
+      };
+
+      const handleSwitchToZipOnce = ({ title: liveTitle, folder: liveFolder }) => {
+        if (!isSameRouteContext()) return;
+        GemiBoost.Exporter.exportToObsidian({
+          title: liveTitle,
+          folder: liveFolder,
+          bundleAssets: true,
+          zipFallback: true,
+          forceZipOnce: true
+        });
+      };
+
+      const handleSwitchToAlwaysZip = async ({ title: liveTitle, folder: liveFolder }) => {
+        if (!isSameRouteContext()) return;
+        const freshSettings = await loadFreshSettingsAsync();
+        if (!isSameRouteContext()) return;
+        const cleanFolder = (liveFolder || freshSettings.obsidianFolder || 'Gemini').trim() || 'Gemini';
+        let history = Array.isArray(freshSettings.obsidianFolderHistory)
+          ? freshSettings.obsidianFolderHistory.slice()
+          : ['Gemini'];
+        history = [cleanFolder, ...history.filter((f) => f.toLowerCase() !== cleanFolder.toLowerCase())].slice(0, 5);
+
+        await saveSettingsAsync({
+          ...freshSettings,
+          obsidianBundleAssets: true,
+          obsidianZipFallback: true,
+          obsidianFolder: cleanFolder,
+          obsidianFolderHistory: history
+        });
+        if (!isSameRouteContext()) return;
+
+        GemiBoost.Exporter.exportToObsidian({
+          title: liveTitle,
+          folder: cleanFolder,
+          bundleAssets: true,
+          zipFallback: true
+        });
+      };
+
+      const title = GemiBoost.Extractor ? GemiBoost.Extractor.extractChatTitle() : '';
+
+      // 1. Prompt mode enabled -> open full modal
+      if (activeSettings.obsidianPromptFolder && GemiBoost.UI && GemiBoost.UI.showObsidianModal) {
+        const defaultFolder =
+          activeSettings.obsidianFolder ||
+          (activeSettings.obsidianFolderHistory && activeSettings.obsidianFolderHistory[0]) ||
+          'Gemini';
+        const historyFolders = activeSettings.obsidianFolderHistory || [];
+
+        if (activeSettings.obsidianBundleAssets && !activeSettings.obsidianZipFallback && !isDirectSupported) {
+          GemiBoost.Exporter.exportToObsidian({
+            title,
+            folder: defaultFolder,
+            bundleAssets: true,
+            zipFallback: true,
+            unsupportedDirectWrite: true
+          });
+          return;
+        }
 
         GemiBoost.UI.showObsidianModal({
+          mode: 'full',
           title,
           defaultFolder,
           historyFolders,
-          onConfirm: ({ folder, title: chosenTitle, setAsDefault }) => {
-            if (setAsDefault) {
-              // Persist as new default folder and turn off prompt mode
-              const updatedSettings = {
-                ...settings,
-                obsidianFolder: folder,
-                obsidianPromptFolder: false
-              };
-              let history = Array.isArray(settings.obsidianFolderHistory) ? settings.obsidianFolderHistory.slice() : ['Gemini'];
-              history = [folder, ...history.filter((f) => f.toLowerCase() !== folder.toLowerCase())].slice(0, 5);
-              updatedSettings.obsidianFolderHistory = history;
-
-              if (GemiBoost.Storage.saveExportSettings) {
-                GemiBoost.Storage.saveExportSettings(updatedSettings, () => {
-                  GemiBoost.Exporter.exportToObsidian({ folder, title: chosenTitle });
-                });
-              } else {
-                GemiBoost.Exporter.exportToObsidian({ folder, title: chosenTitle });
-              }
-            } else {
-              if (GemiBoost.Storage.addObsidianFolderHistory) {
-                GemiBoost.Storage.addObsidianFolderHistory(folder);
-              }
-              GemiBoost.Exporter.exportToObsidian({ folder, title: chosenTitle });
-            }
-          }
+          vaultName: activeSettings.obsidianVault || '',
+          bundleAssets: !!activeSettings.obsidianBundleAssets,
+          zipFallback: !!activeSettings.obsidianZipFallback,
+          initialHandle: permState === 'denied' ? null : dirHandle,
+          initialPermState: permState === 'denied' ? 'none' : permState,
+          onPickVault: pickVaultDirectory,
+          onRequestPermission: requestVaultPermission,
+          onSwitchToZipOnce: handleSwitchToZipOnce,
+          onSwitchToAlwaysZip: handleSwitchToAlwaysZip,
+          onConfirm: persistAndExport
         });
-      } else {
-        GemiBoost.Exporter.exportToObsidian();
+        return;
+      }
+
+      // 2. Prompt mode disabled -> decision matrix
+      if (!activeSettings.obsidianBundleAssets) {
+        GemiBoost.Exporter.exportToObsidian({ bundleAssets: false });
+        return;
+      }
+
+      if (activeSettings.obsidianZipFallback) {
+        GemiBoost.Exporter.exportToObsidian({ bundleAssets: true, zipFallback: true });
+        return;
+      }
+
+      if (!isDirectSupported) {
+        GemiBoost.Exporter.exportToObsidian({
+          bundleAssets: true,
+          zipFallback: true,
+          unsupportedDirectWrite: true
+        });
+        return;
+      }
+
+      if (dirHandle && permState === 'granted') {
+        GemiBoost.Exporter.exportToObsidian({
+          bundleAssets: true,
+          zipFallback: false,
+          vaultHandle: dirHandle
+        });
+        return;
+      }
+
+      // 3. Forced 3-layer fallback modal when attachment export is enabled without granted handle
+      if (GemiBoost.UI && GemiBoost.UI.showObsidianModal) {
+        GemiBoost.UI.showObsidianModal({
+          mode: 'fallback',
+          title,
+          defaultFolder: activeSettings.obsidianFolder || 'Gemini',
+          bundleAssets: true,
+          zipFallback: false,
+          initialHandle: permState === 'denied' ? null : dirHandle,
+          initialPermState: permState === 'denied' ? 'none' : permState,
+          onPickVault: pickVaultDirectory,
+          onRequestPermission: requestVaultPermission,
+          onSwitchToZipOnce: handleSwitchToZipOnce,
+          onSwitchToAlwaysZip: handleSwitchToAlwaysZip,
+          onConfirm: persistAndExport
+        });
       }
     });
   },

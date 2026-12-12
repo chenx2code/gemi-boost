@@ -84,28 +84,60 @@
     "description": "弹窗中 Obsidian 设置分组标题。"
   },
   "obsidianPromptFolderTitle": {
-    "message": "导出前询问目标文件夹",
-    "description": "导出前弹窗选择文件夹开关标题。"
+    "message": "每次导出前询问",
+    "description": "导出前弹窗确认设置开关标题。"
   },
   "obsidianPromptFolderDesc": {
-    "message": "每次导出时弹窗选择目标文件夹",
-    "description": "导出前弹窗选择文件夹开关说明。"
+    "message": "关闭后按下方设置直接导出",
+    "description": "导出前弹窗确认设置开关说明。"
+  },
+  "obsidianBundleAssetsTitle": {
+    "message": "导出附件",
+    "description": "导出至 Obsidian 时同步保存附件的开关标题。"
+  },
+  "obsidianBundleAssetsDesc": {
+    "message": "保存图片、音视频、Canvas 等文件",
+    "description": "导出至 Obsidian 时同步保存附件的开关说明。"
   },
   "obsidianFolderTitle": {
-    "message": "默认目标文件夹",
-    "description": "默认目标文件夹设置标题。"
+    "message": "笔记文件夹",
+    "description": "仓库内目标笔记文件夹设置标题。"
   },
   "obsidianFolderDesc": {
-    "message": "关闭上方开关时直接导出到此文件夹",
-    "description": "默认目标文件夹设置说明。"
+    "message": "仓库内的子文件夹",
+    "description": "仓库内目标笔记文件夹设置说明。"
   },
   "obsidianVaultTitle": {
-    "message": "Vault 仓库名称",
-    "description": "Obsidian Vault 仓库名称设置标题。"
+    "message": "Obsidian 仓库",
+    "description": "Obsidian 仓库设置标题。"
   },
   "obsidianVaultDesc": {
-    "message": "留空则在当前活动的 Vault 中创建",
-    "description": "Obsidian Vault 仓库名称设置说明。"
+    "message": "留空则使用当前仓库",
+    "description": "纯文本模式下 Obsidian 仓库设置说明。"
+  },
+  "obsidianVaultUnboundDesc": {
+    "message": "首次导出时选择并记住",
+    "description": "开启导出附件且尚未绑定本地仓库目录时的副标题。"
+  },
+  "obsidianVaultBoundDesc": {
+    "message": "笔记与附件将直接保存到此",
+    "description": "已绑定本地 Obsidian 仓库目录时的副标题。"
+  },
+  "obsidianVaultZipDesc": {
+    "message": "当前使用 ZIP 打包导出",
+    "description": "启用 ZIP 保底导出模式时的副标题。"
+  },
+  "obsidianVaultUnboundPill": {
+    "message": "未设置",
+    "description": "尚未绑定本地仓库目录时显示的状态胶囊文案。"
+  },
+  "obsidianVaultClearTooltip": {
+    "message": "清除绑定，下次导出时重新选择",
+    "description": "清除已绑定本地 Obsidian 仓库目录按钮的提示文案。"
+  },
+  "obsidianVaultRestoreBtn": {
+    "message": "恢复直写",
+    "description": "从 Obsidian ZIP 保底模式切回直写模式的按钮文案。"
   },
   "obsidianVaultPlaceholder": {
     "message": "默认",
@@ -302,35 +334,97 @@
     }
   },
   "obsidianModalTitle": {
-    "message": "导出至 Obsidian",
+    "message": "导出到 Obsidian",
     "description": "Obsidian 导出确认弹窗标题。"
   },
+  "obsidianModalTitleForced": {
+    "message": "导出附件到 Obsidian",
+    "description": "未绑定仓库或需重新授权时弹出的极简强制兜底弹窗标题。"
+  },
   "obsidianModalFolderLabel": {
-    "message": "目标文件夹",
-    "description": "Obsidian 弹窗中目标文件夹标签。"
+    "message": "笔记文件夹",
+    "description": "Obsidian 弹窗中笔记文件夹标签。"
   },
   "obsidianModalFolderPlaceholder": {
     "message": "例如: Gemini 或 Work/AI",
     "description": "Obsidian 弹窗中目标文件夹输入框示例。"
   },
   "obsidianModalTitleLabel": {
-    "message": "笔记标题",
+    "message": "标题",
     "description": "Obsidian 弹窗中笔记标题输入框标签。"
   },
   "obsidianModalRecentLabel": {
-    "message": "快捷历史标签:",
+    "message": "最近使用：",
     "description": "Obsidian 弹窗中最近文件夹历史前缀。"
   },
   "obsidianModalSetDefault": {
-    "message": "设为默认文件夹且不再提醒",
-    "description": "Obsidian 弹窗中记住默认文件夹复选框文案。"
+    "message": "记住设置，下次不再询问",
+    "description": "Obsidian 弹窗中记住设置且不再询问复选框文案。"
+  },
+  "obsidianModalIncludeAtt": {
+    "message": "包含附件",
+    "description": "Obsidian 弹窗内联包含附件复选框文案。"
+  },
+  "obsidianModalSelectVaultPlaceholder": {
+    "message": "请选择本地仓库文件夹",
+    "description": "未绑定本地仓库目录时弹窗输入框占位提示。"
+  },
+  "obsidianModalPickFolder": {
+    "message": "选择目录",
+    "description": "选择本地 Obsidian 仓库目录的按钮文案。"
+  },
+  "obsidianModalChangeFolder": {
+    "message": "更换",
+    "description": "更换已选本地 Obsidian 仓库目录的按钮文案。"
+  },
+  "obsidianModalZipStatus": {
+    "message": "当前为 Obsidian ZIP 保底模式",
+    "description": "弹窗内启用 Obsidian ZIP 保底模式时的状态提示。"
+  },
+  "obsidianModalExportZip": {
+    "message": "导出 ZIP",
+    "description": "ZIP 保底模式下弹窗主确认按钮文案。"
+  },
+  "obsidianPermissionDeniedHint": {
+    "message": "未获得目录写入权限，请重新选择目录或改用 ZIP 导出。",
+    "description": "用户拒绝目录写入权限授权时在弹窗内展示的提示文案。"
+  },
+  "obsidianDirectWriteUnsupportedToast": {
+    "message": "当前浏览器不支持直接写入本地目录，已自动改用 Obsidian ZIP 导出。",
+    "description": "浏览器不支持目录选择 API 时自动降级 ZIP 导出的轻提示。"
+  },
+  "obsidianSavedToVault": {
+    "message": "已保存到 $PATH$",
+    "description": "笔记和附件成功直写到 Obsidian 仓库后的 Toast 提示。",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "MyKnowledge/Gemini"
+      }
+    }
+  },
+  "obsidianOpenInApp": {
+    "message": "在 Obsidian 中打开",
+    "description": "直写成功 Toast 上用于在 Obsidian 中打开笔记的按钮文案。"
+  },
+  "obsidianFallbackToast": {
+    "message": "未选择本地仓库？如使用 macOS iCloud，可改用 ZIP 导出。",
+    "description": "目录选择被取消或被系统安全策略拦截时的兜底 Toast 提示。"
+  },
+  "obsidianFallbackZipOnce": {
+    "message": "本次下载 ZIP",
+    "description": "仅本次下载 Obsidian ZIP 安装包而不修改默认设置的按钮文案。"
+  },
+  "obsidianFallbackAlwaysZip": {
+    "message": "以后默认用 ZIP",
+    "description": "将 Obsidian 附件导出默认模式切换为 ZIP 保底模式的按钮文案。"
   },
   "cancelBtn": {
     "message": "取消",
     "description": "弹窗取消按钮文本。"
   },
   "confirmExportBtn": {
-    "message": "确认导出",
+    "message": "导出",
     "description": "Obsidian 弹窗确认导出按钮文本。"
   },
   "closeTitle": {

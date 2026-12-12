@@ -84,6 +84,18 @@
   --gb-progress-card-border: rgba(15, 23, 42, 0.09);
   --gb-progress-card-shadow: 0 8px 24px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.05);
   --gb-progress-track-bg: rgba(15, 23, 42, 0.08);
+  --gb-vault-bound-bg: #ecfdf5;
+  --gb-vault-bound-border: #a7f3d0;
+  --gb-vault-bound-text: #047857;
+  --gb-vault-amber-bg: #fffbeb;
+  --gb-vault-amber-border: #fde68a;
+  --gb-vault-amber-text: #92400e;
+  --gb-vault-btn-bg: #ffffff;
+  --gb-vault-btn-hover: #f0f4f9;
+  --gb-vault-btn-border: #d5dce6;
+  --gb-toast-bg: rgba(255, 255, 255, 0.96);
+  --gb-toast-border: rgba(15, 23, 42, 0.12);
+  --gb-toast-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 /* Locale-scoped CJK font fallbacks placed ahead of system-ui/Segoe UI so CJK UI renders consistently while isolating TC/JA/KO glyphs */
@@ -104,7 +116,10 @@
 .gb-perm-waiting-toast:lang(zh-Hans),
 .gb-export-progress-card:lang(zh),
 .gb-export-progress-card:lang(zh-CN),
-.gb-export-progress-card:lang(zh-Hans) {
+.gb-export-progress-card:lang(zh-Hans),
+.gb-action-toast:lang(zh),
+.gb-action-toast:lang(zh-CN),
+.gb-action-toast:lang(zh-Hans) {
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -132,7 +147,11 @@
 .gb-export-progress-card:lang(zh-TW),
 .gb-export-progress-card:lang(zh-HK),
 .gb-export-progress-card:lang(zh-MO),
-.gb-export-progress-card:lang(zh-Hant) {
+.gb-export-progress-card:lang(zh-Hant),
+.gb-action-toast:lang(zh-TW),
+.gb-action-toast:lang(zh-HK),
+.gb-action-toast:lang(zh-MO),
+.gb-action-toast:lang(zh-Hant) {
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans TC', 'PingFang TC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'WenQuanYi Micro Hei', 'Microsoft JhengHei', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -141,7 +160,8 @@
 .gemiboost-modal-card:lang(ja),
 .gb-perm-dialog:lang(ja),
 .gb-perm-waiting-toast:lang(ja),
-.gb-export-progress-card:lang(ja) {
+.gb-export-progress-card:lang(ja),
+.gb-action-toast:lang(ja) {
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -150,7 +170,8 @@
 .gemiboost-modal-card:lang(ko),
 .gb-perm-dialog:lang(ko),
 .gb-perm-waiting-toast:lang(ko),
-.gb-export-progress-card:lang(ko) {
+.gb-export-progress-card:lang(ko),
+.gb-action-toast:lang(ko) {
   --gb-font-family: 'Google Sans', 'Google Sans Text', Roboto, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
@@ -236,6 +257,18 @@
     --gb-progress-card-border: rgba(255, 255, 255, 0.12);
     --gb-progress-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
     --gb-progress-track-bg: rgba(255, 255, 255, 0.12);
+    --gb-vault-bound-bg: rgba(16, 185, 129, 0.14);
+    --gb-vault-bound-border: rgba(52, 211, 153, 0.36);
+    --gb-vault-bound-text: #6ee7b7;
+    --gb-vault-amber-bg: rgba(245, 158, 11, 0.14);
+    --gb-vault-amber-border: rgba(251, 191, 36, 0.36);
+    --gb-vault-amber-text: #fcd34d;
+    --gb-vault-btn-bg: #282a2c;
+    --gb-vault-btn-hover: #333639;
+    --gb-vault-btn-border: #3c4043;
+    --gb-toast-bg: rgba(34, 35, 38, 0.96);
+    --gb-toast-border: rgba(255, 255, 255, 0.13);
+    --gb-toast-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
   }
 }
 
@@ -308,6 +341,18 @@ body[data-theme="dark"],
   --gb-progress-card-border: rgba(255, 255, 255, 0.12);
   --gb-progress-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
   --gb-progress-track-bg: rgba(255, 255, 255, 0.12);
+  --gb-vault-bound-bg: rgba(16, 185, 129, 0.14);
+  --gb-vault-bound-border: rgba(52, 211, 153, 0.36);
+  --gb-vault-bound-text: #6ee7b7;
+  --gb-vault-amber-bg: rgba(245, 158, 11, 0.14);
+  --gb-vault-amber-border: rgba(251, 191, 36, 0.36);
+  --gb-vault-amber-text: #fcd34d;
+  --gb-vault-btn-bg: #282a2c;
+  --gb-vault-btn-hover: #333639;
+  --gb-vault-btn-border: #3c4043;
+  --gb-toast-bg: rgba(34, 35, 38, 0.96);
+  --gb-toast-border: rgba(255, 255, 255, 0.13);
+  --gb-toast-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
 }
 
 /* Main Push Container */
@@ -1198,12 +1243,13 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  height: 38px;
+  padding: 0 12px;
   background-color: var(--gb-header-bg);
   border: 1.5px solid var(--gb-border);
   border-radius: 10px;
   color: var(--gb-text-tertiary);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
   box-sizing: border-box;
 }
 
@@ -1213,12 +1259,16 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   color: #7c3aed;
 }
 
+.gemiboost-modal-input-box > svg {
+  flex-shrink: 0;
+}
+
 .gemiboost-modal-input {
   border: none;
   background: transparent;
   color: var(--gb-text-primary);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   width: 100%;
   outline: none;
   line-height: 1.4;
@@ -1227,6 +1277,132 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 .gemiboost-modal-input::placeholder {
   color: var(--gb-text-tertiary);
   opacity: 0.6;
+}
+
+.gemiboost-modal-input.is-hidden,
+.gemiboost-modal-vault-text.is-hidden,
+.gemiboost-modal-vault-action-btn.is-hidden,
+.gemiboost-modal-perm-hint.is-hidden {
+  display: none !important;
+}
+
+.gemiboost-modal-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gemiboost-modal-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--gb-text-secondary);
+}
+
+.gemiboost-modal-inline-check:hover {
+  color: var(--gb-text-primary);
+}
+
+.gemiboost-modal-vault-box {
+  padding-right: 6px;
+}
+
+.gemiboost-modal-vault-box.is-bound {
+  background-color: var(--gb-vault-bound-bg);
+  border-color: var(--gb-vault-bound-border);
+  color: var(--gb-vault-bound-text);
+}
+
+.gemiboost-modal-vault-box.is-amber {
+  background-color: var(--gb-vault-amber-bg);
+  border-color: var(--gb-vault-amber-border);
+  color: var(--gb-vault-amber-text);
+}
+
+.gemiboost-modal-vault-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--gb-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gemiboost-modal-vault-text.is-placeholder {
+  color: var(--gb-text-tertiary);
+  opacity: 0.72;
+}
+
+.gemiboost-modal-vault-box.is-bound .gemiboost-modal-vault-text {
+  color: var(--gb-vault-bound-text);
+  font-weight: 500;
+}
+
+.gemiboost-modal-vault-box.is-amber .gemiboost-modal-vault-text {
+  color: var(--gb-vault-amber-text);
+  font-weight: 500;
+}
+
+.gemiboost-modal-vault-action-btn {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--gb-vault-btn-border);
+  background-color: var(--gb-vault-btn-bg);
+  color: var(--gb-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.gemiboost-modal-vault-action-btn:hover {
+  background-color: var(--gb-vault-btn-hover);
+}
+
+.gemiboost-modal-vault-action-btn:focus-visible,
+.gemiboost-modal-inline-link-btn:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+.gemiboost-modal-perm-hint {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--gb-danger);
+}
+
+.gemiboost-modal-perm-hint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gemiboost-modal-inline-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gb-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* History chips */
@@ -1349,9 +1525,163 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   box-shadow: 0 1px 3px rgba(124, 58, 237, 0.3);
 }
 
-.gemiboost-modal-btn-confirm:hover {
+.gemiboost-modal-btn-confirm:hover:not(:disabled) {
   background-color: #6d28d9;
   box-shadow: 0 2px 6px rgba(124, 58, 237, 0.4);
+}
+
+.gemiboost-modal-btn-confirm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* High-z-index non-blocking action toast (floats above modal backdrop) */
+.gb-action-toast,
+.gb-action-toast * {
+  box-sizing: border-box;
+}
+
+.gb-action-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1000001;
+  max-width: min(440px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--gb-toast-bg);
+  border: 1px solid var(--gb-toast-border);
+  box-shadow: var(--gb-toast-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-family: var(--gb-font-family);
+  color: var(--gb-text-primary);
+  animation: gemiboost-scale-in 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.gb-action-toast.is-closing {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+}
+
+.gb-action-toast-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--gb-badge-bg);
+  color: var(--gb-text-secondary);
+}
+
+.gb-action-toast.is-tone-success .gb-action-toast-icon {
+  background-color: var(--gb-success-bg);
+  color: var(--gb-success-color);
+}
+
+.gb-action-toast.is-tone-warning .gb-action-toast-icon {
+  background-color: var(--gb-vault-amber-bg);
+  color: var(--gb-vault-amber-text);
+}
+
+.gb-action-toast-body {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.gb-action-toast-text {
+  color: var(--gb-text-primary);
+  font-weight: 500;
+}
+
+.gb-action-toast-link {
+  color: var(--gb-primary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gb-action-toast-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.gb-action-toast-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--gb-vault-btn-border);
+  background-color: var(--gb-vault-btn-bg);
+  color: var(--gb-text-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gb-action-toast-btn:hover {
+  background-color: var(--gb-vault-btn-hover);
+}
+
+.gb-action-toast-btn.is-primary {
+  border-color: transparent;
+  background-color: #7c3aed;
+  color: #ffffff;
+}
+
+.gb-action-toast-btn.is-primary:hover {
+  background-color: #6d28d9;
+}
+
+.gb-action-toast-close {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gb-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.gb-action-toast-close:hover {
+  background-color: var(--gb-item-hover);
+  color: var(--gb-text-primary);
+}
+
+.gb-action-toast-btn:focus-visible,
+.gb-action-toast-close:focus-visible {
+  outline: 2px solid var(--gb-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-action-toast {
+    animation: none;
+  }
 }
 
 @keyframes gemiboost-fade-in {

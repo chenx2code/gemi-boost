@@ -29,6 +29,7 @@
 }
 
 :root {
+  color-scheme: light dark;
   --gb-font-family: 'Google Sans', 'Google Sans Text', 'Noto Sans', Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 
   /* Light theme color tokens (Material Design 3 / Gemini UI) */
@@ -55,6 +56,17 @@
   --perm-breath-low: rgba(217, 119, 6, 0.02);
   --perm-breath-peak: rgba(217, 119, 6, 0.14);
   --perm-btn-ring: rgba(11, 87, 208, 0.28);
+  --obsidian-pill-bg: #eef2f7;
+  --obsidian-pill-text: #5f6368;
+  --obsidian-pill-border: #dadce0;
+  --obsidian-chip-bg: #ecfdf5;
+  --obsidian-chip-border: #a7f3d0;
+  --obsidian-chip-text: #047857;
+  --obsidian-chip-clear-hover: rgba(4, 120, 87, 0.14);
+  --obsidian-restore-bg: #ffffff;
+  --obsidian-restore-hover: #f0f4f9;
+  --obsidian-restore-text: #1f1f1f;
+  --obsidian-restore-border: #dadce0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -83,6 +95,17 @@
     --perm-breath-low: rgba(253, 214, 99, 0.02);
     --perm-breath-peak: rgba(253, 214, 99, 0.16);
     --perm-btn-ring: rgba(168, 199, 250, 0.34);
+    --obsidian-pill-bg: #282a2c;
+    --obsidian-pill-text: #9aa0a6;
+    --obsidian-pill-border: #3c4043;
+    --obsidian-chip-bg: rgba(16, 185, 129, 0.16);
+    --obsidian-chip-border: rgba(52, 211, 153, 0.36);
+    --obsidian-chip-text: #6ee7b7;
+    --obsidian-chip-clear-hover: rgba(110, 231, 183, 0.16);
+    --obsidian-restore-bg: #282a2c;
+    --obsidian-restore-hover: #333639;
+    --obsidian-restore-text: #e3e3e3;
+    --obsidian-restore-border: #3c4043;
   }
 }
 
@@ -111,6 +134,17 @@
   --perm-breath-low: rgba(253, 214, 99, 0.02);
   --perm-breath-peak: rgba(253, 214, 99, 0.16);
   --perm-btn-ring: rgba(168, 199, 250, 0.34);
+  --obsidian-pill-bg: #282a2c;
+  --obsidian-pill-text: #9aa0a6;
+  --obsidian-pill-border: #3c4043;
+  --obsidian-chip-bg: rgba(16, 185, 129, 0.16);
+  --obsidian-chip-border: rgba(52, 211, 153, 0.36);
+  --obsidian-chip-text: #6ee7b7;
+  --obsidian-chip-clear-hover: rgba(110, 231, 183, 0.16);
+  --obsidian-restore-bg: #282a2c;
+  --obsidian-restore-hover: #333639;
+  --obsidian-restore-text: #e3e3e3;
+  --obsidian-restore-border: #3c4043;
 }
 
 /* Locale-scoped CJK font fallbacks placed ahead of system-ui/Segoe UI so CJK UI renders consistently while isolating TC/JA/KO glyphs */
@@ -482,6 +516,103 @@ body {
 .m3-text-input::placeholder {
   color: var(--md-sys-color-on-surface-variant);
   opacity: 0.6;
+}
+
+/* Unified Obsidian Vault 4-state controls */
+.is-hidden {
+  display: none !important;
+}
+
+.obsidian-vault-control {
+  flex-shrink: 0;
+  max-width: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.obsidian-vault-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background-color: var(--obsidian-pill-bg);
+  color: var(--obsidian-pill-text);
+  border: 1px solid var(--obsidian-pill-border);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.obsidian-vault-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 118px;
+  height: 26px;
+  padding: 0 4px 0 9px;
+  border-radius: 999px;
+  background-color: var(--obsidian-chip-bg);
+  border: 1px solid var(--obsidian-chip-border);
+  color: var(--obsidian-chip-text);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.obsidian-vault-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.obsidian-vault-clear-btn {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.obsidian-vault-clear-btn:hover {
+  background-color: var(--obsidian-chip-clear-hover);
+}
+
+.obsidian-vault-clear-btn:focus-visible,
+.obsidian-vault-restore-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.obsidian-vault-restore-btn {
+  flex-shrink: 0;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--obsidian-restore-border);
+  background-color: var(--obsidian-restore-bg);
+  color: var(--obsidian-restore-text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.obsidian-vault-restore-btn:hover {
+  background-color: var(--obsidian-restore-hover);
 }
 
 /* Material Design 3 Switch */
