@@ -56,13 +56,13 @@
   --perm-breath-low: rgba(217, 119, 6, 0.02);
   --perm-breath-peak: rgba(217, 119, 6, 0.14);
   --perm-btn-ring: rgba(11, 87, 208, 0.28);
-  --obsidian-pill-bg: #eef2f7;
-  --obsidian-pill-text: #5f6368;
-  --obsidian-pill-border: #dadce0;
-  --obsidian-chip-bg: #ecfdf5;
-  --obsidian-chip-border: #a7f3d0;
-  --obsidian-chip-text: #047857;
-  --obsidian-chip-clear-hover: rgba(4, 120, 87, 0.14);
+  --obsidian-pill-bg: var(--md-sys-color-surface-container-high);
+  --obsidian-pill-text: var(--md-sys-color-on-surface-variant);
+  --obsidian-pill-border: transparent;
+  --obsidian-chip-bg: var(--md-sys-color-surface);
+  --obsidian-chip-border: var(--md-sys-color-outline-variant);
+  --obsidian-chip-text: var(--md-sys-color-on-surface);
+  --obsidian-chip-clear-hover: var(--md-sys-color-row-hover);
   --obsidian-restore-bg: #ffffff;
   --obsidian-restore-hover: #f0f4f9;
   --obsidian-restore-text: #1f1f1f;
@@ -95,13 +95,13 @@
     --perm-breath-low: rgba(253, 214, 99, 0.02);
     --perm-breath-peak: rgba(253, 214, 99, 0.16);
     --perm-btn-ring: rgba(168, 199, 250, 0.34);
-    --obsidian-pill-bg: #282a2c;
-    --obsidian-pill-text: #9aa0a6;
-    --obsidian-pill-border: #3c4043;
-    --obsidian-chip-bg: rgba(16, 185, 129, 0.16);
-    --obsidian-chip-border: rgba(52, 211, 153, 0.36);
-    --obsidian-chip-text: #6ee7b7;
-    --obsidian-chip-clear-hover: rgba(110, 231, 183, 0.16);
+    --obsidian-pill-bg: var(--md-sys-color-surface-container-high);
+    --obsidian-pill-text: var(--md-sys-color-on-surface-variant);
+    --obsidian-pill-border: transparent;
+    --obsidian-chip-bg: var(--md-sys-color-surface);
+    --obsidian-chip-border: var(--md-sys-color-outline-variant);
+    --obsidian-chip-text: var(--md-sys-color-on-surface);
+    --obsidian-chip-clear-hover: var(--md-sys-color-row-hover);
     --obsidian-restore-bg: #282a2c;
     --obsidian-restore-hover: #333639;
     --obsidian-restore-text: #e3e3e3;
@@ -134,13 +134,13 @@
   --perm-breath-low: rgba(253, 214, 99, 0.02);
   --perm-breath-peak: rgba(253, 214, 99, 0.16);
   --perm-btn-ring: rgba(168, 199, 250, 0.34);
-  --obsidian-pill-bg: #282a2c;
-  --obsidian-pill-text: #9aa0a6;
-  --obsidian-pill-border: #3c4043;
-  --obsidian-chip-bg: rgba(16, 185, 129, 0.16);
-  --obsidian-chip-border: rgba(52, 211, 153, 0.36);
-  --obsidian-chip-text: #6ee7b7;
-  --obsidian-chip-clear-hover: rgba(110, 231, 183, 0.16);
+  --obsidian-pill-bg: var(--md-sys-color-surface-container-high);
+  --obsidian-pill-text: var(--md-sys-color-on-surface-variant);
+  --obsidian-pill-border: transparent;
+  --obsidian-chip-bg: var(--md-sys-color-surface);
+  --obsidian-chip-border: var(--md-sys-color-outline-variant);
+  --obsidian-chip-text: var(--md-sys-color-on-surface);
+  --obsidian-chip-clear-hover: var(--md-sys-color-row-hover);
   --obsidian-restore-bg: #282a2c;
   --obsidian-restore-hover: #333639;
   --obsidian-restore-text: #e3e3e3;
@@ -541,7 +541,7 @@ body {
   color: var(--obsidian-pill-text);
   border: 1px solid var(--obsidian-pill-border);
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -574,7 +574,7 @@ body {
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: inherit;
+  color: var(--md-sys-color-on-surface-variant);
   font-family: inherit;
   font-size: 14px;
   line-height: 1;
@@ -582,11 +582,12 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .obsidian-vault-clear-btn:hover {
   background-color: var(--obsidian-chip-clear-hover);
+  color: var(--md-sys-color-on-surface);
 }
 
 .obsidian-vault-clear-btn:focus-visible,
@@ -605,7 +606,7 @@ body {
   color: var(--obsidian-restore-text);
   font-family: inherit;
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.15s ease;

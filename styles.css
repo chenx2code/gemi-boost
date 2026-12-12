@@ -84,9 +84,9 @@
   --gb-progress-card-border: rgba(15, 23, 42, 0.09);
   --gb-progress-card-shadow: 0 8px 24px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.05);
   --gb-progress-track-bg: rgba(15, 23, 42, 0.08);
-  --gb-vault-bound-bg: #ecfdf5;
-  --gb-vault-bound-border: #a7f3d0;
-  --gb-vault-bound-text: #047857;
+  --gb-vault-accent-text: #7c3aed;
+  --gb-vault-accent-border: rgba(124, 58, 237, 0.42);
+  --gb-vault-accent-hover-bg: rgba(124, 58, 237, 0.08);
   --gb-vault-amber-bg: #fffbeb;
   --gb-vault-amber-border: #fde68a;
   --gb-vault-amber-text: #92400e;
@@ -257,9 +257,9 @@
     --gb-progress-card-border: rgba(255, 255, 255, 0.12);
     --gb-progress-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
     --gb-progress-track-bg: rgba(255, 255, 255, 0.12);
-    --gb-vault-bound-bg: rgba(16, 185, 129, 0.14);
-    --gb-vault-bound-border: rgba(52, 211, 153, 0.36);
-    --gb-vault-bound-text: #6ee7b7;
+    --gb-vault-accent-text: #c4b5fd;
+    --gb-vault-accent-border: rgba(167, 139, 250, 0.45);
+    --gb-vault-accent-hover-bg: rgba(167, 139, 250, 0.14);
     --gb-vault-amber-bg: rgba(245, 158, 11, 0.14);
     --gb-vault-amber-border: rgba(251, 191, 36, 0.36);
     --gb-vault-amber-text: #fcd34d;
@@ -341,9 +341,9 @@ body[data-theme="dark"],
   --gb-progress-card-border: rgba(255, 255, 255, 0.12);
   --gb-progress-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
   --gb-progress-track-bg: rgba(255, 255, 255, 0.12);
-  --gb-vault-bound-bg: rgba(16, 185, 129, 0.14);
-  --gb-vault-bound-border: rgba(52, 211, 153, 0.36);
-  --gb-vault-bound-text: #6ee7b7;
+  --gb-vault-accent-text: #c4b5fd;
+  --gb-vault-accent-border: rgba(167, 139, 250, 0.45);
+  --gb-vault-accent-hover-bg: rgba(167, 139, 250, 0.14);
   --gb-vault-amber-bg: rgba(245, 158, 11, 0.14);
   --gb-vault-amber-border: rgba(251, 191, 36, 0.36);
   --gb-vault-amber-text: #fcd34d;
@@ -1312,10 +1312,16 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   padding-right: 6px;
 }
 
-.gemiboost-modal-vault-box.is-bound {
-  background-color: var(--gb-vault-bound-bg);
-  border-color: var(--gb-vault-bound-border);
-  color: var(--gb-vault-bound-text);
+.gemiboost-modal-vault-box:not(.is-amber):focus-within:not(:has(.gemiboost-modal-input:focus)) {
+  border-color: var(--gb-border);
+  box-shadow: none;
+  color: var(--gb-text-tertiary);
+}
+
+.gemiboost-modal-vault-box.is-amber:focus-within {
+  border-color: var(--gb-vault-amber-border);
+  box-shadow: none;
+  color: var(--gb-vault-amber-text);
 }
 
 .gemiboost-modal-vault-box.is-amber {
@@ -1338,11 +1344,6 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 .gemiboost-modal-vault-text.is-placeholder {
   color: var(--gb-text-tertiary);
   opacity: 0.72;
-}
-
-.gemiboost-modal-vault-box.is-bound .gemiboost-modal-vault-text {
-  color: var(--gb-vault-bound-text);
-  font-weight: 500;
 }
 
 .gemiboost-modal-vault-box.is-amber .gemiboost-modal-vault-text {
@@ -1368,6 +1369,30 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
 
 .gemiboost-modal-vault-action-btn:hover {
   background-color: var(--gb-vault-btn-hover);
+}
+
+/* Unselected state (Select folder): purple outline prompt */
+.gemiboost-modal-vault-box:not(.is-bound):not(.is-amber) .gemiboost-modal-vault-action-btn {
+  background-color: transparent;
+  border-color: var(--gb-vault-accent-border);
+  color: var(--gb-vault-accent-text);
+}
+
+.gemiboost-modal-vault-box:not(.is-bound):not(.is-amber) .gemiboost-modal-vault-action-btn:hover {
+  background-color: var(--gb-vault-accent-hover-bg);
+  border-color: var(--gb-vault-accent-text);
+}
+
+/* Bound state (Change): restrained neutral secondary button */
+.gemiboost-modal-vault-box.is-bound .gemiboost-modal-vault-action-btn {
+  background-color: var(--gb-badge-bg);
+  border-color: var(--gb-border);
+  color: var(--gb-text-secondary);
+}
+
+.gemiboost-modal-vault-box.is-bound .gemiboost-modal-vault-action-btn:hover {
+  background-color: var(--gb-vault-btn-hover);
+  color: var(--gb-text-primary);
 }
 
 .gemiboost-modal-vault-action-btn:focus-visible,
