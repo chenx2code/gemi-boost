@@ -565,12 +565,15 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.25;
+  transform: translateY(-0.5px);
 }
 
 .obsidian-vault-clear-btn {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -583,6 +586,11 @@ body {
   justify-content: center;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.obsidian-vault-clear-btn svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .obsidian-vault-clear-btn:hover {

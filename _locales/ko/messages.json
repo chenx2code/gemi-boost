@@ -121,11 +121,11 @@
   },
   "obsidianVaultBoundDesc": {
     "message": "노트와 첨부파일이 여기에 저장됨",
-    "description": "로컬 Obsidian 보관함 폴더가 연결되었을 때 설명."
+    "description": "Obsidian 보관함 폴더가 연결되었을 때 설명."
   },
   "obsidianVaultZipDesc": {
-    "message": "ZIP 패키지 내보내기 사용 중",
-    "description": "Obsidian ZIP 대체 모드가 활성화되었을 때 설명."
+    "message": "Obsidian ZIP으로 내보내기",
+    "description": "Obsidian ZIP 모드가 활성화되었을 때 설명."
   },
   "obsidianVaultUnboundPill": {
     "message": "미설정",
@@ -133,11 +133,11 @@
   },
   "obsidianVaultClearTooltip": {
     "message": "연결 해제 후 다음 내보내기 시 재선택",
-    "description": "연결된 로컬 보관함 폴더를 해제하는 버튼 툴팁."
+    "description": "연결된 보관함 폴더를 해제하는 버튼 툴팁."
   },
   "obsidianVaultRestoreBtn": {
-    "message": "직접 저장 복원",
-    "description": "Obsidian ZIP 대체 모드에서 폴더 직접 저장으로 복원하는 버튼."
+    "message": "보관함 연결",
+    "description": "Obsidian ZIP 모드에서 보관함 폴더 연결로 전환하는 버튼."
   },
   "obsidianVaultPlaceholder": {
     "message": "기본값",
@@ -366,36 +366,32 @@
     "description": "Obsidian 모달에서 첨부파일 포함 여부를 전환하는 체크박스 레이블."
   },
   "obsidianModalSelectVaultPlaceholder": {
-    "message": "로컬 보관함 폴더 선택",
-    "description": "연결된 로컬 보관함 폴더가 없을 때 표시되는 플레이스홀더."
+    "message": "보관함 폴더 선택",
+    "description": "연결된 보관함 폴더가 없을 때 표시되는 플레이스홀더."
   },
   "obsidianModalPickFolder": {
     "message": "폴더 선택",
-    "description": "로컬 Obsidian 보관함 폴더 선택 버튼 텍스트."
+    "description": "Obsidian 보관함 폴더 선택 버튼 텍스트."
   },
   "obsidianModalChangeFolder": {
     "message": "변경",
-    "description": "선택된 로컬 Obsidian 보관함 폴더 변경 버튼 텍스트."
+    "description": "선택된 Obsidian 보관함 폴더 변경 버튼 텍스트."
   },
   "obsidianModalZipStatus": {
-    "message": "Obsidian ZIP 대체 모드 활성",
-    "description": "Obsidian ZIP 대체 모드가 활성화된 경우 모달 내 상태 문구."
+    "message": "Obsidian ZIP 패키지",
+    "description": "Obsidian ZIP 모드가 활성화된 경우 모달 내 상태 문구."
   },
   "obsidianModalExportZip": {
     "message": "ZIP 내보내기",
-    "description": "Obsidian ZIP 대체 모드에서 확인 버튼 텍스트."
-  },
-  "obsidianPermissionDeniedHint": {
-    "message": "폴더 쓰기 권한이 거부되었습니다. 다른 폴더를 선택하거나 ZIP으로 내보내세요.",
-    "description": "폴더 쓰기 권한이 거부되었을 때 모달 내부에 표시하는 안내 문구."
+    "description": "Obsidian ZIP 모드에서 확인 버튼 텍스트."
   },
   "obsidianDirectWriteUnsupportedToast": {
-    "message": "이 브라우저는 폴더 직접 저장을 지원하지 않아 Obsidian ZIP으로 내보냈습니다.",
-    "description": "File System Access API를 지원하지 않는 브라우저에서 자동으로 ZIP 내보내기로 전환 시 표시되는 토스트."
+    "message": "이 브라우저는 보관함 폴더 저장을 지원하지 않아 Obsidian ZIP으로 내보냈습니다.",
+    "description": "File System Access API를 지원하지 않는 브라우저에서 자동으로 Obsidian ZIP 내보내기로 전환 시 표시되는 토스트."
   },
   "obsidianSavedToVault": {
     "message": "$PATH$에 저장됨",
-    "description": "노트와 첨부파일이 Obsidian 보관함에 직접 저장된 후 표시되는 토스트 제목.",
+    "description": "노트와 첨부파일이 Obsidian 보관함에 저장된 후 표시되는 토스트 제목.",
     "placeholders": {
       "path": {
         "content": "$1",
@@ -407,9 +403,29 @@
     "message": "Obsidian에서 열기",
     "description": "저장 완료 토스트에서 Obsidian 앱으로 노트를 여는 버튼 텍스트."
   },
-  "obsidianFallbackToast": {
-    "message": "로컬 보관함이 선택되지 않았나요? macOS iCloud 사용 시 ZIP으로 전환하세요.",
-    "description": "폴더 선택이 취소되거나 차단된 경우(macOS iCloud 등) 표시되는 안내 토스트."
+  "obsidianFallbackReasonSecurity": {
+    "message": "브라우저가 이 폴더 접근을 차단했습니다(iCloud 또는 시스템 제한 폴더)",
+    "description": "브라우저 보안 정책으로 폴더 접근이 차단되었을 때 표시되는 경고 카드 제목."
+  },
+  "obsidianFallbackReasonNotFound": {
+    "message": "연결된 보관함 폴더가 이동되었거나 삭제되었습니다",
+    "description": "연결된 보관함 폴더를 디스크에서 찾을 수 없을 때 표시되는 경고 카드 제목."
+  },
+  "obsidianFallbackReasonNotAllowed": {
+    "message": "이 보관함 폴더에 저장할 권한이 없습니다",
+    "description": "보관함 폴더 저장 권한이 거부되었을 때 표시되는 경고 카드 제목."
+  },
+  "obsidianFallbackReasonAbort": {
+    "message": "보관함을 선택하지 않았습니다(iCloud 등 제한 폴더는 선택할 수 없을 수 있습니다)",
+    "description": "macOS에서 미연결 상태로 폴더 선택을 취소했을 때 표시되는 경고 카드 제목."
+  },
+  "obsidianFallbackReasonUnknown": {
+    "message": "Obsidian 보관함에 저장하지 못했습니다",
+    "description": "Obsidian 보관함 저장 중 알 수 없는 오류가 발생했을 때 표시되는 경고 카드 제목."
+  },
+  "obsidianFallbackSubMessage": {
+    "message": "Obsidian 전용 ZIP을 사용해 압축 해제 후 보관함에 넣으면 일반 내보내기와 동일한 결과를 얻습니다.",
+    "description": "경고 카드에서 Obsidian 전용 ZIP 사용 방법을 설명하는 보조 문구."
   },
   "obsidianFallbackZipOnce": {
     "message": "이번만 ZIP 다운로드",

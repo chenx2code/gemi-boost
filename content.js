@@ -503,11 +503,19 @@ GemiBoost.App = {
         });
 
       const pickVaultDirectory = async () => {
-        if (!vaultStore || !vaultStore.isSupported()) return null;
+        if (!vaultStore || !vaultStore.isSupported()) {
+          return { handle: null, reason: 'unknown' };
+        }
         try {
-          return await window.showDirectoryPicker({ mode: 'readwrite' });
+          const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+          return { handle, reason: null };
         } catch (err) {
-          return null;
+          const name = err && err.name;
+          let reason = 'unknown';
+          if (name === 'SecurityError') reason = 'security';
+          else if (name === 'NotAllowedError') reason = 'not_allowed';
+          else if (name === 'AbortError') reason = 'abort';
+          return { handle: null, reason };
         }
       };
 

@@ -120,24 +120,24 @@
     "description": "開啟匯出附件且尚未綁定本機保管庫資料夾時的副標題。"
   },
   "obsidianVaultBoundDesc": {
-    "message": "筆記與附件將直接儲存至此",
-    "description": "已綁定本機 Obsidian 保管庫資料夾時的副標題。"
+    "message": "筆記與附件將儲存至此",
+    "description": "已綁定 Obsidian 保管庫資料夾時的副標題。"
   },
   "obsidianVaultZipDesc": {
-    "message": "目前使用 ZIP 打包匯出",
-    "description": "啟用 ZIP 備援匯出模式時的副標題。"
+    "message": "Obsidian ZIP 打包匯出",
+    "description": "啟用 Obsidian ZIP 匯出模式時的副標題。"
   },
   "obsidianVaultUnboundPill": {
     "message": "未設定",
-    "description": "尚未綁定本機保管庫資料夾時顯示的狀態膠囊文字。"
+    "description": "尚未綁定保管庫資料夾時顯示的狀態膠囊文字。"
   },
   "obsidianVaultClearTooltip": {
     "message": "清除綁定，下次匯出時重新選擇",
-    "description": "清除已綁定本機 Obsidian 保管庫資料夾按鈕的提示文字。"
+    "description": "清除已綁定 Obsidian 保管庫資料夾按鈕的提示文字。"
   },
   "obsidianVaultRestoreBtn": {
-    "message": "恢復直寫",
-    "description": "從 Obsidian ZIP 備援模式切換回直接寫入模式的按鈕文字。"
+    "message": "連結保管庫",
+    "description": "從 Obsidian ZIP 模式切換回連結保管庫資料夾的按鈕文字。"
   },
   "obsidianVaultPlaceholder": {
     "message": "預設",
@@ -366,36 +366,32 @@
     "description": "Obsidian 視窗內嵌包含附件核取方塊文字。"
   },
   "obsidianModalSelectVaultPlaceholder": {
-    "message": "請選擇本機保管庫資料夾",
-    "description": "未綁定本機保管庫資料夾時視窗佔位提示文字。"
+    "message": "請選擇保管庫資料夾",
+    "description": "未綁定保管庫資料夾時視窗佔位提示文字。"
   },
   "obsidianModalPickFolder": {
     "message": "選擇資料夾",
-    "description": "選擇本機 Obsidian 保管庫資料夾的按鈕文字。"
+    "description": "選擇 Obsidian 保管庫資料夾的按鈕文字。"
   },
   "obsidianModalChangeFolder": {
     "message": "更換",
-    "description": "更換已選本機 Obsidian 保管庫資料夾的按鈕文字。"
+    "description": "更換已選 Obsidian 保管庫資料夾的按鈕文字。"
   },
   "obsidianModalZipStatus": {
-    "message": "目前為 Obsidian ZIP 備援模式",
-    "description": "視窗內啟用 Obsidian ZIP 備援模式時的狀態提示。"
+    "message": "Obsidian ZIP 打包",
+    "description": "視窗內啟用 Obsidian ZIP 打包模式時的狀態提示。"
   },
   "obsidianModalExportZip": {
     "message": "匯出 ZIP",
-    "description": "ZIP 備援模式下視窗主確認按鈕文字。"
-  },
-  "obsidianPermissionDeniedHint": {
-    "message": "未取得資料夾寫入權限，請重新選擇資料夾或改用 ZIP 匯出。",
-    "description": "使用者拒絕資料夾寫入權限授權時在視窗內顯示的提示文字。"
+    "description": "Obsidian ZIP 模式下視窗主確認按鈕文字。"
   },
   "obsidianDirectWriteUnsupportedToast": {
-    "message": "目前瀏覽器不支援直接寫入本機資料夾，已自動改用 Obsidian ZIP 匯出。",
-    "description": "瀏覽器不支援目錄選擇 API 時自動改用 ZIP 匯出的輕提示。"
+    "message": "目前瀏覽器不支援寫入保管庫資料夾，已自動改用 Obsidian ZIP 匯出。",
+    "description": "瀏覽器不支援目錄選擇 API 時自動改用 Obsidian ZIP 匯出的輕提示。"
   },
   "obsidianSavedToVault": {
     "message": "已儲存至 $PATH$",
-    "description": "筆記與附件成功直接寫入 Obsidian 保管庫後的 Toast 提示。",
+    "description": "筆記與附件成功儲存至 Obsidian 保管庫後的 Toast 提示。",
     "placeholders": {
       "path": {
         "content": "$1",
@@ -407,9 +403,29 @@
     "message": "在 Obsidian 中開啟",
     "description": "儲存成功 Toast 上用於在 Obsidian 中開啟筆記的按鈕文字。"
   },
-  "obsidianFallbackToast": {
-    "message": "未選擇本機保管庫？若使用 macOS iCloud，可改用 ZIP 匯出。",
-    "description": "目錄選擇被取消或被系統安全原則阻擋時的備援 Toast 提示。"
+  "obsidianFallbackReasonSecurity": {
+    "message": "瀏覽器禁止存取此資料夾（如 iCloud 或系統受限目錄）",
+    "description": "資料夾因瀏覽器安全原則遭阻擋時的頂部警告卡片標題。"
+  },
+  "obsidianFallbackReasonNotFound": {
+    "message": "已綁定的保管庫資料夾已被移動或刪除",
+    "description": "已綁定的保管庫資料夾在磁碟上不存在時的頂部警告卡片標題。"
+  },
+  "obsidianFallbackReasonNotAllowed": {
+    "message": "未取得此保管庫資料夾的儲存權限",
+    "description": "保管庫資料夾儲存權限遭拒絕時的頂部警告卡片標題。"
+  },
+  "obsidianFallbackReasonAbort": {
+    "message": "未選擇保管庫（如使用 iCloud 目錄可能受瀏覽器限制）",
+    "description": "macOS 未綁定狀態下取消選擇保管庫時的頂部警告卡片標題。"
+  },
+  "obsidianFallbackReasonUnknown": {
+    "message": "無法儲存至 Obsidian 保管庫",
+    "description": "儲存至 Obsidian 保管庫發生其他異常時的頂部警告卡片標題。"
+  },
+  "obsidianFallbackSubMessage": {
+    "message": "可改用 Obsidian 專用 ZIP，解壓拖入保管庫，效果與正常匯出一致。",
+    "description": "頂部警告卡片副文，說明 Obsidian 專用 ZIP 打包效果。"
   },
   "obsidianFallbackZipOnce": {
     "message": "本次下載 ZIP",

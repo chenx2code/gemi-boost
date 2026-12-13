@@ -121,11 +121,11 @@
   },
   "obsidianVaultBoundDesc": {
     "message": "Notes & attachments save here",
-    "description": "Setting description for Obsidian Vault row when a local vault directory is bound."
+    "description": "Setting description for Obsidian Vault row when a vault directory is bound."
   },
   "obsidianVaultZipDesc": {
-    "message": "Using ZIP fallback",
-    "description": "Setting description for Obsidian Vault row when ZIP fallback mode is active."
+    "message": "Exporting as Obsidian ZIP",
+    "description": "Setting description for Obsidian Vault row when Obsidian ZIP mode is active."
   },
   "obsidianVaultUnboundPill": {
     "message": "Not set",
@@ -136,8 +136,8 @@
     "description": "Tooltip and accessible label for the button that clears the bound Obsidian vault folder."
   },
   "obsidianVaultRestoreBtn": {
-    "message": "Restore",
-    "description": "Button label to switch back from Obsidian ZIP fallback mode to direct folder writing."
+    "message": "Connect vault",
+    "description": "Button label to switch from Obsidian ZIP mode to connecting a vault folder."
   },
   "obsidianVaultPlaceholder": {
     "message": "Default",
@@ -366,36 +366,32 @@
     "description": "Checkbox label in the Obsidian modal header to toggle exporting attachments."
   },
   "obsidianModalSelectVaultPlaceholder": {
-    "message": "Select your local vault folder",
-    "description": "Placeholder shown in the Obsidian modal when no local vault folder is bound."
+    "message": "Select your vault folder",
+    "description": "Placeholder shown in the Obsidian modal when no vault folder is bound."
   },
   "obsidianModalPickFolder": {
     "message": "Select folder",
-    "description": "Button label to pick a local Obsidian vault directory."
+    "description": "Button label to pick an Obsidian vault directory."
   },
   "obsidianModalChangeFolder": {
     "message": "Change",
-    "description": "Button label to change the bound local Obsidian vault directory."
+    "description": "Button label to change the bound Obsidian vault directory."
   },
   "obsidianModalZipStatus": {
-    "message": "Obsidian ZIP fallback active",
-    "description": "Status text in the Obsidian modal when ZIP fallback mode is active."
+    "message": "Obsidian ZIP package",
+    "description": "Status text in the Obsidian modal when Obsidian ZIP mode is active."
   },
   "obsidianModalExportZip": {
     "message": "Export ZIP",
     "description": "Confirm button label in the Obsidian modal when exporting as an Obsidian ZIP package."
   },
-  "obsidianPermissionDeniedHint": {
-    "message": "Folder permission was not granted. Pick another folder or export as ZIP.",
-    "description": "Inline notice shown in the Obsidian modal when write permission to the selected folder is denied."
-  },
   "obsidianDirectWriteUnsupportedToast": {
-    "message": "Direct folder write isn't supported in this browser — exported as Obsidian ZIP.",
-    "description": "Toast notice shown when File System Access API is unavailable and export falls back to Obsidian ZIP."
+    "message": "Direct folder save isn't supported in this browser — exported as Obsidian ZIP.",
+    "description": "Toast notice shown when File System Access API is unavailable and export exports as Obsidian ZIP."
   },
   "obsidianSavedToVault": {
     "message": "Saved to $PATH$",
-    "description": "Toast title shown after directly writing note and attachments to the bound Obsidian vault.",
+    "description": "Toast title shown after directly saving note and attachments to the bound Obsidian vault.",
     "placeholders": {
       "path": {
         "content": "$1",
@@ -407,9 +403,29 @@
     "message": "Open in Obsidian",
     "description": "Action button in the saved toast to open the exported note in Obsidian."
   },
-  "obsidianFallbackToast": {
-    "message": "No local Vault chosen? If using macOS iCloud, switch to ZIP.",
-    "description": "Toast message shown when directory picking is cancelled or blocked (e.g. macOS iCloud Drive)."
+  "obsidianFallbackReasonSecurity": {
+    "message": "Browser blocked access to this folder (e.g. iCloud or system directory)",
+    "description": "Warning card title when browser security policy blocks folder access."
+  },
+  "obsidianFallbackReasonNotFound": {
+    "message": "The bound Vault folder was moved or deleted",
+    "description": "Warning card title when the bound Vault folder cannot be found on disk."
+  },
+  "obsidianFallbackReasonNotAllowed": {
+    "message": "Permission to save to this Vault folder was denied",
+    "description": "Warning card title when write permission to the Vault folder is denied."
+  },
+  "obsidianFallbackReasonAbort": {
+    "message": "No Vault selected (restricted folders like iCloud may be unavailable)",
+    "description": "Warning card title when directory picking is cancelled without selection on macOS."
+  },
+  "obsidianFallbackReasonUnknown": {
+    "message": "Couldn't save to your Obsidian Vault",
+    "description": "Warning card title when saving to the Obsidian Vault fails with an unexpected error."
+  },
+  "obsidianFallbackSubMessage": {
+    "message": "Use Obsidian ZIP instead — extract into your Vault for the exact same result.",
+    "description": "Secondary explanation on the warning card describing Obsidian ZIP packaging."
   },
   "obsidianFallbackZipOnce": {
     "message": "Download ZIP once",

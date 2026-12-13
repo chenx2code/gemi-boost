@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (isZipFallback) {
       if (obsidianVaultDesc) {
-        obsidianVaultDesc.textContent = t('obsidianVaultZipDesc', 'Using ZIP fallback');
+        obsidianVaultDesc.textContent = t('obsidianVaultZipDesc', 'Exporting as Obsidian ZIP');
       }
       if (obsidianRestoreVaultBtn) obsidianRestoreVaultBtn.classList.remove('is-hidden');
       return;

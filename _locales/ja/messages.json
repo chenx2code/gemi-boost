@@ -120,12 +120,12 @@
     "description": "添付出力オン・保管庫未選択時の説明。"
   },
   "obsidianVaultBoundDesc": {
-    "message": "ノートと添付をここに直接保存",
-    "description": "ローカル Obsidian 保管庫フォルダ紐付け済み時の説明。"
+    "message": "ノートと添付をここに保存",
+    "description": "Obsidian 保管庫フォルダ紐付け済み時の説明。"
   },
   "obsidianVaultZipDesc": {
-    "message": "ZIP パッケージ出力を使用中",
-    "description": "Obsidian ZIP フォールバックモード有効時の説明。"
+    "message": "Obsidian ZIP で出力",
+    "description": "Obsidian ZIP 出力モード有効時の説明。"
   },
   "obsidianVaultUnboundPill": {
     "message": "未設定",
@@ -133,11 +133,11 @@
   },
   "obsidianVaultClearTooltip": {
     "message": "紐付けを解除し次回再選択",
-    "description": "紐付けられたローカル保管庫フォルダを解除するボタンのツールチップ。"
+    "description": "紐付けられた保管庫フォルダを解除するボタンのツールチップ。"
   },
   "obsidianVaultRestoreBtn": {
-    "message": "直接保存に戻す",
-    "description": "Obsidian ZIP フォールバックからフォルダ直接保存へ戻すボタン。"
+    "message": "保管庫を連携",
+    "description": "Obsidian ZIP モードから保管庫フォルダの連携へ切り替えるボタン。"
   },
   "obsidianVaultPlaceholder": {
     "message": "デフォルト",
@@ -366,36 +366,32 @@
     "description": "Obsidian ダイアログ内で添付ファイル出力を切り替えるチェックボックスのラベル。"
   },
   "obsidianModalSelectVaultPlaceholder": {
-    "message": "ローカル保管庫フォルダを選択",
-    "description": "ローカル保管庫フォルダが未選択のときのプレースホルダー。"
+    "message": "保管庫フォルダを選択",
+    "description": "保管庫フォルダが未選択のときのプレースホルダー。"
   },
   "obsidianModalPickFolder": {
     "message": "フォルダ選択",
-    "description": "ローカル保管庫フォルダを選択するボタン文言。"
+    "description": "保管庫フォルダを選択するボタン文言。"
   },
   "obsidianModalChangeFolder": {
     "message": "変更",
-    "description": "選択済みローカル保管庫フォルダを変更するボタン文言。"
+    "description": "選択済み保管庫フォルダを変更するボタン文言。"
   },
   "obsidianModalZipStatus": {
-    "message": "Obsidian ZIP モードが有効",
-    "description": "Obsidian ZIP フォールバックモード有効時のダイアログ内ステータス表示。"
+    "message": "Obsidian ZIP パッケージ",
+    "description": "Obsidian ZIP モード有効時のダイアログ内ステータス表示。"
   },
   "obsidianModalExportZip": {
     "message": "ZIP を出力",
-    "description": "Obsidian ZIP フォールバックモード時の確定ボタン文言。"
-  },
-  "obsidianPermissionDeniedHint": {
-    "message": "フォルダへの書き込み権限がありません。別のフォルダを選ぶか ZIP で出力してください。",
-    "description": "フォルダ書き込み権限が拒否されたときにダイアログ内へ表示する案内。"
+    "description": "Obsidian ZIP モード時の確定ボタン文言。"
   },
   "obsidianDirectWriteUnsupportedToast": {
-    "message": "このブラウザはフォルダ直接保存に非対応のため、Obsidian ZIP で出力しました。",
+    "message": "このブラウザは保管庫フォルダへの保存に非対応のため、Obsidian ZIP で出力しました。",
     "description": "File System Access API 非対応ブラウザで自動的に Obsidian ZIP 出力へ切り替えた際の通知。"
   },
   "obsidianSavedToVault": {
     "message": "$PATH$ に保存しました",
-    "description": "Obsidian 保管庫へノートと添付ファイルを直接保存した際のトースト文言。",
+    "description": "Obsidian 保管庫へノートと添付ファイルを保存した際のトースト文言。",
     "placeholders": {
       "path": {
         "content": "$1",
@@ -407,9 +403,29 @@
     "message": "Obsidian で開く",
     "description": "保存完了トースト内の Obsidian で開くボタン文言。"
   },
-  "obsidianFallbackToast": {
-    "message": "ローカル保管庫が未選択ですか？macOS iCloud 利用時は ZIP をお使いください。",
-    "description": "フォルダ選択がキャンセルまたはブロックされた際の代替案内トースト。"
+  "obsidianFallbackReasonSecurity": {
+    "message": "ブラウザがこのフォルダへのアクセスを制限しています（iCloud やシステム領域など）",
+    "description": "ブラウザのセキュリティ制限でフォルダにアクセスできない場合の警告カード見出し。"
+  },
+  "obsidianFallbackReasonNotFound": {
+    "message": "紐付け済みの保管庫フォルダが移動または削除されました",
+    "description": "紐付け済みの保管庫フォルダが見つからない場合の警告カード見出し。"
+  },
+  "obsidianFallbackReasonNotAllowed": {
+    "message": "保管庫フォルダへの保存権限がありません",
+    "description": "保管庫フォルダへの保存権限が拒否された場合の警告カード見出し。"
+  },
+  "obsidianFallbackReasonAbort": {
+    "message": "保管庫が選択されませんでした（iCloud 等の制限フォルダは選択不可の場合があります）",
+    "description": "macOS で未選択のままフォルダ選択をキャンセルした場合の警告カード見出し。"
+  },
+  "obsidianFallbackReasonUnknown": {
+    "message": "Obsidian 保管庫へ保存できませんでした",
+    "description": "Obsidian 保管庫への保存で予期しないエラーが起きた場合の警告カード見出し。"
+  },
+  "obsidianFallbackSubMessage": {
+    "message": "Obsidian 専用 ZIP を使えば、解凍して保管庫に入れるだけで通常の出力と同じ結果になります。",
+    "description": "警告カード上で Obsidian 専用 ZIP の用途を説明する補足文。"
   },
   "obsidianFallbackZipOnce": {
     "message": "今回のみ ZIP で保存",

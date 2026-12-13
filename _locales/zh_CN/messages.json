@@ -120,24 +120,24 @@
     "description": "开启导出附件且尚未绑定本地仓库目录时的副标题。"
   },
   "obsidianVaultBoundDesc": {
-    "message": "笔记与附件将直接保存到此",
-    "description": "已绑定本地 Obsidian 仓库目录时的副标题。"
+    "message": "笔记与附件将保存到此",
+    "description": "已绑定 Obsidian 仓库目录时的副标题。"
   },
   "obsidianVaultZipDesc": {
-    "message": "当前使用 ZIP 打包导出",
-    "description": "启用 ZIP 保底导出模式时的副标题。"
+    "message": "Obsidian ZIP 打包导出",
+    "description": "启用 Obsidian ZIP 导出模式时的副标题。"
   },
   "obsidianVaultUnboundPill": {
     "message": "未设置",
-    "description": "尚未绑定本地仓库目录时显示的状态胶囊文案。"
+    "description": "尚未绑定仓库目录时显示的状态胶囊文案。"
   },
   "obsidianVaultClearTooltip": {
     "message": "清除绑定，下次导出时重新选择",
-    "description": "清除已绑定本地 Obsidian 仓库目录按钮的提示文案。"
+    "description": "清除已绑定 Obsidian 仓库目录按钮的提示文案。"
   },
   "obsidianVaultRestoreBtn": {
-    "message": "恢复直写",
-    "description": "从 Obsidian ZIP 保底模式切回直写模式的按钮文案。"
+    "message": "关联仓库",
+    "description": "从 Obsidian ZIP 模式切换回关联仓库文件夹的按钮文案。"
   },
   "obsidianVaultPlaceholder": {
     "message": "默认",
@@ -366,36 +366,32 @@
     "description": "Obsidian 弹窗内联包含附件复选框文案。"
   },
   "obsidianModalSelectVaultPlaceholder": {
-    "message": "请选择本地仓库文件夹",
-    "description": "未绑定本地仓库目录时弹窗输入框占位提示。"
+    "message": "请选择仓库文件夹",
+    "description": "未绑定仓库目录时弹窗输入框占位提示。"
   },
   "obsidianModalPickFolder": {
     "message": "选择目录",
-    "description": "选择本地 Obsidian 仓库目录的按钮文案。"
+    "description": "选择 Obsidian 仓库目录的按钮文案。"
   },
   "obsidianModalChangeFolder": {
     "message": "更换",
-    "description": "更换已选本地 Obsidian 仓库目录的按钮文案。"
+    "description": "更换已选 Obsidian 仓库目录的按钮文案。"
   },
   "obsidianModalZipStatus": {
-    "message": "当前为 Obsidian ZIP 保底模式",
-    "description": "弹窗内启用 Obsidian ZIP 保底模式时的状态提示。"
+    "message": "Obsidian ZIP 打包",
+    "description": "弹窗内启用 Obsidian ZIP 打包模式时的状态提示。"
   },
   "obsidianModalExportZip": {
     "message": "导出 ZIP",
-    "description": "ZIP 保底模式下弹窗主确认按钮文案。"
-  },
-  "obsidianPermissionDeniedHint": {
-    "message": "未获得目录写入权限，请重新选择目录或改用 ZIP 导出。",
-    "description": "用户拒绝目录写入权限授权时在弹窗内展示的提示文案。"
+    "description": "Obsidian ZIP 模式下弹窗主确认按钮文案。"
   },
   "obsidianDirectWriteUnsupportedToast": {
-    "message": "当前浏览器不支持直接写入本地目录，已自动改用 Obsidian ZIP 导出。",
-    "description": "浏览器不支持目录选择 API 时自动降级 ZIP 导出的轻提示。"
+    "message": "当前浏览器不支持写入仓库文件夹，已自动改用 Obsidian ZIP 导出。",
+    "description": "浏览器不支持目录选择 API 时自动改用 Obsidian ZIP 导出的轻提示。"
   },
   "obsidianSavedToVault": {
     "message": "已保存到 $PATH$",
-    "description": "笔记和附件成功直写到 Obsidian 仓库后的 Toast 提示。",
+    "description": "笔记和附件成功保存到 Obsidian 仓库后的 Toast 提示。",
     "placeholders": {
       "path": {
         "content": "$1",
@@ -405,11 +401,31 @@
   },
   "obsidianOpenInApp": {
     "message": "在 Obsidian 中打开",
-    "description": "直写成功 Toast 上用于在 Obsidian 中打开笔记的按钮文案。"
+    "description": "保存成功 Toast 上用于在 Obsidian 中打开笔记的按钮文案。"
   },
-  "obsidianFallbackToast": {
-    "message": "未选择本地仓库？如使用 macOS iCloud，可改用 ZIP 导出。",
-    "description": "目录选择被取消或被系统安全策略拦截时的兜底 Toast 提示。"
+  "obsidianFallbackReasonSecurity": {
+    "message": "浏览器禁止访问该目录（如 iCloud 或系统受限目录）",
+    "description": "目录因浏览器安全策略被禁止访问时的顶部警告卡片标题。"
+  },
+  "obsidianFallbackReasonNotFound": {
+    "message": "已绑定的仓库文件夹已被移动或删除",
+    "description": "已绑定的仓库文件夹在磁盘上不存在时的顶部警告卡片标题。"
+  },
+  "obsidianFallbackReasonNotAllowed": {
+    "message": "未获得该仓库文件夹的保存权限",
+    "description": "仓库文件夹保存权限被拒绝时的顶部警告卡片标题。"
+  },
+  "obsidianFallbackReasonAbort": {
+    "message": "未选择仓库（如使用 iCloud 目录可能受浏览器限制）",
+    "description": "macOS 未绑定状态下取消选择仓库时的顶部警告卡片标题。"
+  },
+  "obsidianFallbackReasonUnknown": {
+    "message": "无法保存到 Obsidian 仓库",
+    "description": "保存到 Obsidian 仓库发生其他异常时的顶部警告卡片标题。"
+  },
+  "obsidianFallbackSubMessage": {
+    "message": "可改用 Obsidian 专用 ZIP，解压拖入仓库，效果与正常导出一致。",
+    "description": "顶部警告卡片副文，说明 Obsidian 专用 ZIP 打包效果。"
   },
   "obsidianFallbackZipOnce": {
     "message": "本次下载 ZIP",

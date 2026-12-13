@@ -1167,10 +1167,18 @@ GemiBoost.Exporter = {
         try {
           finalNoteBase = await this.resolveUniqueObsidianNoteBase(vaultHandle, folder, safeNoteBase, chatId);
         } catch (fsErr) {
-          if (fsErr && (fsErr.name === 'NotFoundError' || fsErr.name === 'NotAllowedError')) {
-            await this._handleInvalidVaultHandle(settings, { title: rawTitle, folder });
-          } else {
-            console.error('[GemiBoost] Failed to inspect target Obsidian vault directory:', fsErr);
+          if (!isAborted()) {
+            const name = fsErr && fsErr.name;
+            if (name === 'NotFoundError') {
+              await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'not_found', clearBinding: true });
+            } else if (name === 'NotAllowedError') {
+              await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'not_allowed', clearBinding: true });
+            } else if (name === 'SecurityError') {
+              await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'security', clearBinding: false });
+            } else {
+              console.error('[GemiBoost] Obsidian vault write error:', fsErr);
+              await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'unknown', clearBinding: false });
+            }
           }
           if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
             GemiBoost.UI.setObsidianButtonState('idle');
@@ -1293,10 +1301,18 @@ GemiBoost.Exporter = {
         try {
           await this.writeObsidianBundleToVault(vaultHandle, folder, finalNoteBase, markdown, zipEntries);
         } catch (writeErr) {
-          if (writeErr && (writeErr.name === 'NotFoundError' || writeErr.name === 'NotAllowedError')) {
-            await this._handleInvalidVaultHandle(settings, { title: rawTitle, folder });
-          } else {
-            console.error('[GemiBoost] Error writing Obsidian bundle to vault:', writeErr);
+          if (!isAborted()) {
+            const name = writeErr && writeErr.name;
+            if (name === 'NotFoundError') {
+              await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'not_found', clearBinding: true });
+            } else if (name === 'NotAllowedError') {
+              await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'not_allowed', clearBinding: true });
+            } else if (name === 'SecurityError') {
+              await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'security', clearBinding: false });
+            } else {
+              console.error('[GemiBoost] Obsidian vault write error:', writeErr);
+              await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'unknown', clearBinding: false });
+            }
           }
           if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
             GemiBoost.UI.setObsidianButtonState('idle');
@@ -1434,20 +1450,26 @@ GemiBoost.Exporter = {
     }
   },
 
-  // Clear stale vault handle on disk removal/revocation and offer ZIP fallback without mutating incognito parent state
-  _handleInvalidVaultHandle: async function (settings, exportContext = {}) {
-    try {
-      await GemiBoost.Storage?.ObsidianVault?.clearHandle?.();
-    } catch (e) {}
-
+  // Handle vault write failure: clear handle/dir name only when binding is genuinely invalid, then offer ZIP fallback
+  _handleVaultWriteFailure: async function (
+    settings,
+    exportContext = {},
+    { reason = 'unknown', clearBinding = false } = {}
+  ) {
     const isIncognito = typeof chrome !== 'undefined' && Boolean(chrome.extension?.inIncognitoContext);
-    if (!isIncognito && GemiBoost.Storage?.saveExportSettings && settings) {
-      await new Promise((resolve) => {
-        GemiBoost.Storage.saveExportSettings({ ...settings, obsidianVaultDirName: '' }, resolve);
-      });
+    if (clearBinding) {
+      try {
+        await GemiBoost.Storage?.ObsidianVault?.clearHandle?.();
+      } catch (e) {}
+      if (!isIncognito && GemiBoost.Storage?.saveExportSettings && settings) {
+        await new Promise((resolve) => {
+          GemiBoost.Storage.saveExportSettings({ ...settings, obsidianVaultDirName: '' }, resolve);
+        });
+      }
     }
 
     GemiBoost.UI?.showObsidianFallbackToast?.({
+      reason,
       onZipOnce: () => {
         this.exportToObsidian({
           title: exportContext.title,
@@ -1457,9 +1479,10 @@ GemiBoost.Exporter = {
           forceZipOnce: true
         });
       },
-      onAlwaysZip: () => {
-        const nextSettings = { ...settings, obsidianBundleAssets: true, obsidianZipFallback: true };
-        if (!isIncognito) {
+      onAlwaysZip: async () => {
+        const latestSettings = (await this.loadExportSettings?.()) || settings || {};
+        const nextSettings = { ...latestSettings, obsidianBundleAssets: true, obsidianZipFallback: true };
+        if (clearBinding && !isIncognito) {
           nextSettings.obsidianVaultDirName = '';
         }
         if (GemiBoost.Storage?.saveExportSettings) {

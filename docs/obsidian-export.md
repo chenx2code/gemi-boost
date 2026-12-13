@@ -42,7 +42,8 @@ If your Obsidian Vault is stored inside **macOS iCloud Drive** (`~/Library/Mobil
 
 * **Do NOT move your iCloud Vault solely for browser extensions** if you rely on iCloud Drive sync across iPhone/iPad/Mac.
 * Instead, click **"Download ZIP once"** or **"Always use ZIP"** on the fallback toast (or enable ZIP fallback when prompted). GemiBoost packages `<Note Title>.md` and `assets/<Note Title>/` cleanly without an outer wrapper folder so you can extract and drop them straight into your iCloud Vault folder in Finder.
-* You can switch back to Direct Vault Write anytime in the GemiBoost popup (`Restore` button) or inside the Obsidian export modal.
+* Obsidian ZIP also acts as a safe recovery path whenever Direct Vault Write encounters write errors such as a moved or deleted Vault folder, denied permissions, insufficient disk space, or locked files. Unlike a generic Markdown ZIP export, an Obsidian ZIP includes Obsidian-ready YAML Frontmatter and uses a flat folderless layout so extracting and dragging it directly into your target note folder produces the exact same result as a normal export.
+* You can switch back to Direct Vault Write anytime in the GemiBoost popup (`Connect vault` button) or inside the Obsidian export modal.
 
 ---
 
