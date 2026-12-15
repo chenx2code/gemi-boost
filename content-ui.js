@@ -2146,7 +2146,8 @@ GemiBoost.UI = {
         attrs: {
           role: 'dialog',
           'aria-modal': 'true',
-          'aria-labelledby': 'gemiboost-modal-title'
+          'aria-labelledby': 'gemiboost-modal-title',
+          tabindex: '-1'
         }
       },
       [modalHeader, modalBody, modalFooter]
@@ -2376,6 +2377,7 @@ GemiBoost.UI = {
         e.preventDefault();
         handleCancel();
       } else if (e.key === 'Enter') {
+        if (e.isComposing || e.keyCode === 229) return;
         const tag = e.target?.tagName?.toLowerCase();
         const inputType = e.target?.getAttribute?.('type')?.toLowerCase();
         if (tag === 'button' || tag === 'a' || (tag === 'input' && inputType === 'checkbox')) {
@@ -2403,16 +2405,11 @@ GemiBoost.UI = {
 
     document.addEventListener('keydown', handleKeyDown);
 
-    setTimeout(() => {
-      if (folderInput) {
-        folderInput.focus();
-        folderInput.select();
-      } else if (!confirmBtn.disabled) {
-        confirmBtn.focus();
-      } else {
-        vaultActionBtn.focus();
-      }
-    }, 60);
+    if (isFallbackMode && confirmBtn.disabled && vaultActionBtn) {
+      vaultActionBtn.focus({ preventScroll: true });
+    } else {
+      modalCard.focus({ preventScroll: true });
+    }
   },
 
   // Render list of items into TOC list container

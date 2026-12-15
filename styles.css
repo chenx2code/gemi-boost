@@ -1194,6 +1194,10 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   box-sizing: border-box;
 }
 
+.gemiboost-modal-card:focus {
+  outline: none;
+}
+
 .gemiboost-modal-header {
   display: flex;
   align-items: center;
