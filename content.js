@@ -456,7 +456,6 @@ GemiBoost.App = {
       let permState = 'none';
 
       const shouldProbeVault =
-        activeSettings.obsidianBundleAssets &&
         isDirectSupported &&
         vaultStore &&
         (!activeSettings.obsidianZipFallback || activeSettings.obsidianPromptFolder);
@@ -530,6 +529,7 @@ GemiBoost.App = {
         vaultName: chosenVault,
         bundleAssets,
         zipFallback,
+        duplicatePolicy: chosenPolicy,
         dontAskAgain,
         dirHandle: confirmedHandle
       }) => {
@@ -547,7 +547,7 @@ GemiBoost.App = {
           ? freshSettings.obsidianVaultDirName
           : '';
 
-        if (bundleAssets && !zipFallback && confirmedHandle && vaultStore) {
+        if (!zipFallback && confirmedHandle && vaultStore) {
           const saved = await vaultStore.saveHandle(confirmedHandle);
           if (saved) {
             nextVaultDirName = confirmedHandle.name || nextVaultDirName;
@@ -559,6 +559,13 @@ GemiBoost.App = {
           nextVaultDirName = '';
         }
 
+        const existingSavedPolicy = freshSettings.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite';
+        const effectivePolicy =
+          chosenPolicy === 'copy' || chosenPolicy === 'overwrite'
+            ? chosenPolicy
+            : existingSavedPolicy;
+        const nextSavedPolicy = dontAskAgain ? effectivePolicy : existingSavedPolicy;
+
         const updatedSettings = {
           ...freshSettings,
           obsidianBundleAssets: !!bundleAssets,
@@ -567,6 +574,7 @@ GemiBoost.App = {
           obsidianFolderHistory: history,
           obsidianVault: chosenVault !== undefined ? String(chosenVault) : (freshSettings.obsidianVault || ''),
           obsidianVaultDirName: nextVaultDirName,
+          obsidianDuplicatePolicy: nextSavedPolicy,
           obsidianPromptFolder: dontAskAgain ? false : freshSettings.obsidianPromptFolder
         };
 
@@ -579,7 +587,8 @@ GemiBoost.App = {
           vault: updatedSettings.obsidianVault,
           bundleAssets: !!bundleAssets,
           zipFallback: !!zipFallback,
-          vaultHandle: bundleAssets && !zipFallback ? confirmedHandle : null
+          duplicatePolicy: effectivePolicy,
+          vaultHandle: !zipFallback && confirmedHandle ? confirmedHandle : null
         });
       };
 
@@ -622,6 +631,7 @@ GemiBoost.App = {
       };
 
       const title = GemiBoost.Extractor ? GemiBoost.Extractor.extractChatTitle() : '';
+      const savedPolicy = activeSettings.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite';
 
       // 1. Prompt mode enabled -> open full modal
       if (activeSettings.obsidianPromptFolder && GemiBoost.UI && GemiBoost.UI.showObsidianModal) {
@@ -645,13 +655,19 @@ GemiBoost.App = {
         GemiBoost.UI.showObsidianModal({
           mode: 'full',
           title,
+          chatId: requestChatId,
           defaultFolder,
           historyFolders,
           vaultName: activeSettings.obsidianVault || '',
           bundleAssets: !!activeSettings.obsidianBundleAssets,
           zipFallback: !!activeSettings.obsidianZipFallback,
+          duplicatePolicy: savedPolicy,
           initialHandle: permState === 'denied' ? null : dirHandle,
           initialPermState: permState === 'denied' ? 'none' : permState,
+          onProbeConflict: async ({ dirHandle: probeHandle, folder: probeFolder, title: probeTitle }) => {
+            if (!GemiBoost.Exporter?.probeObsidianNoteConflict) return { status: 'none' };
+            return GemiBoost.Exporter.probeObsidianNoteConflict(probeHandle, probeFolder, probeTitle, requestChatId);
+          },
           onPickVault: pickVaultDirectory,
           onRequestPermission: requestVaultPermission,
           onSwitchToZipOnce: handleSwitchToZipOnce,
@@ -663,7 +679,16 @@ GemiBoost.App = {
 
       // 2. Prompt mode disabled -> decision matrix
       if (!activeSettings.obsidianBundleAssets) {
-        GemiBoost.Exporter.exportToObsidian({ bundleAssets: false });
+        if (isDirectSupported && !activeSettings.obsidianZipFallback && dirHandle && permState === 'granted') {
+          GemiBoost.Exporter.exportToObsidian({
+            bundleAssets: false,
+            zipFallback: false,
+            duplicatePolicy: savedPolicy,
+            vaultHandle: dirHandle
+          });
+        } else {
+          GemiBoost.Exporter.exportToObsidian({ bundleAssets: false });
+        }
         return;
       }
 
@@ -685,6 +710,7 @@ GemiBoost.App = {
         GemiBoost.Exporter.exportToObsidian({
           bundleAssets: true,
           zipFallback: false,
+          duplicatePolicy: savedPolicy,
           vaultHandle: dirHandle
         });
         return;
@@ -698,6 +724,7 @@ GemiBoost.App = {
           defaultFolder: activeSettings.obsidianFolder || 'Gemini',
           bundleAssets: true,
           zipFallback: false,
+          duplicatePolicy: savedPolicy,
           initialHandle: permState === 'denied' ? null : dirHandle,
           initialPermState: permState === 'denied' ? 'none' : permState,
           onPickVault: pickVaultDirectory,

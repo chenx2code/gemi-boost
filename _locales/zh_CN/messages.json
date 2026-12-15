@@ -123,6 +123,10 @@
     "message": "笔记与附件将保存到此",
     "description": "已绑定 Obsidian 仓库目录时的副标题。"
   },
+  "obsidianVaultBoundPlainDesc": {
+    "message": "笔记将直接保存至此目录",
+    "description": "纯文本模式下已绑定 Obsidian 仓库目录时的副标题。"
+  },
   "obsidianVaultZipDesc": {
     "message": "Obsidian ZIP 打包导出",
     "description": "启用 Obsidian ZIP 导出模式时的副标题。"
@@ -142,6 +146,22 @@
   "obsidianVaultPlaceholder": {
     "message": "默认",
     "description": "可选 Obsidian Vault 库名输入框占位提示。"
+  },
+  "obsidianDuplicatePolicyTitle": {
+    "message": "已有笔记时",
+    "description": "Obsidian 重复对话导出策略设置标题。"
+  },
+  "obsidianDuplicatePolicyDesc": {
+    "message": "同目录再次导出当前对话",
+    "description": "Obsidian 重复对话导出策略适用范围说明。"
+  },
+  "obsidianPolicyOverwrite": {
+    "message": "更新",
+    "description": "原地更新已有对话笔记的分段选项文案。"
+  },
+  "obsidianPolicyCopy": {
+    "message": "副本",
+    "description": "另存为编号副本的分段选项文案。"
   },
   "autoSaveText": {
     "message": "更改已自动保存",
@@ -385,6 +405,26 @@
     "message": "导出 ZIP",
     "description": "Obsidian ZIP 模式下弹窗主确认按钮文案。"
   },
+  "obsidianConflictSameChatHint": {
+    "message": "该目录已有此对话的笔记，可更新或另存副本",
+    "description": "目标目录已存在当前对话笔记时的轻提示。"
+  },
+  "obsidianConflictNameCollisionHint": {
+    "message": "该目录已有同名笔记，将自动另存为副本",
+    "description": "目标目录存在异对话同名笔记时的提示。"
+  },
+  "obsidianModalBtnUpdate": {
+    "message": "更新笔记",
+    "description": "同对话重复导出且默认策略为更新时的主确认按钮文案。"
+  },
+  "obsidianModalBtnUpdateAlt": {
+    "message": "更新已有",
+    "description": "同对话重复导出且默认策略为副本时的左下角次级按钮文案。"
+  },
+  "obsidianModalBtnSaveCopy": {
+    "message": "另存副本",
+    "description": "同对话重复导出时另存为新副本的按钮文案。"
+  },
   "obsidianDirectWriteUnsupportedToast": {
     "message": "当前浏览器不支持写入仓库文件夹，已自动改用 Obsidian ZIP 导出。",
     "description": "浏览器不支持目录选择 API 时自动改用 Obsidian ZIP 导出的轻提示。"
@@ -392,6 +432,16 @@
   "obsidianSavedToVault": {
     "message": "已保存到 $PATH$",
     "description": "笔记和附件成功保存到 Obsidian 仓库后的 Toast 提示。",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "MyKnowledge/Gemini"
+      }
+    }
+  },
+  "obsidianUpdatedInVault": {
+    "message": "已更新至 $PATH$",
+    "description": "在已绑定的 Obsidian 仓库中原地更新已有笔记后的 Toast 提示。",
     "placeholders": {
       "path": {
         "content": "$1",

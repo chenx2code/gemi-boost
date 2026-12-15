@@ -123,6 +123,10 @@
     "message": "筆記與附件將儲存至此",
     "description": "已綁定 Obsidian 保管庫資料夾時的副標題。"
   },
+  "obsidianVaultBoundPlainDesc": {
+    "message": "筆記將直接儲存至此資料夾",
+    "description": "純文字模式下已綁定 Obsidian 保管庫資料夾時的副標題。"
+  },
   "obsidianVaultZipDesc": {
     "message": "Obsidian ZIP 打包匯出",
     "description": "啟用 Obsidian ZIP 匯出模式時的副標題。"
@@ -142,6 +146,22 @@
   "obsidianVaultPlaceholder": {
     "message": "預設",
     "description": "選填 Obsidian 保管庫名稱輸入框提示文字。"
+  },
+  "obsidianDuplicatePolicyTitle": {
+    "message": "已有筆記時",
+    "description": "Obsidian 重複對話匯出策略設定標題。"
+  },
+  "obsidianDuplicatePolicyDesc": {
+    "message": "同資料夾再次匯出目前對話",
+    "description": "Obsidian 重複對話匯出策略適用範圍說明。"
+  },
+  "obsidianPolicyOverwrite": {
+    "message": "更新",
+    "description": "原地更新已有對話筆記的分段選項文字。"
+  },
+  "obsidianPolicyCopy": {
+    "message": "副本",
+    "description": "另存為編號副本的分段選項文字。"
   },
   "autoSaveText": {
     "message": "變更已自動儲存",
@@ -385,6 +405,26 @@
     "message": "匯出 ZIP",
     "description": "Obsidian ZIP 模式下視窗主確認按鈕文字。"
   },
+  "obsidianConflictSameChatHint": {
+    "message": "該資料夾已有此對話的筆記，可更新或另存副本",
+    "description": "目標資料夾已存在目前對話筆記時的提示文字。"
+  },
+  "obsidianConflictNameCollisionHint": {
+    "message": "該資料夾已有同名筆記，將自動另存為副本",
+    "description": "目標資料夾存在其他來源同名筆記時的提示文字。"
+  },
+  "obsidianModalBtnUpdate": {
+    "message": "更新筆記",
+    "description": "同對話重複匯出且預設策略為更新時的主確認按鈕文字。"
+  },
+  "obsidianModalBtnUpdateAlt": {
+    "message": "更新已有",
+    "description": "同對話重複匯出且預設策略為副本時的左下角次要按鈕文字。"
+  },
+  "obsidianModalBtnSaveCopy": {
+    "message": "另存副本",
+    "description": "同對話重複匯出時另存為新副本的按鈕文字。"
+  },
   "obsidianDirectWriteUnsupportedToast": {
     "message": "目前瀏覽器不支援寫入保管庫資料夾，已自動改用 Obsidian ZIP 匯出。",
     "description": "瀏覽器不支援目錄選擇 API 時自動改用 Obsidian ZIP 匯出的輕提示。"
@@ -392,6 +432,16 @@
   "obsidianSavedToVault": {
     "message": "已儲存至 $PATH$",
     "description": "筆記與附件成功儲存至 Obsidian 保管庫後的 Toast 提示。",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "MyKnowledge/Gemini"
+      }
+    }
+  },
+  "obsidianUpdatedInVault": {
+    "message": "已更新至 $PATH$",
+    "description": "在已綁定的 Obsidian 保管庫中原地更新已有筆記後的 Toast 提示。",
     "placeholders": {
       "path": {
         "content": "$1",

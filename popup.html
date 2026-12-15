@@ -286,6 +286,26 @@
             <input type="text" id="obsidianFolder" class="m3-text-input" placeholder="Gemini" spellcheck="false">
           </div>
         </div>
+
+        <div class="row-divider"></div>
+
+        <!-- Row 5: Duplicate note policy -->
+        <div class="setting-field-row" id="obsidianDuplicatePolicyRow">
+          <div class="setting-leading-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8" y="8" width="12" height="12" rx="2"/>
+              <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+            </svg>
+          </div>
+          <div class="setting-info">
+            <span class="setting-title" id="obsidianDuplicatePolicyTitle" data-i18n="obsidianDuplicatePolicyTitle">When note exists</span>
+            <span class="setting-desc" id="obsidianDuplicatePolicyDesc" data-i18n="obsidianDuplicatePolicyDesc">Same conversation in folder</span>
+          </div>
+          <div class="m3-segmented" id="obsidianDuplicatePolicyGroup" role="radiogroup" aria-labelledby="obsidianDuplicatePolicyTitle">
+            <button type="button" class="m3-segmented-btn" data-policy="overwrite" role="radio" aria-checked="true" data-i18n="obsidianPolicyOverwrite">Update</button>
+            <button type="button" class="m3-segmented-btn" data-policy="copy" role="radio" aria-checked="false" data-i18n="obsidianPolicyCopy">Copy</button>
+          </div>
+        </div>
       </div>
     </main>
 

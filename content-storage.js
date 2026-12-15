@@ -1359,6 +1359,7 @@ GemiBoost.Storage = {
         const parsed = { ...defaults, ...JSON.parse(raw) };
         delete parsed.includeThinking;
         delete parsed.includeVideosInZip;
+        parsed.obsidianDuplicatePolicy = parsed.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite';
         return parsed;
       }
     } catch (e) {}
@@ -1388,6 +1389,7 @@ GemiBoost.Storage = {
             merged.obsidianBundleAssets = !!merged.obsidianBundleAssets;
             merged.obsidianZipFallback = !!merged.obsidianZipFallback;
             merged.obsidianVaultDirName = typeof merged.obsidianVaultDirName === 'string' ? merged.obsidianVaultDirName : '';
+            merged.obsidianDuplicatePolicy = merged.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite';
             let backfilled = false;
             if (!Array.isArray(res[key].obsidianFolderHistory) && Array.isArray(res.obsidianFolderHistory)) {
               merged.obsidianFolderHistory = res.obsidianFolderHistory;
@@ -1468,7 +1470,8 @@ GemiBoost.Storage = {
       obsidianFolderHistory: Array.isArray(settings.obsidianFolderHistory) ? settings.obsidianFolderHistory : ['Gemini'],
       obsidianBundleAssets: !!settings.obsidianBundleAssets,
       obsidianZipFallback: !!settings.obsidianZipFallback,
-      obsidianVaultDirName: typeof settings.obsidianVaultDirName === 'string' ? settings.obsidianVaultDirName : ''
+      obsidianVaultDirName: typeof settings.obsidianVaultDirName === 'string' ? settings.obsidianVaultDirName : '',
+      obsidianDuplicatePolicy: settings.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite'
     };
 
     if (this.isContextValid()) {

@@ -20,7 +20,8 @@ const DEFAULT_SETTINGS = CONFIG_SETTINGS?.DEFAULTS || {
   obsidianFolderHistory: ['Gemini'],
   obsidianBundleAssets: false,
   obsidianZipFallback: false,
-  obsidianVaultDirName: ''
+  obsidianVaultDirName: '',
+  obsidianDuplicatePolicy: 'overwrite'
 };
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -48,6 +49,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const obsidianRestoreVaultBtn = document.getElementById('obsidianRestoreVaultBtn');
   const obsidianFolder = document.getElementById('obsidianFolder');
   const obsidianVault = document.getElementById('obsidianVault');
+  const duplicatePolicyGroup = document.getElementById('obsidianDuplicatePolicyGroup');
+  const duplicatePolicyBtns = duplicatePolicyGroup
+    ? Array.from(duplicatePolicyGroup.querySelectorAll('.m3-segmented-btn'))
+    : [];
   const statusIndicator = document.getElementById('statusIndicator');
   const statusText = document.getElementById('statusText');
   const repoLink = document.getElementById('repoLink');
@@ -109,7 +114,8 @@ document.addEventListener('DOMContentLoaded', () => {
     obsidianClearVaultBtn,
     obsidianRestoreVaultBtn,
     obsidianFolder,
-    obsidianVault
+    obsidianVault,
+    ...duplicatePolicyBtns
   ].filter(Boolean);
 
   const setControlsBootDisabled = (disabled) => {
@@ -130,7 +136,8 @@ document.addEventListener('DOMContentLoaded', () => {
       : '',
     obsidianVault: typeof DEFAULT_SETTINGS.obsidianVault === 'string'
       ? DEFAULT_SETTINGS.obsidianVault
-      : ''
+      : '',
+    obsidianDuplicatePolicy: DEFAULT_SETTINGS.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite'
   };
 
   const syncPreservedFromSource = (primary, secondary) => {
@@ -163,9 +170,27 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (secondary && typeof secondary.obsidianVault === 'string') {
       preservedSettings.obsidianVault = secondary.obsidianVault;
     }
+
+    if (primary && (primary.obsidianDuplicatePolicy === 'copy' || primary.obsidianDuplicatePolicy === 'overwrite')) {
+      preservedSettings.obsidianDuplicatePolicy = primary.obsidianDuplicatePolicy;
+    } else if (
+      secondary &&
+      (secondary.obsidianDuplicatePolicy === 'copy' || secondary.obsidianDuplicatePolicy === 'overwrite')
+    ) {
+      preservedSettings.obsidianDuplicatePolicy = secondary.obsidianDuplicatePolicy;
+    }
   };
 
-  // Render Row 3 (Obsidian Vault) across 4 states without shifting the row title
+  const updateDuplicatePolicyUI = (policy) => {
+    const normalized = policy === 'copy' ? 'copy' : 'overwrite';
+    preservedSettings.obsidianDuplicatePolicy = normalized;
+    duplicatePolicyBtns.forEach((btn) => {
+      const isSelected = btn.dataset.policy === normalized;
+      btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+    });
+  };
+
+  // Render Row 3 (Obsidian Vault) across unified bound/URI/ZIP/unbound states without shifting the row title
   const updateObsidianVaultRowState = () => {
     const isObsidianBundle = obsidianBundleAssetsToggle ? obsidianBundleAssetsToggle.checked : false;
     const isZipFallback = !!preservedSettings.obsidianZipFallback;
@@ -176,25 +201,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (obsidianVaultBoundChip) obsidianVaultBoundChip.classList.add('is-hidden');
     if (obsidianRestoreVaultBtn) obsidianRestoreVaultBtn.classList.add('is-hidden');
 
-    if (!isObsidianBundle) {
+    // 1. Bound local Vault without ZIP fallback: show bound directory chip regardless of attachment toggle
+    if (boundDirName && !isZipFallback) {
       if (obsidianVaultDesc) {
-        obsidianVaultDesc.textContent = t('obsidianVaultDesc', 'Leave blank for active vault');
-      }
-      if (obsidianVaultInputWrap) obsidianVaultInputWrap.classList.remove('is-hidden');
-      return;
-    }
-
-    if (isZipFallback) {
-      if (obsidianVaultDesc) {
-        obsidianVaultDesc.textContent = t('obsidianVaultZipDesc', 'Exporting as Obsidian ZIP');
-      }
-      if (obsidianRestoreVaultBtn) obsidianRestoreVaultBtn.classList.remove('is-hidden');
-      return;
-    }
-
-    if (boundDirName) {
-      if (obsidianVaultDesc) {
-        obsidianVaultDesc.textContent = t('obsidianVaultBoundDesc', 'Notes & attachments save here');
+        obsidianVaultDesc.textContent = isObsidianBundle
+          ? t('obsidianVaultBoundDesc', 'Notes & attachments save here')
+          : t('obsidianVaultBoundPlainDesc', 'Notes save directly here');
       }
       if (obsidianVaultDirNameEl) {
         obsidianVaultDirNameEl.textContent = boundDirName;
@@ -204,6 +216,25 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    // 2. Plain-text without bound local Vault: show URI vault name input
+    if (!isObsidianBundle) {
+      if (obsidianVaultDesc) {
+        obsidianVaultDesc.textContent = t('obsidianVaultDesc', 'Leave blank for active vault');
+      }
+      if (obsidianVaultInputWrap) obsidianVaultInputWrap.classList.remove('is-hidden');
+      return;
+    }
+
+    // 3. Attachments + ZIP fallback mode: show restore direct-write button
+    if (isZipFallback) {
+      if (obsidianVaultDesc) {
+        obsidianVaultDesc.textContent = t('obsidianVaultZipDesc', 'Exporting as Obsidian ZIP');
+      }
+      if (obsidianRestoreVaultBtn) obsidianRestoreVaultBtn.classList.remove('is-hidden');
+      return;
+    }
+
+    // 4. Attachments + no bound local Vault yet
     if (obsidianVaultDesc) {
       obsidianVaultDesc.textContent = t('obsidianVaultUnboundDesc', 'Chosen on first export');
     }
@@ -235,6 +266,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (obsidianVault && canSet('obsidianVault') && document.activeElement !== obsidianVault) {
       obsidianVault.value = settings.obsidianVault || '';
+    }
+    if (canSet('obsidianDuplicatePolicy')) {
+      updateDuplicatePolicyUI(settings.obsidianDuplicatePolicy);
     }
     setControlsBootDisabled(false);
     updateObsidianVaultRowState();
@@ -349,6 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
       settings.obsidianBundleAssets = !!settings.obsidianBundleAssets;
       settings.obsidianZipFallback = !!settings.obsidianZipFallback;
       settings.obsidianVaultDirName = typeof settings.obsidianVaultDirName === 'string' ? settings.obsidianVaultDirName : '';
+      settings.obsidianDuplicatePolicy = settings.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite';
       let backfilled = false;
       if (!Array.isArray(res[STORAGE_KEY].obsidianFolderHistory) && Array.isArray(res.obsidianFolderHistory)) {
         settings.obsidianFolderHistory = res.obsidianFolderHistory;
@@ -409,6 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (areaName !== 'local') return;
         if (changes[STORAGE_KEY]?.newValue && typeof changes[STORAGE_KEY].newValue === 'object') {
           const nextSettings = { ...DEFAULT_SETTINGS, ...changes[STORAGE_KEY].newValue };
+          nextSettings.obsidianDuplicatePolicy = nextSettings.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite';
           syncPreservedFromSource(nextSettings, null);
           if (initialLoadDone) {
             applySettingsToUI(nextSettings);
@@ -429,6 +465,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const items = raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
       delete items.includeThinking;
       delete items.includeVideosInZip;
+      items.obsidianDuplicatePolicy = items.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite';
       syncPreservedFromSource(items, null);
       applySettingsToUI(items);
     } catch (e) {
@@ -478,6 +515,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const collectCurrentSettings = () => {
       const vaultValue = obsidianVault ? obsidianVault.value.trim() : (preservedSettings.obsidianVault || '');
       preservedSettings.obsidianVault = vaultValue;
+      const checkedPolicyBtn = duplicatePolicyBtns.find((btn) => btn.getAttribute('aria-checked') === 'true');
+      const duplicatePolicy = checkedPolicyBtn
+        ? (checkedPolicyBtn.dataset.policy === 'copy' ? 'copy' : 'overwrite')
+        : (preservedSettings.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite');
+      preservedSettings.obsidianDuplicatePolicy = duplicatePolicy;
       return {
         includeLink: linkToggle ? linkToggle.checked : false,
         includeAccount: accountToggle ? accountToggle.checked : false,
@@ -495,7 +537,8 @@ document.addEventListener('DOMContentLoaded', () => {
         obsidianSilent: preservedSettings.obsidianSilent,
         obsidianFolderHistory: Array.isArray(preservedSettings.obsidianFolderHistory)
           ? preservedSettings.obsidianFolderHistory.slice()
-          : ['Gemini']
+          : ['Gemini'],
+        obsidianDuplicatePolicy: duplicatePolicy
       };
     };
 
@@ -624,4 +667,32 @@ document.addEventListener('DOMContentLoaded', () => {
     obsidianVault.addEventListener('change', (e) => saveSettings(e || 'obsidianVault'));
     obsidianVault.addEventListener('blur', (e) => saveSettings(e || 'obsidianVault'));
   }
+  duplicatePolicyBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      const policy = btn.dataset.policy === 'copy' ? 'copy' : 'overwrite';
+      if (btn.getAttribute('aria-checked') === 'true') return;
+      updateDuplicatePolicyUI(policy);
+      saveSettings('obsidianDuplicatePolicy');
+    });
+    btn.addEventListener('keydown', (e) => {
+      if (
+        e.key !== 'ArrowLeft' &&
+        e.key !== 'ArrowRight' &&
+        e.key !== 'ArrowUp' &&
+        e.key !== 'ArrowDown'
+      ) {
+        return;
+      }
+      if (duplicatePolicyBtns.length === 0) return;
+      e.preventDefault();
+      const delta = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+      const nextBtn = duplicatePolicyBtns[(idx + delta + duplicatePolicyBtns.length) % duplicatePolicyBtns.length];
+      if (nextBtn) {
+        const policy = nextBtn.dataset.policy === 'copy' ? 'copy' : 'overwrite';
+        updateDuplicatePolicyUI(policy);
+        nextBtn.focus();
+        saveSettings('obsidianDuplicatePolicy');
+      }
+    });
+  });
 });

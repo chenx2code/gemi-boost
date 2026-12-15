@@ -183,7 +183,8 @@ GemiBoost.Config = {
       obsidianFolderHistory: ['Gemini'],
       obsidianBundleAssets: false,
       obsidianZipFallback: false,
-      obsidianVaultDirName: ''
+      obsidianVaultDirName: '',
+      obsidianDuplicatePolicy: 'overwrite'
     }
   }
 };

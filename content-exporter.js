@@ -969,8 +969,72 @@ GemiBoost.Exporter = {
     return '';
   },
 
+  // Read-only probe for modal preview: never creates folders or writes files
+  probeObsidianNoteConflict: async function (dirHandle, folder, rawTitle, chatId) {
+    if (!dirHandle) return { status: 'none' };
+    const cleanFolder = this.sanitizeFolderPath(folder);
+    const safeNoteBase = this.getObsidianNoteBase(rawTitle);
+
+    let targetDir = dirHandle;
+    const segments = String(cleanFolder || '').split('/').filter(Boolean);
+    for (const seg of segments) {
+      try {
+        targetDir = await targetDir.getDirectoryHandle(seg, { create: false });
+      } catch (err) {
+        if (err && err.name === 'NotFoundError') {
+          return { status: 'none', safeNoteBase };
+        }
+        throw err;
+      }
+    }
+
+    let hasBaseCollision = false;
+    let sameChatBase = null;
+    let firstFreeBase = null;
+
+    for (let attempt = 1; attempt <= 999; attempt++) {
+      const candidate = attempt === 1 ? safeNoteBase : `${safeNoteBase} (${attempt})`;
+      let fileHandle = null;
+      try {
+        fileHandle = await targetDir.getFileHandle(`${candidate}.md`, { create: false });
+      } catch (err) {
+        if (err && err.name === 'NotFoundError') {
+          firstFreeBase = candidate;
+          break;
+        }
+        throw err;
+      }
+
+      if (attempt === 1) hasBaseCollision = true;
+      const file = await fileHandle.getFile();
+      const headText = await file.slice(0, 2048).text();
+      const existingChatId = this.parseFrontmatterChatId(headText);
+      if (chatId && existingChatId && existingChatId === chatId) {
+        sameChatBase = candidate;
+        break;
+      }
+    }
+
+    if (sameChatBase) {
+      return {
+        status: 'same_chat',
+        matchedFilename: `${sameChatBase}.md`,
+        safeNoteBase
+      };
+    }
+    if (hasBaseCollision) {
+      return {
+        status: 'name_collision',
+        existingFilename: `${safeNoteBase}.md`,
+        copyFilename: `${firstFreeBase || `${safeNoteBase} (${Date.now()})`}.md`,
+        safeNoteBase
+      };
+    }
+    return { status: 'none', safeNoteBase };
+  },
+
   // Probe vault folder before resolving assets so finalNoteBase matches both <Note>.md and assets/<Note>/
-  resolveUniqueObsidianNoteBase: async function (dirHandle, folder, safeNoteBase, chatId) {
+  resolveUniqueObsidianNoteBase: async function (dirHandle, folder, safeNoteBase, chatId, duplicatePolicy = 'overwrite') {
     let targetDir = dirHandle;
     const segments = String(folder || '').split('/').filter(Boolean);
     for (const seg of segments) {
@@ -978,7 +1042,7 @@ GemiBoost.Exporter = {
         targetDir = await targetDir.getDirectoryHandle(seg, { create: false });
       } catch (err) {
         if (err && err.name === 'NotFoundError') {
-          return safeNoteBase;
+          return { finalNoteBase: safeNoteBase, isUpdate: false };
         }
         throw err;
       }
@@ -991,7 +1055,7 @@ GemiBoost.Exporter = {
         fileHandle = await targetDir.getFileHandle(`${candidate}.md`, { create: false });
       } catch (err) {
         if (err && err.name === 'NotFoundError') {
-          return candidate;
+          return { finalNoteBase: candidate, isUpdate: false };
         }
         throw err;
       }
@@ -1000,10 +1064,12 @@ GemiBoost.Exporter = {
       const headText = await file.slice(0, 2048).text();
       const existingChatId = this.parseFrontmatterChatId(headText);
       if (chatId && existingChatId && existingChatId === chatId) {
-        return candidate;
+        if (duplicatePolicy !== 'copy') {
+          return { finalNoteBase: candidate, isUpdate: true };
+        }
       }
     }
-    return `${safeNoteBase} (${Date.now()})`;
+    return { finalNoteBase: `${safeNoteBase} (${Date.now()})`, isUpdate: false };
   },
 
   // Write assets first and the Markdown note last so Obsidian never indexes dangling links mid-write
@@ -1129,10 +1195,23 @@ GemiBoost.Exporter = {
       let useZipFallback = options.forceZipOnce || options.unsupportedDirectWrite
         ? true
         : (options.zipFallback !== undefined ? !!options.zipFallback : !!settings.obsidianZipFallback);
-      const vaultHandle = useBundleAssets && !useZipFallback ? (options.vaultHandle || null) : null;
+      // Use Direct Vault Write for both plain-text and bundled exports when a valid handle is available and ZIP fallback is inactive
+      let vaultHandle = !useZipFallback ? (options.vaultHandle || null) : null;
       if (useBundleAssets && !vaultHandle) {
         useZipFallback = true;
       }
+      const clearInvalidVaultBindingIfNeeded = async (errName) => {
+        if (errName !== 'NotFoundError' && errName !== 'NotAllowedError') return;
+        const isIncognito = typeof chrome !== 'undefined' && Boolean(chrome.extension?.inIncognitoContext);
+        try {
+          await GemiBoost.Storage?.ObsidianVault?.clearHandle?.();
+        } catch (e) {}
+        if (!isIncognito && GemiBoost.Storage?.saveExportSettings && settings) {
+          await new Promise((resolve) => {
+            GemiBoost.Storage.saveExportSettings({ ...settings, obsidianVaultDirName: '' }, resolve);
+          });
+        }
+      };
       const shouldCollectAssets = useBundleAssets && Boolean(GemiBoost.Assets && GemiBoost.Zip);
       const assetCollector = shouldCollectAssets ? GemiBoost.Assets.createCollector() : null;
 
@@ -1162,13 +1241,41 @@ GemiBoost.Exporter = {
       const folder = this.sanitizeFolderPath(rawFolder);
       const safeNoteBase = this.getObsidianNoteBase(rawTitle);
 
+      const duplicatePolicy =
+        options.duplicatePolicy === 'copy'
+          ? 'copy'
+          : options.duplicatePolicy === 'overwrite'
+            ? 'overwrite'
+            : (settings.obsidianDuplicatePolicy === 'copy' ? 'copy' : 'overwrite');
+
       let finalNoteBase = safeNoteBase;
+      let isUpdate = false;
       if (vaultHandle) {
         try {
-          finalNoteBase = await this.resolveUniqueObsidianNoteBase(vaultHandle, folder, safeNoteBase, chatId);
+          const resolved = await this.resolveUniqueObsidianNoteBase(
+            vaultHandle,
+            folder,
+            safeNoteBase,
+            chatId,
+            duplicatePolicy
+          );
+          finalNoteBase = resolved.finalNoteBase;
+          isUpdate = !!resolved.isUpdate;
         } catch (fsErr) {
-          if (!isAborted()) {
-            const name = fsErr && fsErr.name;
+          if (isAborted()) {
+            if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+              GemiBoost.UI.setObsidianButtonState('idle');
+            }
+            return;
+          }
+          const name = fsErr && fsErr.name;
+          if (!useBundleAssets) {
+            // Never trigger ZIP fallback in plain-text mode: clear invalid binding if needed and fall back to 6C URI export
+            await clearInvalidVaultBindingIfNeeded(name);
+            vaultHandle = null;
+            finalNoteBase = safeNoteBase;
+            isUpdate = false;
+          } else {
             if (name === 'NotFoundError') {
               await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'not_found', clearBinding: true });
             } else if (name === 'NotAllowedError') {
@@ -1179,11 +1286,11 @@ GemiBoost.Exporter = {
               console.error('[GemiBoost] Obsidian vault write error:', fsErr);
               await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'unknown', clearBinding: false });
             }
+            if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+              GemiBoost.UI.setObsidianButtonState('idle');
+            }
+            return;
           }
-          if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
-            GemiBoost.UI.setObsidianButtonState('idle');
-          }
-          return;
         }
         if (isAborted()) {
           if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
@@ -1300,9 +1407,42 @@ GemiBoost.Exporter = {
       if (vaultHandle) {
         try {
           await this.writeObsidianBundleToVault(vaultHandle, folder, finalNoteBase, markdown, zipEntries);
+
+          if (GemiBoost.UI && this._exportEpoch === runEpoch) {
+            GemiBoost.UI.hideExportProgressCard?.();
+            GemiBoost.UI.setToggleExportingState?.(false);
+            const pathLabel = folder ? `${vaultHandle.name}/${folder}` : vaultHandle.name;
+            const openUri = this.buildObsidianUri('open', [
+              ['vault', vaultHandle.name],
+              ['file', notePath]
+            ]);
+            GemiBoost.UI.showObsidianSavedToast?.({
+              pathLabel,
+              isUpdate,
+              onOpen: () => this.triggerObsidianUri(openUri)
+            });
+            if (GemiBoost.UI.setObsidianButtonState) {
+              const successMsg =
+                GemiBoost.I18n?.t('obsidianSuccessWithPath', [notePath], 'Exported to Obsidian ($1)') ||
+                `Exported to Obsidian (${notePath})`;
+              GemiBoost.UI.setObsidianButtonState('success', successMsg);
+              GemiBoost.UI.scheduleButtonReset?.('obsidian', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
+            }
+          }
+          return;
         } catch (writeErr) {
-          if (!isAborted()) {
-            const name = writeErr && writeErr.name;
+          if (isAborted()) {
+            if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+              GemiBoost.UI.setObsidianButtonState('idle');
+            }
+            return;
+          }
+          const name = writeErr && writeErr.name;
+          if (!useBundleAssets) {
+            // Never trigger ZIP fallback in plain-text mode: clear invalid binding if needed and fall through to 6C URI export
+            await clearInvalidVaultBindingIfNeeded(name);
+            vaultHandle = null;
+          } else {
             if (name === 'NotFoundError') {
               await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'not_found', clearBinding: true });
             } else if (name === 'NotAllowedError') {
@@ -1313,34 +1453,12 @@ GemiBoost.Exporter = {
               console.error('[GemiBoost] Obsidian vault write error:', writeErr);
               await this._handleVaultWriteFailure(settings, { title: rawTitle, folder }, { reason: 'unknown', clearBinding: false });
             }
-          }
-          if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
-            GemiBoost.UI.setObsidianButtonState('idle');
-          }
-          return;
-        }
-
-        if (GemiBoost.UI && this._exportEpoch === runEpoch) {
-          GemiBoost.UI.hideExportProgressCard?.();
-          GemiBoost.UI.setToggleExportingState?.(false);
-          const pathLabel = folder ? `${vaultHandle.name}/${folder}` : vaultHandle.name;
-          const openUri = this.buildObsidianUri('open', [
-            ['vault', vaultHandle.name],
-            ['file', notePath]
-          ]);
-          GemiBoost.UI.showObsidianSavedToast?.({
-            pathLabel,
-            onOpen: () => this.triggerObsidianUri(openUri)
-          });
-          if (GemiBoost.UI.setObsidianButtonState) {
-            const successMsg =
-              GemiBoost.I18n?.t('obsidianSuccessWithPath', [notePath], 'Exported to Obsidian ($1)') ||
-              `Exported to Obsidian (${notePath})`;
-            GemiBoost.UI.setObsidianButtonState('success', successMsg);
-            GemiBoost.UI.scheduleButtonReset?.('obsidian', GemiBoost.Config.TIMING.EXPORT_FEEDBACK_MS || 1200);
+            if (this._exportEpoch === runEpoch && GemiBoost.UI && GemiBoost.UI.setObsidianButtonState) {
+              GemiBoost.UI.setObsidianButtonState('idle');
+            }
+            return;
           }
         }
-        return;
       }
 
       // 6B. Obsidian ZIP fallback mode (flat structure without outer wrapper folder) when attachments exist

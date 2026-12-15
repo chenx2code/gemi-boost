@@ -123,6 +123,10 @@
     "message": "ノートと添付をここに保存",
     "description": "Obsidian 保管庫フォルダ紐付け済み時の説明。"
   },
+  "obsidianVaultBoundPlainDesc": {
+    "message": "ノートはここに直接保存",
+    "description": "テキスト出力時に Obsidian 保管庫フォルダ紐付け済みの場合の説明。"
+  },
   "obsidianVaultZipDesc": {
     "message": "Obsidian ZIP で出力",
     "description": "Obsidian ZIP 出力モード有効時の説明。"
@@ -142,6 +146,22 @@
   "obsidianVaultPlaceholder": {
     "message": "デフォルト",
     "description": "Obsidian 保管庫名入力欄のプレースホルダー。"
+  },
+  "obsidianDuplicatePolicyTitle": {
+    "message": "既存ノートがある場合",
+    "description": "同一会話の再エクスポート時の方針設定タイトル。"
+  },
+  "obsidianDuplicatePolicyDesc": {
+    "message": "同じフォルダへ再エクスポート時",
+    "description": "重複ノート方針が適用される場面の説明。"
+  },
+  "obsidianPolicyOverwrite": {
+    "message": "更新",
+    "description": "既存ノートを上書き更新するセグメント選択肢。"
+  },
+  "obsidianPolicyCopy": {
+    "message": "コピー",
+    "description": "別名コピーとして保存するセグメント選択肢。"
   },
   "autoSaveText": {
     "message": "変更は自動保存されます",
@@ -385,6 +405,26 @@
     "message": "ZIP を出力",
     "description": "Obsidian ZIP モード時の確定ボタン文言。"
   },
+  "obsidianConflictSameChatHint": {
+    "message": "この会話のノートが既にあります。更新またはコピー保存できます",
+    "description": "保存先フォルダに同一会話のノートが存在する場合のヒント文言。"
+  },
+  "obsidianConflictNameCollisionHint": {
+    "message": "同名のノートが既にあります。自動でコピーとして保存されます",
+    "description": "保存先フォルダに別ソースの同名ノートが存在する場合のヒント文言。"
+  },
+  "obsidianModalBtnUpdate": {
+    "message": "ノートを更新",
+    "description": "同一会話の既存ノートを上書き更新するメインボタン文言。"
+  },
+  "obsidianModalBtnUpdateAlt": {
+    "message": "既存を更新",
+    "description": "既定がコピーのときに既存ノートを更新するサブボタン文言。"
+  },
+  "obsidianModalBtnSaveCopy": {
+    "message": "コピーを保存",
+    "description": "連番付きコピーとして保存するボタン文言。"
+  },
   "obsidianDirectWriteUnsupportedToast": {
     "message": "このブラウザは保管庫フォルダへの保存に非対応のため、Obsidian ZIP で出力しました。",
     "description": "File System Access API 非対応ブラウザで自動的に Obsidian ZIP 出力へ切り替えた際の通知。"
@@ -392,6 +432,16 @@
   "obsidianSavedToVault": {
     "message": "$PATH$ に保存しました",
     "description": "Obsidian 保管庫へノートと添付ファイルを保存した際のトースト文言。",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "MyKnowledge/Gemini"
+      }
+    }
+  },
+  "obsidianUpdatedInVault": {
+    "message": "$PATH$ のノートを更新しました",
+    "description": "Obsidian 保管庫内の既存ノートを上書き更新した際のトースト文言。",
     "placeholders": {
       "path": {
         "content": "$1",

@@ -123,6 +123,10 @@
     "message": "Notes & attachments save here",
     "description": "Setting description for Obsidian Vault row when a vault directory is bound."
   },
+  "obsidianVaultBoundPlainDesc": {
+    "message": "Notes save directly here",
+    "description": "Setting description for Obsidian Vault row in plain-text mode when a vault directory is bound."
+  },
   "obsidianVaultZipDesc": {
     "message": "Exporting as Obsidian ZIP",
     "description": "Setting description for Obsidian Vault row when Obsidian ZIP mode is active."
@@ -142,6 +146,22 @@
   "obsidianVaultPlaceholder": {
     "message": "Default",
     "description": "Placeholder text for optional Obsidian vault name input."
+  },
+  "obsidianDuplicatePolicyTitle": {
+    "message": "When note exists",
+    "description": "Setting title for duplicate conversation export policy in Obsidian."
+  },
+  "obsidianDuplicatePolicyDesc": {
+    "message": "Same conversation in folder",
+    "description": "Setting description explaining when the duplicate policy applies."
+  },
+  "obsidianPolicyOverwrite": {
+    "message": "Update",
+    "description": "Segmented option to update the existing note for the same conversation."
+  },
+  "obsidianPolicyCopy": {
+    "message": "Copy",
+    "description": "Segmented option to save a numbered copy when exporting the same conversation again."
   },
   "autoSaveText": {
     "message": "Changes saved automatically",
@@ -385,6 +405,26 @@
     "message": "Export ZIP",
     "description": "Confirm button label in the Obsidian modal when exporting as an Obsidian ZIP package."
   },
+  "obsidianConflictSameChatHint": {
+    "message": "Already exported here — update it or save a copy",
+    "description": "Subtle hint below the vault field when the target folder already contains a note for this conversation."
+  },
+  "obsidianConflictNameCollisionHint": {
+    "message": "A note with this name exists — will save as a copy",
+    "description": "Subtle hint below the vault field when a note from a different source already uses the target filename."
+  },
+  "obsidianModalBtnUpdate": {
+    "message": "Update note",
+    "description": "Primary confirm button label when updating an existing note for the same conversation."
+  },
+  "obsidianModalBtnUpdateAlt": {
+    "message": "Update existing",
+    "description": "Secondary action button label to update the existing note when default policy is Copy."
+  },
+  "obsidianModalBtnSaveCopy": {
+    "message": "Save copy",
+    "description": "Action button label to save a new numbered copy of the note."
+  },
   "obsidianDirectWriteUnsupportedToast": {
     "message": "Direct folder save isn't supported in this browser — exported as Obsidian ZIP.",
     "description": "Toast notice shown when File System Access API is unavailable and export exports as Obsidian ZIP."
@@ -392,6 +432,16 @@
   "obsidianSavedToVault": {
     "message": "Saved to $PATH$",
     "description": "Toast title shown after directly saving note and attachments to the bound Obsidian vault.",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "MyKnowledge/Gemini"
+      }
+    }
+  },
+  "obsidianUpdatedInVault": {
+    "message": "Updated in $PATH$",
+    "description": "Toast title shown after updating an existing note in place in the bound Obsidian vault.",
     "placeholders": {
       "path": {
         "content": "$1",
