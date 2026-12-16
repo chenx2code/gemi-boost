@@ -963,7 +963,6 @@ body[data-theme="dark"],
   height: 40px;
   flex-shrink: 0;
   align-self: center;
-  margin-right: 4px;
   border-radius: 50%;
   display: flex;
   align-items: center;
