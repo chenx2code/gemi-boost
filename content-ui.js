@@ -2038,12 +2038,20 @@ GemiBoost.UI = {
 
     const bodyChildren = [];
     if (!isFallbackMode) {
-      const foldersToDisplay = Array.from(new Set([defaultFolder, ...(Array.isArray(historyFolders) ? historyFolders : [])]))
-        .filter(Boolean)
+      const seenFolders = new Set();
+      const foldersToDisplay = [defaultFolder, ...(Array.isArray(historyFolders) ? historyFolders : [])]
+        .map((f) => (typeof f === 'string' ? f.trim() : ''))
+        .filter((f) => {
+          if (!f) return false;
+          const key = f.toLowerCase();
+          if (seenFolders.has(key)) return false;
+          seenFolders.add(key);
+          return true;
+        })
         .slice(0, 5);
 
       let chipsRow = null;
-      if (foldersToDisplay.length > 0) {
+      if (foldersToDisplay.length > 1) {
         chipButtons = foldersToDisplay.map((f) => {
           const chip = createEl('button', {
             className: 'gemiboost-modal-chip',
