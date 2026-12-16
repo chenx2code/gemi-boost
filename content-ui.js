@@ -669,6 +669,7 @@ GemiBoost.UI = {
     }
 
     // Check if an existing button was attached to an invalid or off-screen container
+    // Note: Do not remove solely on width===0 because body.gemiboost-toc-open intentionally hides #gemiboost-toc-toggle
     if (toggleBtn) {
       const isMisplaced =
         toggleBtn.parentElement === document.body ||
@@ -680,6 +681,91 @@ GemiBoost.UI = {
       }
     }
 
+    const isHorizontalRowContainer = (el) => {
+      if (!el || el === document.body || el === document.documentElement) return false;
+      const style = window.getComputedStyle(el);
+      if (!style) return false;
+      const display = style.display;
+      if (display === 'flex' || display === 'inline-flex') {
+        return style.flexDirection === 'row';
+      }
+      if (display === 'grid' || display === 'inline-grid') {
+        const cols = (style.gridTemplateColumns || '').trim();
+        return (
+          (style.gridAutoFlow || '').includes('column') ||
+          (cols !== '' && cols !== 'none' && cols.split(/\s+/).length > 1)
+        );
+      }
+      return false;
+    };
+
+    const isVisibleTopBarBtn = (btn, requireRightHalf) => {
+      if (!btn || btn.id === toggleBtnId) return false;
+      if (btn.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) return false;
+      const rect = btn.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      if (rect.top < 0 || rect.top > 80) return false;
+      if (requireRightHalf && rect.right <= window.innerWidth / 2) return false;
+      return true;
+    };
+
+    // Tier 1: language-independent more_vert icon or conversation-actions-icon wrapper
+    // Tier 2: strict aria-label fallback (conversation && actions, explicitly excluding Share)
+    const pickBestKebabButton = (nodeList, requireRightHalf) => {
+      const moreVertCandidates = [];
+      const ariaCandidates = [];
+
+      for (const btn of nodeList) {
+        if (!isVisibleTopBarBtn(btn, requireRightHalf)) continue;
+
+        if (hasMoreVertIcon(btn) || Boolean(btn.closest('conversation-actions-icon'))) {
+          moreVertCandidates.push(btn);
+          continue;
+        }
+
+        const ariaLabel = (btn.getAttribute('aria-label') || '').toLowerCase();
+        if (ariaLabel.includes('share')) continue;
+
+        const isStrictActionLabel =
+          ariaLabel.includes('open menu for conversation actions') ||
+          (ariaLabel.includes('conversation') && ariaLabel.includes('actions')) ||
+          ariaLabel.includes('more options') ||
+          ariaLabel.includes('more actions');
+
+        if (isStrictActionLabel) {
+          ariaCandidates.push(btn);
+        }
+      }
+
+      const pool = moreVertCandidates.length > 0 ? moreVertCandidates : ariaCandidates;
+      if (pool.length === 0) return null;
+
+      // Prefer the rightmost visible candidate in the top bar
+      pool.sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right);
+      return pool[0];
+    };
+
+    // Walk up from kebabBtn to ensure we insert as a sibling inside a horizontal flex/grid row,
+    // never inside a single-button block wrapper where #gemiboost-toc-toggle would stack vertically.
+    const resolveHorizontalRowAnchor = (btn, boundaryEl) => {
+      const baseAnchor =
+        btn.closest('conversation-actions-icon') ||
+        btn.closest('gem-icon-button') ||
+        btn;
+
+      let cur = baseAnchor;
+      for (let depth = 0; depth < 4; depth++) {
+        const parent = cur.parentElement;
+        if (!parent || parent === document.body || parent === document.documentElement) break;
+        if (isHorizontalRowContainer(parent)) {
+          return cur;
+        }
+        if (boundaryEl && cur === boundaryEl) break;
+        cur = parent;
+      }
+      return baseAnchor;
+    };
+
     // 1. Primary: Search for conversation actions button within top bar containers
     let topBar = null;
     for (const selector of GemiBoost.Config.SELECTORS.TOP_BAR_CONTAINERS) {
@@ -689,56 +775,24 @@ GemiBoost.UI = {
 
     let kebabBtn = null;
     if (topBar) {
-      const topBarButtons = topBar.querySelectorAll('button, [role="button"]');
-      for (let btn of topBarButtons) {
-        const ariaLabel = (btn.getAttribute('aria-label') || '').toLowerCase();
-        if (ariaLabel.includes('conversation') || ariaLabel.includes('actions') || hasMoreVertIcon(btn)) {
-          const rect = btn.getBoundingClientRect();
-          if (rect.top >= 0 && rect.top <= 80) {
-            kebabBtn = btn;
-            break;
-          }
-        }
-      }
+      kebabBtn = pickBestKebabButton(topBar.querySelectorAll('button, [role="button"]'), false);
     }
 
-    // 2. Secondary fallback: Search globally, but strictly exclude message & chat scroll content
+    // 2. Secondary fallback: Search globally on the right half of the top bar
     if (!kebabBtn) {
-      const buttons = document.querySelectorAll('button, [role="button"]');
-      for (let btn of buttons) {
-        if (btn.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) {
-          continue;
-        }
-
-        const ariaLabel = (btn.getAttribute('aria-label') || '').toLowerCase();
-        const isActionBtn =
-          ariaLabel.includes('open menu for conversation actions') ||
-          (ariaLabel.includes('conversation') && ariaLabel.includes('actions')) ||
-          hasMoreVertIcon(btn);
-
-        if (isActionBtn) {
-          const rect = btn.getBoundingClientRect();
-          if (rect.top >= 0 && rect.top <= 80 && rect.right > window.innerWidth / 2) {
-            kebabBtn = btn;
-            break;
-          }
-        }
-      }
+      kebabBtn = pickBestKebabButton(document.querySelectorAll('button, [role="button"]'), true);
     }
 
-    // 3. If kebab button is found, insert before it
+    // 3. If kebab button is found, pin toggle button immediately before its horizontal-row anchor
     if (kebabBtn) {
-      const targetIconWrapper =
-        kebabBtn.closest('conversation-actions-icon') ||
-        kebabBtn.closest('gem-icon-button') ||
-        kebabBtn;
-
-      if (targetIconWrapper && targetIconWrapper.parentElement) {
-        if (!targetIconWrapper.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) {
+      const targetAnchor = resolveHorizontalRowAnchor(kebabBtn, topBar);
+      if (targetAnchor && targetAnchor.parentElement) {
+        if (!targetAnchor.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) {
           if (!toggleBtn) toggleBtn = this.buildButtonElement(onClick);
-          if (toggleBtn.parentElement !== targetIconWrapper.parentElement) {
+          const parent = targetAnchor.parentElement;
+          if (toggleBtn.parentElement !== parent || toggleBtn.nextElementSibling !== targetAnchor) {
             toggleBtn.classList.add('gemiboost-native-btn');
-            targetIconWrapper.parentElement.insertBefore(toggleBtn, targetIconWrapper);
+            parent.insertBefore(toggleBtn, targetAnchor);
           }
           this._syncToggleExportRing();
           return toggleBtn;
@@ -746,14 +800,19 @@ GemiBoost.UI = {
       }
     }
 
-    // 4. If kebab button not found, insert into top toolbar container
+    // 4. Fallback if kebab button not found yet: append to a horizontal top toolbar container
+    // (appendChild keeps it on the right side instead of flashing at firstChild on the far left)
     for (const selector of GemiBoost.Config.SELECTORS.TOP_BAR_ACTIONS) {
       const topBarActions = document.querySelector(selector);
-      if (topBarActions && topBarActions.querySelectorAll('button, [role="button"]').length > 0) {
+      if (
+        topBarActions &&
+        isHorizontalRowContainer(topBarActions) &&
+        topBarActions.querySelectorAll('button, [role="button"]').length > 0
+      ) {
         if (!toggleBtn) toggleBtn = this.buildButtonElement(onClick);
         if (toggleBtn.parentElement !== topBarActions) {
           toggleBtn.classList.add('gemiboost-native-btn');
-          topBarActions.insertBefore(toggleBtn, topBarActions.firstChild);
+          topBarActions.appendChild(toggleBtn);
         }
         this._syncToggleExportRing();
         return toggleBtn;
