@@ -406,7 +406,7 @@
     "description": "Obsidian ZIP 模式下視窗主確認按鈕文字。"
   },
   "obsidianConflictSameChatHint": {
-    "message": "該資料夾已有此對話的筆記，可更新或另存副本",
+    "message": "此對話已以該標題儲存在該資料夾",
     "description": "目標資料夾已存在目前對話筆記時的提示文字。"
   },
   "obsidianConflictNameCollisionHint": {

@@ -406,7 +406,7 @@
     "description": "Obsidian ZIP 模式下弹窗主确认按钮文案。"
   },
   "obsidianConflictSameChatHint": {
-    "message": "该目录已有此对话的笔记，可更新或另存副本",
+    "message": "此对话已以该标题保存在该目录",
     "description": "目标目录已存在当前对话笔记时的轻提示。"
   },
   "obsidianConflictNameCollisionHint": {

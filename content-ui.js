@@ -450,7 +450,7 @@ GemiBoost.UI = {
       obsidianConflictSameChatHint: t(
         'obsidianConflictSameChatHint',
         null,
-        'Already exported here — update it or save a copy'
+        'This chat is already saved here with this title'
       ),
       obsidianConflictNameCollisionHint: t(
         'obsidianConflictNameCollisionHint',

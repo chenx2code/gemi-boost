@@ -406,7 +406,7 @@
     "description": "Obsidian ZIP モード時の確定ボタン文言。"
   },
   "obsidianConflictSameChatHint": {
-    "message": "この会話のノートが既にあります。更新またはコピー保存できます",
+    "message": "この会話は同じタイトルでここに保存済みです",
     "description": "保存先フォルダに同一会話のノートが存在する場合のヒント文言。"
   },
   "obsidianConflictNameCollisionHint": {

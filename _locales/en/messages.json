@@ -406,7 +406,7 @@
     "description": "Confirm button label in the Obsidian modal when exporting as an Obsidian ZIP package."
   },
   "obsidianConflictSameChatHint": {
-    "message": "Already exported here — update it or save a copy",
+    "message": "This chat is already saved here with this title",
     "description": "Subtle hint below the vault field when the target folder already contains a note for this conversation."
   },
   "obsidianConflictNameCollisionHint": {
