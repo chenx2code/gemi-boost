@@ -632,5 +632,13 @@
   "exportPackingZip": {
     "message": "Building ZIP archive…",
     "description": "Progress text shown while packaging exported files into a ZIP archive."
+  },
+  "obsidianFallbackLearnMore": {
+    "message": "Learn more",
+    "description": "Action link text on the Obsidian fallback notification to open the troubleshooting guide."
+  },
+  "obsidianGuideTooltip": {
+    "message": "Obsidian export guide",
+    "description": "Tooltip and accessible label for the Obsidian guide help icon button in settings."
   }
 }

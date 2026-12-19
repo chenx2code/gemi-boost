@@ -632,5 +632,13 @@
   "exportPackingZip": {
     "message": "ZIP を作成中…",
     "description": "ZIP アーカイブ作成中の進捗表示テキスト。"
+  },
+  "obsidianFallbackLearnMore": {
+    "message": "詳しく見る",
+    "description": "Obsidian 保存失敗通知からトラブルシューティングガイドを開くリンク文言。"
+  },
+  "obsidianGuideTooltip": {
+    "message": "Obsidian エクスポートガイド",
+    "description": "拡張設定の Obsidian ガイドヘルプアイコンのツールチップおよびアクセシブルラベル。"
   }
 }

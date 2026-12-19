@@ -493,6 +493,7 @@ GemiBoost.UI = {
       ),
       obsidianFallbackZipOnce: t('obsidianFallbackZipOnce', null, 'Download ZIP once'),
       obsidianFallbackAlwaysZip: t('obsidianFallbackAlwaysZip', null, 'Always use ZIP'),
+      obsidianFallbackLearnMore: t('obsidianFallbackLearnMore', null, 'Learn more'),
       cancelBtn: t('cancelBtn', null, 'Cancel'),
       confirmExportBtn: t('confirmExportBtn', null, 'Export'),
       closeTitle: t('closeTitle', null, 'Close'),
@@ -1472,6 +1473,7 @@ GemiBoost.UI = {
       subMessage = '',
       linkText = '',
       linkHref = '',
+      onLinkClick = null,
       actions = [],
       durationMs = 0
     } = options;
@@ -1488,7 +1490,8 @@ GemiBoost.UI = {
     }
 
     const normalizedActions = Array.isArray(actions) ? actions : [];
-    const hasValidLink = Boolean(linkText && linkHref && /^https?:\/\//i.test(linkHref));
+    const hasLinkClick = typeof onLinkClick === 'function';
+    const hasValidLink = Boolean(linkText && (hasLinkClick || (linkHref && /^https?:\/\//i.test(linkHref))));
     const isCapsule = !subMessage && !hasValidLink && normalizedActions.length <= 1;
 
     const iconEl = iconName
@@ -1570,23 +1573,39 @@ GemiBoost.UI = {
       if (hasValidLink || normalizedActions.length > 0) {
         const footerChildren = [];
         if (hasValidLink) {
-          footerChildren.push(
-            createEl(
-              'a',
+          if (hasLinkClick) {
+            const linkBtn = createEl(
+              'button',
               {
                 className: 'gb-action-toast-link',
-                attrs: {
-                  href: linkHref,
-                  target: '_blank',
-                  rel: 'noopener noreferrer'
-                }
+                attrs: { type: 'button' }
               },
               [
                 createEl('span', { text: linkText }),
                 createSvgIcon('externalLink', { width: '11', height: '11' })
               ]
-            )
-          );
+            );
+            linkBtn.addEventListener('click', () => onLinkClick());
+            footerChildren.push(linkBtn);
+          } else {
+            footerChildren.push(
+              createEl(
+                'a',
+                {
+                  className: 'gb-action-toast-link',
+                  attrs: {
+                    href: linkHref,
+                    target: '_blank',
+                    rel: 'noopener noreferrer'
+                  }
+                },
+                [
+                  createEl('span', { text: linkText }),
+                  createSvgIcon('externalLink', { width: '11', height: '11' })
+                ]
+              )
+            );
+          }
         } else {
           footerChildren.push(createEl('span'));
         }
@@ -1710,8 +1729,16 @@ GemiBoost.UI = {
       tone: 'warning',
       message: titleMessage,
       subMessage: strings.obsidianFallbackSubMessage,
-      linkText: 'Learn more',
-      linkHref: 'https://github.com/chenx2code/gemi-boost/blob/master/docs/obsidian-export.md',
+      linkText: strings.obsidianFallbackLearnMore,
+      onLinkClick: () => {
+        try {
+          if (typeof chrome !== 'undefined' && chrome.runtime?.id && typeof chrome.runtime.sendMessage === 'function') {
+            chrome.runtime.sendMessage({ type: 'OPEN_OBSIDIAN_GUIDE', reason }, () => {
+              void chrome.runtime?.lastError;
+            });
+          }
+        } catch (e) {}
+      },
       durationMs: 0,
       actions: [
         ...(typeof onAlwaysZip === 'function'

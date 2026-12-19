@@ -53,6 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const duplicatePolicyBtns = duplicatePolicyGroup
     ? Array.from(duplicatePolicyGroup.querySelectorAll('.m3-segmented-btn'))
     : [];
+  const obsidianGuideBtn = document.getElementById('obsidianGuideBtn');
   const statusIndicator = document.getElementById('statusIndicator');
   const statusText = document.getElementById('statusText');
   const repoLink = document.getElementById('repoLink');
@@ -695,4 +696,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   });
+  if (obsidianGuideBtn) {
+    obsidianGuideBtn.addEventListener('click', () => {
+      try {
+        if (typeof chrome !== 'undefined' && chrome.tabs?.create && chrome.runtime?.getURL) {
+          Promise.resolve(chrome.tabs.create({ url: chrome.runtime.getURL('obsidian-guide.html') })).catch(() => {});
+        }
+      } catch (e) {}
+    });
+  }
 });

@@ -632,5 +632,13 @@
   "exportPackingZip": {
     "message": "正在打包 ZIP…",
     "description": "打包生成 ZIP 压缩包阶段的进度提示文案。"
+  },
+  "obsidianFallbackLearnMore": {
+    "message": "了解更多",
+    "description": "Obsidian 写入失败提示条中打开排查指南的链接文案。"
+  },
+  "obsidianGuideTooltip": {
+    "message": "Obsidian 导出指南",
+    "description": "扩展设置中 Obsidian 指南问号图标按钮的悬停提示及无障碍标签。"
   }
 }

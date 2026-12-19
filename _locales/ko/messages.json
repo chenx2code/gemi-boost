@@ -632,5 +632,13 @@
   "exportPackingZip": {
     "message": "ZIP 파일 생성 중…",
     "description": "ZIP 압축 파일 생성 단계의 진행 상태 안내 문구."
+  },
+  "obsidianFallbackLearnMore": {
+    "message": "자세히 알아보기",
+    "description": "Obsidian 저장 실패 알림에서 문제 해결 가이드를 여는 링크 문구."
+  },
+  "obsidianGuideTooltip": {
+    "message": "Obsidian 내보내기 가이드",
+    "description": "확장 설정의 Obsidian 가이드 도움말 아이콘 버튼 툴팁 및 접근성 레이블."
   }
 }
