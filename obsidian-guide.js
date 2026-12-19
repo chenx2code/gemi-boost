@@ -175,7 +175,9 @@
       }
       const token = match[0];
       if (token.startsWith('**') && token.endsWith('**')) {
-        parent.appendChild(createEl('strong', { text: token.slice(2, -2) }));
+        const strong = createEl('strong');
+        appendRichText(strong, token.slice(2, -2));
+        parent.appendChild(strong);
       } else if (token.startsWith('`') && token.endsWith('`')) {
         parent.appendChild(createEl('code', { text: token.slice(1, -1) }));
       }
@@ -205,6 +207,7 @@
       themeToLightAria: 'Switch to light theme',
       copyEmailAria: 'Copy email address',
       copyToastText: 'Copied: cx2dev@outlook.com',
+      feedbackLabel: 'Still stuck? Contact',
       bannerJumpLabel: 'Jump to fix',
       bannerCloseAria: 'Dismiss notice',
       reasonNotices: {
@@ -291,7 +294,8 @@
             '**Offline images (Google-hosted)**: Gemini-generated images (and some Google-hosted uploaded images) require one-time read access. Open **GemiBoost settings**, go to **Export Preferences → Attachments (ZIP)**, and click **Allow**. Without this permission, images are skipped and kept as external links.',
             '**Canvas artifacts (`.md` & `.html`)**: Document/text Canvases are saved as Markdown (`.md`) and embedded directly. Interactive code or web preview Canvases are exported as standalone `.html` files inside `assets/<Note>/`.',
             '**Viewing `.html` Canvas in Obsidian**: In Obsidian **Settings → Files and links**, turn on **Show all file types** so `.html` files appear in your Vault index. To render interactive HTML pages directly inside Obsidian, install the community plugin **Local Web Page Viewer** (or open `.html` files in your browser).',
-            '**Google Drive & Workspace links**: Referenced Google Drive, Docs, Sheets, and Slides files are cloud links and are preserved as references rather than downloaded locally.'
+            '**Google Drive & Workspace links**: Referenced Google Drive, Docs, Sheets, and Slides files are cloud links and are preserved as references rather than downloaded locally.',
+            '**Attachment size limits**: To keep your browser responsive, individual attachments are capped at **80 MB** and total attachments per export at **400 MB** (both Direct Vault Write and Obsidian ZIP). Oversized items are skipped and kept as fallback notices/links.'
           ]
         },
         {
@@ -303,7 +307,7 @@
               id: 'faq-icloud',
               q: 'Why is my macOS iCloud Vault or Windows system folder blocked?',
               paragraphs: [
-                'Chromium browsers enforce the `kBlockAllChildren` security policy on protected locations — including macOS iCloud Drive (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`), the `~/Library` hierarchy, Windows system/program directories, and drive roots. On macOS, iCloud folders may also appear greyed out when choosing a folder.'
+                'Chromium browsers enforce strict security restrictions on protected locations — including macOS iCloud Drive (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`), the `~/Library` hierarchy, Windows system/program directories, and drive roots. On macOS, iCloud folders may also appear greyed out when choosing a folder.'
               ],
               bullets: [
                 '**Option A — Keep iCloud sync**: Do not move your Vault just for browser extensions. Click **Download ZIP once** or **Always use ZIP** on the notification, then extract the flat **Obsidian ZIP** straight into your iCloud Vault note folder.',
@@ -314,7 +318,7 @@
               id: 'faq-moved',
               q: 'What if my bound Vault folder was moved, deleted, or I want to switch Vaults?',
               paragraphs: [
-                'When a bound folder is missing (`not_found`), GemiBoost automatically clears the stale binding and offers **Obsidian ZIP** so your current export still completes cleanly.',
+                'When a bound folder is missing, GemiBoost automatically clears the stale binding and offers **Obsidian ZIP** so your current export still completes cleanly.',
                 'To switch to another Vault folder anytime, click `×` next to the Vault name in **GemiBoost settings**, or click **Change** in the Obsidian export dialog and pick the new folder.'
               ]
             },
@@ -374,6 +378,7 @@
       themeToLightAria: '切换到浅色模式',
       copyEmailAria: '复制邮箱地址',
       copyToastText: '已复制：cx2dev@outlook.com',
+      feedbackLabel: '问题未解决？联系',
       bannerJumpLabel: '定位到排查项',
       bannerCloseAria: '关闭提示',
       reasonNotices: {
@@ -460,7 +465,8 @@
             '**离线保存图片**：Gemini 生成图（以及部分由 Google 托管的上传图片）需授予图片域名读取权限。请打开 **GemiBoost 扩展设置**，在**导出偏好 → 打包附件 (ZIP)** 下方点击**允许**；未授权时图片将被跳过并仅保留外部链接。',
             '**Canvas 导出格式**：文档型 Canvas 会保存为 `.md` 并直接嵌入笔记；代码或网页交互型 Canvas 会导出为独立的 `.html` 文件并保存在 `assets/<Note>/` 中。',
             '**在 Obsidian 中查看 `.html` Canvas**：请在 Obsidian 打开 **设置 → 文件与链接**，开启**检测所有类型文件**。如需在 Obsidian 内部直接预览交互网页，推荐安装社区插件 **Local Web Page Viewer**（或用系统浏览器打开）。',
-            '**Google Drive 云端文件**：对话中引用的 Google Drive、Docs、Sheets、Slides 属于云端协作资源，导出时仅保留原链接引用，不会本地下载。'
+            '**Google Drive 云端文件**：对话中引用的 Google Drive、Docs、Sheets、Slides 属于云端协作资源，导出时仅保留原链接引用，不会本地下载。',
+            '**附件体积上限**：为避免浏览器内存溢出，单个附件上限为 **80 MB**，单次导出累计附件上限为 **400 MB**（本地 Vault 直写与 Obsidian ZIP 均适用）；超出部分会自动跳过并在笔记中保留提示或原链接。'
           ]
         },
         {
@@ -472,7 +478,7 @@
               id: 'faq-icloud',
               q: '为什么 macOS iCloud 仓库或 Windows 系统目录无法直接写入？',
               paragraphs: [
-                'Chromium 内核浏览器会对受保护路径执行 `kBlockAllChildren` 安全拦截策略，包括 macOS iCloud Drive（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）、`~/Library` 层级、Windows 系统/程序目录及磁盘根目录。在 macOS 选择目录时，iCloud 文件夹也可能会呈灰不可选。'
+                'Chromium 内核浏览器会对受保护路径执行严格的安全拦截策略，包括 macOS iCloud Drive（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）、`~/Library` 层级、Windows 系统/程序目录及磁盘根目录。在 macOS 选择目录时，iCloud 文件夹也可能会呈灰不可选。'
               ],
               bullets: [
                 '**选择 A — 保留 iCloud 多端同步**：不要为了扩展去迁移 iCloud 仓库。在提示条中点击**本次下载 ZIP**或**以后默认用 ZIP**，将扁平结构的 Obsidian ZIP 解压后直接拖入 iCloud 仓库对应的笔记文件夹即可。',
@@ -483,7 +489,7 @@
               id: 'faq-moved',
               q: '绑定的仓库文件夹被移动、删除，或想更换仓库怎么办？',
               paragraphs: [
-                '当检测到原绑定目录不存在（`not_found`）时，GemiBoost 会自动清除旧绑定，并通过提示条引导你使用 Obsidian ZIP 完成本次导出。',
+                '当检测到原绑定目录不存在时，GemiBoost 会自动清除旧绑定，并通过提示条引导你使用 Obsidian ZIP 完成本次导出。',
                 '如需主动换绑其他仓库，可在 **GemiBoost 扩展设置**中点击已绑定仓库名称旁的 `×`，或在导出窗口中点击**更换**重新选择文件夹。'
               ]
             },
@@ -494,7 +500,7 @@
                 '**Chrome 122+ 持久化权限**：成功绑定目录后，浏览器重启通常会自动记住读写权限，或在导出时弹出轻量级原地确认提示，无需重新浏览目录。',
                 '**权限被拒后**：写入阶段触发权限拒绝时插件会自动清除旧绑定；若是在导出窗口内弹出的授权框中点了拒绝，下次导出可在窗口内直接重选目录（或在 GemiBoost 扩展设置点 `×` 清除旧绑定）。',
                 '**浏览器不再弹窗时**：打开 `gemini.google.com`，点击地址栏最左侧的「查看网站信息」图标，将**文件编辑**权限改回允许。',
-                '**无痕模式与静默纯文本重启降级**：无痕窗口不共享常规窗口的目录句柄与持久化权限；此外，若同时关闭了**每次导出前询问**与**导出附件**，浏览器重启后若尚未重新获得目录授权，将静默降级走 `obsidian://` 协议，不会打断你的静默导出流程。'
+                '**无痕模式与静默纯文本重启降级**：无痕窗口不共享常规窗口的目录访问权限与持久化权限；此外，若同时关闭了**每次导出前询问**与**导出附件**，浏览器重启后若尚未重新获得目录授权，将静默降级走 `obsidian://` 协议，不会打断你的静默导出流程。'
               ]
             },
             {
@@ -543,6 +549,7 @@
       themeToLightAria: '切換至淺色模式',
       copyEmailAria: '複製電子郵件地址',
       copyToastText: '已複製：cx2dev@outlook.com',
+      feedbackLabel: '問題未解決？聯繫',
       bannerJumpLabel: '定位到排查項目',
       bannerCloseAria: '關閉提示',
       reasonNotices: {
@@ -574,7 +581,7 @@
           tableHeaders: ['方式', '適用情境', '匯出結果'],
           tableRows: [
             [
-              '**本地 Vault 直寫**',
+              '**本地保管庫直寫**',
               '桌面端 Chromium 瀏覽器，已綁定一般本地保管庫資料夾',
               '直接寫入 `<Note>.md` 與 `./assets/<Note>/` 至目標資料夾，支援一鍵**在 Obsidian 中開啟**。'
             ],
@@ -589,7 +596,7 @@
               '透過剪貼簿中轉寫入含 YAML Frontmatter 的 Markdown，並開啟 Obsidian（需 Obsidian 1.7.2+）。'
             ]
           ],
-          treeCaption: '本地 Vault 直寫與 Obsidian ZIP 都會將筆記與附件整潔歸檔至目標筆記資料夾（如 `Gemini/`）：',
+          treeCaption: '本地保管庫直寫與 Obsidian ZIP 都會將筆記與附件整潔歸檔至目標筆記資料夾（如 `Gemini/`）：',
           treeCode:
             '<Obsidian Vault>/\n' +
             '└── Gemini/\n' +
@@ -609,7 +616,7 @@
           tocTitle: '重複匯出策略',
           heading: '3. 重複匯出策略（更新 vs 副本）',
           paragraphs: [
-            '在本地 Vault 直寫模式下，GemiBoost 會在筆記的 YAML Frontmatter 中嵌入 `chat_id`。再次匯出至同一資料夾時，會自動判斷 `<Note>.md` 是否屬於目前對話。',
+            '在本地保管庫直寫模式下，GemiBoost 會在筆記的 YAML Frontmatter 中嵌入 `chat_id`。再次匯出至同一資料夾時，會自動判斷 `<Note>.md` 是否屬於目前對話。',
             '你可在 GemiBoost 擴充功能設定的**已有筆記時**選擇預設策略（**更新** / **副本**），或在匯出視窗中單次切換：'
           ],
           bullets: [
@@ -626,10 +633,11 @@
           tocTitle: '附件與 Canvas',
           heading: '4. 附件、Canvas HTML 與雲端檔案',
           bullets: [
-            '**離線儲存圖片**：Gemini 生成圖片（及部分由 Google 代管的上傳圖片）需授予圖片網域讀取權限。請開啟 **GemiBoost 擴充功能設定**，在**匯出偏好 → 打包附件 (ZIP)** 下方點擊**允許**；未授權時將略過圖片並僅保留外部連結。',
+            '**離線儲存圖片**：Gemini 生成圖片（及部分由 Google 代管的上傳圖片）需授予圖片網域讀取權限。請開啟 **GemiBoost 擴充功能設定**，在**匯出偏好設定 → 打包附件 (ZIP)** 下方點擊**允許**；未授權時將略過圖片並僅保留外部連結。',
             '**Canvas 匯出格式**：文件型 Canvas 會存為 `.md` 並直接嵌入；程式碼或網頁互動型 Canvas 會匯出為獨立 `.html` 檔並存入 `assets/<Note>/`。',
             '**在 Obsidian 中檢視 `.html` Canvas**：請在 Obsidian 開啟**設定 → 檔案與連結**，啟用**偵測所有的副檔名**。若要在 Obsidian 內部直接預覽互動網頁，推薦安裝社群外掛 **Local Web Page Viewer**（或於系統瀏覽器開啟）。',
-            '**Google 雲端硬碟檔案**：對話中引用的 Google 雲端硬碟、Docs、Sheets、Slides 屬於雲端資源，匯出時僅保留連結參照，不會本地下載。'
+            '**Google 雲端硬碟檔案**：對話中引用的 Google 雲端硬碟、Docs、Sheets、Slides 屬於雲端資源，匯出時僅保留連結參照，不會本地下載。',
+            '**附件大小上限**：為避免瀏覽器記憶體溢位，單一附件上限為 **80 MB**，單次匯出累計附件上限為 **400 MB**（本地保管庫直寫與 Obsidian ZIP 皆適用）；超出項目會自動略過並於筆記中保留說明或原連結。'
           ]
         },
         {
@@ -641,18 +649,18 @@
               id: 'faq-icloud',
               q: '為何 macOS iCloud 保管庫或 Windows 系統目錄無法直接寫入？',
               paragraphs: [
-                'Chromium 核心瀏覽器會對受保護路徑套用 `kBlockAllChildren` 安全原則，涵蓋 macOS iCloud 雲碟（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）、`~/Library` 階層、Windows 系統/程式目錄及磁碟根目錄。在 macOS 選取目錄時，iCloud 資料夾也可能會呈現灰色無法選取。'
+                'Chromium 核心瀏覽器會對受保護路徑套用嚴格的安全原則，涵蓋 macOS iCloud 雲碟（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）、`~/Library` 階層、Windows 系統/程式目錄及磁碟根目錄。在 macOS 選取目錄時，iCloud 資料夾也可能會呈現灰色無法選取。'
               ],
               bullets: [
                 '**選項 A — 保留 iCloud 多裝置同步**：無需為了擴充功能搬移保管庫。於提示條點擊**本次下載 ZIP** 或**以後預設用 ZIP**，將扁平 Obsidian ZIP 解壓後直接拖入 iCloud 保管庫的筆記資料夾即可。',
-                '**選項 B — 啟用本地 Vault 直寫**：若不依賴 iCloud 同步（或誤選了 Windows 受保護根目錄），將保管庫建於或移至一般本地子目錄（如 `~/Documents/Obsidian/MyVault`）即可重新綁定直寫。'
+                '**選項 B — 啟用本地保管庫直寫**：若不依賴 iCloud 同步（或誤選了 Windows 受保護根目錄），將保管庫建於或移至一般本地子目錄（如 `~/Documents/Obsidian/MyVault`）即可重新綁定直寫。'
               ]
             },
             {
               id: 'faq-moved',
               q: '綁定的保管庫資料夾被移動、刪除，或想更換保管庫怎麼辦？',
               paragraphs: [
-                '偵測到原綁定資料夾遺失（`not_found`）時，GemiBoost 會自動清除失效綁定，並透過提示條提供 Obsidian ZIP 備援下載。',
+                '偵測到原綁定資料夾遺失時，GemiBoost 會自動清除失效綁定，並透過提示條提供 Obsidian ZIP 備援下載。',
                 '若要主動更換保管庫，可在 **GemiBoost 擴充功能設定**點擊保管庫名稱旁的 `×`，或在匯出視窗點擊**更換**另選資料夾。'
               ]
             },
@@ -663,14 +671,14 @@
                 '**Chrome 122+ 持久化權限**：成功綁定目錄後，瀏覽器重啟通常會記住讀寫權限，或在匯出時顯示一鍵重新授權提示，不需再次瀏覽尋找資料夾。',
                 '**權限遭拒後**：寫入階段遇到權限遭拒時會自動清除舊綁定；若是在匯出視窗內跳出的系統授權提示中按下拒絕，下次匯出可直接於匯出視窗重選目錄（或至 GemiBoost 擴充功能設定點 `×` 清除舊綁定）。',
                 '**瀏覽器不再跳出授權提示時**：前往 `gemini.google.com`，點擊網址列最左側的「查看網站資訊」圖示，將**檔案編輯**改回允許。',
-                '**無痕模式與靜默純文字重啟降級**：無痕視窗不會沿用一般視窗的目錄句柄；另外若同時關閉**每次匯出前詢問**與**匯出附件**，瀏覽器重啟後若尚未重新授予目錄權限，會自動靜默改走 `obsidian://` 協議，不會彈窗打斷。'
+                '**無痕模式與靜默純文字重啟降級**：無痕視窗不會沿用一般視窗的資料夾存取權限；另外若同時關閉**每次匯出前詢問**與**匯出附件**，瀏覽器重啟後若尚未重新授予目錄權限，會自動靜默改走 `obsidian://` 協議，不會彈窗打斷。'
               ]
             },
             {
               id: 'faq-images',
               q: '為什麼部分圖片、大型檔案或雲端檔案會被略過？',
               bullets: [
-                '**未授予圖片權限**：請於 **GemiBoost 擴充功能設定**的**匯出偏好 → 打包附件 (ZIP)** 下方點擊**允許**。',
+                '**未授予圖片權限**：請於 **GemiBoost 擴充功能設定**的**匯出偏好設定 → 打包附件 (ZIP)** 下方點擊**允許**。',
                 '**檔案大小上限**：單一附件超過 **80 MB**，或單次匯出總體積超過 **400 MB** 時，超出項目會被略過並保留說明與連結。',
                 '**Google 雲端檔案**：Google 雲端硬碟、Docs、Sheets、Slides 僅保留參照連結，不下載本地複本。'
               ]
@@ -687,7 +695,7 @@
               id: 'faq-empty',
               q: '對話沒有任何附件時，會建空的 `assets/` 資料夾或產生單檔 ZIP 嗎？',
               paragraphs: [
-                '不會。若對話沒有可下載附件：**本地 Vault 直寫**僅寫入 `<Note>.md` 而不會建立空的 `assets/` 目錄；**Obsidian ZIP** 或未綁定模式則會略過打包，改由 `obsidian://` 直接傳送筆記。'
+                '不會。若對話沒有可下載附件：**本地保管庫直寫**僅寫入 `<Note>.md` 而不會建立空的 `assets/` 目錄；**Obsidian ZIP** 或未綁定模式則會略過打包，改由 `obsidian://` 直接傳送筆記。'
               ]
             },
             {
@@ -712,6 +720,7 @@
       themeToLightAria: 'ライトテーマに切り替え',
       copyEmailAria: 'メールアドレスをコピー',
       copyToastText: 'コピーしました: cx2dev@outlook.com',
+      feedbackLabel: '解決しない場合はお問い合わせ',
       bannerJumpLabel: '対処法へ移動',
       bannerCloseAria: '通知を閉じる',
       reasonNotices: {
@@ -732,7 +741,7 @@
           steps: [
             'Gemini 画面で右側の**会話の目次**パネルを開き、上部バーの **Obsidian** アイコンをクリックします。',
             'エクスポート画面でノートタイトルと保存先フォルダ（既定：`Gemini`）を確認します。画像・音声・動画・ローカルファイル・Canvas をオフライン保存する場合は**添付ファイルを含める**にチェックを入れ、**フォルダ選択**からローカルの Obsidian 保管庫フォルダを一度紐付けます（テキストのみなら未チェックのまま進められます）。',
-            '**エクスポート**をクリックします。ローカル保管庫への直接保存後は、下部通知バーの **Obsidian で開く** からすぐに確認できます。**設定を記憶して次回から確認しない**にチェックを入れる（または GemiBoost 拡張設定で**毎回エクスポート前に確認**をオフにする）とワンクリックで静かに保存できます。'
+            '**エクスポート**をクリックします。ローカル保管庫への直接保存後は、下部通知バーの **Obsidian で開く** からすぐに確認できます。**設定を記憶して次回から確認しない**にチェックを入れる（または GemiBoost 拡張設定で**エクスポート前に確認**をオフにする）とワンクリックで静かに保存できます。'
           ]
         },
         {
@@ -798,7 +807,8 @@
             '**生成画像のオフライン保存**：Gemini が生成した画像（および一部の Google ホスト画像）の保存には画像ドメインへの読み取り許可が必要です。**GemiBoost 拡張設定**を開き、**エクスポート設定 → 添付ファイル (ZIP)** の下にある**許可**をクリックしてください（未許可時は外部リンクのままスキップされます）。',
             '**Canvas の出力形式**：ドキュメント系 Canvas は `.md` として保存・埋め込みされ、コードや Web プレビュー系の Canvas は `assets/<Note>/` に `.html` ファイルとして出力されます。',
             '**Obsidian で `.html` Canvas を表示**：Obsidian の **設定 → ファイルとリンク** で **すべてのファイル拡張子を認識** をオンにしてください。Obsidian タブ内で直接インタラクティブ HTML を表示したい場合は、コミュニティプラグイン **Local Web Page Viewer** の併用がおすすめです。',
-            '**Google ドライブ等のクラウドファイル**：Google ドライブ、ドキュメント、スプレッドシート、スライドはクラウド上のリンク参照として保持され、ローカルにはダウンロードされません。'
+            '**Google ドライブ等のクラウドファイル**：Google ドライブ、ドキュメント、スプレッドシート、スライドはクラウド上のリンク参照として保持され、ローカルにはダウンロードされません。',
+            '**添付ファイルのサイズ上限**：ブラウザの動作を安定させるため、1 ファイルあたり **80 MB**、1 回のエクスポート合計 **400 MB** まで対応しています（直接保存・Obsidian ZIP 共通）。上限を超えるファイルはスキップされ、注記またはリンクとして残ります。'
           ]
         },
         {
@@ -810,7 +820,7 @@
               id: 'faq-icloud',
               q: 'macOS の iCloud 保管庫や Windows のシステムフォルダに書き込めないのはなぜですか？',
               paragraphs: [
-                'Chromium 系ブラウザはセキュリティ方針（`kBlockAllChildren`）により、macOS の iCloud Drive（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）や `~/Library` 配下、Windows のシステム/プログラムフォルダやドライブ直下への書き込みを制限します。macOS ではピッカー上で iCloud フォルダがグレーアウトする場合もあります。'
+                'Chromium 系ブラウザはセキュリティ方針により、macOS の iCloud Drive（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）や `~/Library` 配下、Windows のシステム/プログラムフォルダやドライブ直下への書き込みを制限します。macOS ではピッカー上で iCloud フォルダがグレーアウトする場合もあります。'
               ],
               bullets: [
                 '**選択肢 A — iCloud 同期を維持する**：拡張機能のために保管庫を移動する必要はありません。通知バーの**今回のみ ZIP で保存**または**今後は常に ZIP を使用**を選び、フラット構成の Obsidian ZIP を解凍して iCloud 保管庫のノートフォルダへ入れてください。',
@@ -821,7 +831,7 @@
               id: 'faq-moved',
               q: '紐付けた保管庫フォルダを移動・削除した場合や変更したい場合は？',
               paragraphs: [
-                '元のフォルダが見つからない（`not_found`）場合、GemiBoost は古い紐付けを自動解除し、通知バーから Obsidian ZIP でそのまま保存できるようにします。',
+                '元のフォルダが見つからない場合、GemiBoost は古い紐付けを自動解除し、通知バーから Obsidian ZIP でそのまま保存できるようにします。',
                 '別の保管庫へ切り替えたいときは、**GemiBoost 拡張設定**で保管庫名の横にある `×` を押すか、エクスポート画面で**変更**をクリックして再選択してください。'
               ]
             },
@@ -832,7 +842,7 @@
                 '**Chrome 122+ の永続権限**：一度許可したローカル保管庫フォルダは、再起動後も権限が記憶されるか、フォルダを選び直さずに再認可ダイアログだけで復帰できます。',
                 '**権限が拒否された場合**：書き込み時に拒否されると古い紐付けは自動クリアされます。エクスポート画面内の確認ダイアログで拒否した場合は、次回エクスポート画面でそのまま再選択できます（GemiBoost 拡張設定の `×` でも解除可能です）。',
                 '**ブラウザが再確認を出さなくなった場合**：`gemini.google.com` のアドレスバー左端にある「サイト情報を表示」アイコンから、**ファイル編集**を「許可」に戻してください。',
-                '**シークレットモードとサイレント・テキスト保存のフォールバック**：シークレットウィンドウは通常ウィンドウの権限を引き継ぎません。また、**毎回エクスポート前に確認**と**添付ファイル**の両方がオフの状態でブラウザを再起動し未許可だった場合は、操作を妨げないよう自動的に `obsidian://` URI 方式へフォールバックします。'
+                '**シークレットモードとサイレント・テキスト保存のフォールバック**：シークレットウィンドウは通常ウィンドウの権限を引き継ぎません。また、**エクスポート前に確認**と**添付ファイル**の両方がオフの状態でブラウザを再起動し未許可だった場合は、操作を妨げないよう自動的に `obsidian://` URI 方式へフォールバックします。'
               ]
             },
             {
@@ -881,6 +891,7 @@
       themeToLightAria: '라이트 테마로 전환',
       copyEmailAria: '이메일 주소 복사',
       copyToastText: '복사됨: cx2dev@outlook.com',
+      feedbackLabel: '해결되지 않았나요? 문의',
       bannerJumpLabel: '해결 방법으로 이동',
       bannerCloseAria: '알림 닫기',
       reasonNotices: {
@@ -901,7 +912,7 @@
           steps: [
             'Gemini 화면에서 오른쪽 **대화 목차** 패널을 열고 상단 도구 모음의 **Obsidian** 아이콘을 클릭합니다.',
             '내보내기 창에서 노트 제목과 저장 폴더(기본값: `Gemini`)를 확인합니다. 이미지, 오디오, 동영상, 로컬 파일 및 Canvas를 오프라인으로 저장하려면 **첨부파일 포함**을 체크하고 **폴더 선택**을 눌러 로컬 Obsidian 보관함 폴더를 한 번 연결하세요(텍스트만 저장하려면 체크 해제 상태로 두면 됩니다).',
-            '**내보내기**를 클릭합니다. 연결된 보관함에 직접 저장된 후에는 하단 알림의 **Obsidian에서 열기**를 눌러 바로 확인할 수 있습니다. 내보내기 창에서 **설정을 기억하고 다시 묻지 않기**를 체크하거나 GemiBoost 확장 설정에서 **내보내기 전 항상 확인**을 끄면 다음부터 한 번에 무음 내보내기가 실행됩니다.'
+            '**내보내기**를 클릭합니다. 연결된 보관함에 직접 저장된 후에는 하단 알림의 **Obsidian에서 열기**를 눌러 바로 확인할 수 있습니다. 내보내기 창에서 **설정을 기억하고 다시 묻지 않기**를 체크하거나 GemiBoost 확장 설정에서 **내보내기 전 매번 확인**을 끄면 다음부터 한 번에 무음 내보내기가 실행됩니다.'
           ]
         },
         {
@@ -964,10 +975,11 @@
           tocTitle: '첨부파일 및 Canvas',
           heading: '4. 첨부파일, Canvas HTML 및 클라우드 파일',
           bullets: [
-            '**이미지 오프라인 저장**: Gemini 생성 이미지(및 일부 Google 호스팅 업로드 이미지)는 읽기 권한 허용이 필요합니다. **GemiBoost 확장 설정**을 열고 **내보내기 기본 설정 → 첨부파일 (ZIP)** 아래의 **허용**을 클릭하세요. 권한이 없으면 이미지는 건너뛰고 외부 링크로 유지됩니다.',
+            '**이미지 오프라인 저장**: Gemini 생성 이미지(및 일부 Google 호스팅 업로드 이미지)는 읽기 권한 허용이 필요합니다. **GemiBoost 확장 설정**을 열고 **내보내기 설정 → 첨부파일 (ZIP)** 아래의 **허용**을 클릭하세요. 권한이 없으면 이미지는 건너뛰고 외부 링크로 유지됩니다.',
             '**Canvas 내보내기 형식**: 문서형 Canvas는 `.md`로 저장되어 본문에 임베드되며, 코드·웹 미리보기형 Canvas는 `assets/<Note>/` 폴더에 독립 `.html` 파일로 저장됩니다.',
             '**Obsidian에서 `.html` Canvas 보기**: Obsidian **설정 → 파일 및 링크**에서 **모든 파일 확장명 인식**을 켜 주세요. Obsidian 내부 탭에서 바로 인터랙티브 HTML을 보려면 커뮤니티 플러그인 **Local Web Page Viewer** 설치를 권장합니다(또는 기본 브라우저로 열 수 있습니다).',
-            '**Google 드라이브 클라우드 파일**: Google 드라이브, Docs, Sheets, Slides 링크는 클라우드 참조로만 유지되며 로컬로 다운로드되지 않습니다.'
+            '**Google 드라이브 클라우드 파일**: Google 드라이브, Docs, Sheets, Slides 링크는 클라우드 참조로만 유지되며 로컬로 다운로드되지 않습니다.',
+            '**첨부파일 용량 제한**: 브라우저 메모리 안정성을 위해 단일 첨부파일은 최대 **80 MB**, 1회 내보내기 전체 첨부파일 합계는 최대 **400 MB**까지 지원됩니다(로컬 보관함 직접 쓰기 및 Obsidian ZIP 공통). 제한을 초과한 항목은 건너뛰고 노트에 안내 또는 원본 링크로 남습니다.'
           ]
         },
         {
@@ -979,7 +991,7 @@
               id: 'faq-icloud',
               q: 'macOS iCloud 보관함이나 Windows 시스템 폴더에 직접 저장할 수 없는 이유는 무엇인가요?',
               paragraphs: [
-                'Chromium 기반 브라우저는 보안 정책(`kBlockAllChildren`)에 따라 macOS iCloud Drive(`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`), `~/Library` 하위 경로, Windows 시스템/프로그램 폴더 및 드라이브 루트에 대한 직접 쓰기를 차단합니다. macOS에서는 폴더 선택 창에서 iCloud 폴더가 회색으로 비활성화될 수도 있습니다.'
+                'Chromium 기반 브라우저는 보안 정책에 따라 macOS iCloud Drive(`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`), `~/Library` 하위 경로, Windows 시스템/프로그램 폴더 및 드라이브 루트에 대한 직접 쓰기를 차단합니다. macOS에서는 폴더 선택 창에서 iCloud 폴더가 회색으로 비활성화될 수도 있습니다.'
               ],
               bullets: [
                 '**선택 A — iCloud 동기화 유지**: 확장 프로그램 때문에 보관함을 옮길 필요가 없습니다. 알림에서 **이번만 ZIP 다운로드** 또는 **앞으로 항상 ZIP 사용**을 선택한 뒤, 플랫 구조의 Obsidian ZIP을 압축 해제해 iCloud 보관함의 노트 폴더에 넣으세요.',
@@ -990,7 +1002,7 @@
               id: 'faq-moved',
               q: '연결된 보관함 폴더를 이동·삭제했거나 다른 보관함으로 바꾸고 싶으면 어떻게 하나요?',
               paragraphs: [
-                '원래 폴더를 찾을 수 없는 경우(`not_found`), GemiBoost가 기존 연결을 자동으로 해제하고 알림을 통해 Obsidian ZIP으로 안전하게 저장할 수 있도록 안내합니다.',
+                '원래 폴더를 찾을 수 없는 경우, GemiBoost가 기존 연결을 자동으로 해제하고 알림을 통해 Obsidian ZIP으로 안전하게 저장할 수 있도록 안내합니다.',
                 '직접 보관함을 바꾸려면 **GemiBoost 확장 설정**에서 보관함 이름 옆의 `×`를 누르거나, 내보내기 창에서 **변경**을 클릭해 새 폴더를 선택하세요.'
               ]
             },
@@ -999,23 +1011,23 @@
               q: '브라우저 재시작, 권한 거부 또는 시크릿 모드에서는 권한이 어떻게 동작하나요?',
               bullets: [
                 '**Chrome 122+ 영구 권한**: 한 번 연결한 로컬 폴더는 브라우저 재시작 후에도 권한이 유지되거나, 폴더를 다시 찾지 않고 간단한 재승인 창만으로 복구됩니다.',
-                '**권한이 거부된 경우**: 저장 중 권한 오류(`not_allowed`)가 발생하면 기존 연결이 자동 해제됩니다. 내보내기 창의 권한 요청에서 거부한 경우에는 다음 내보내기 창에서 바로 폴더를 다시 선택할 수 있습니다(또는 GemiBoost 확장 설정의 `×`로 초기화 가능).',
-                '**브라우저가 다시 묻지 않는 경우**: `gemini.google.com` 주소창 맨 왼쪽의「사이트 정보 보기」아이콘을 클릭해 **파일 편집** 권한을 허용으로 되돌리세요.',
-                '**시크릿 모드 및 무음 텍스트 재시작 폴백**: 시크릿 창은 일반 창의 폴더 권한을 공유하지 않습니다. 또한 **내보내기 전 항상 확인**과 **첨부파일**이 모두 꺼져 있는 상태에서 브라우저를 재시작해 권한이 활성화되지 않은 경우, 흐름을 방해하지 않고 자동으로 `obsidian://` URI 경로로 폴백합니다.'
+                '**권한이 거부된 경우**: 저장 중 권한 오류가 발생하면 기존 연결이 자동 해제됩니다. 내보내기 창의 권한 요청에서 거부한 경우에는 다음 내보내기 창에서 바로 폴더를 다시 선택할 수 있습니다(또는 GemiBoost 확장 설정의 `×`로 초기화 가능).',
+                '**브라우저가 다시 묻지 않는 경우**: `gemini.google.com` 주소창 맨 왼쪽의 "사이트 정보 보기" 아이콘을 클릭해 **파일 편집** 권한을 허용으로 되돌리세요.',
+                '**시크릿 모드 및 무음 텍스트 재시작 폴백**: 시크릿 창은 일반 창의 폴더 권한을 공유하지 않습니다. 또한 **내보내기 전 매번 확인**과 **첨부파일**이 모두 꺼져 있는 상태에서 브라우저를 재시작해 권한이 활성화되지 않은 경우, 흐름을 방해하지 않고 자동으로 `obsidian://` URI 경로로 폴백합니다.'
               ]
             },
             {
               id: 'faq-images',
               q: '일부 이미지, 대용량 파일 또는 드라이브 파일이 건너뛰어지는 이유는 무엇인가요?',
               bullets: [
-                '**이미지 권한 미허용**: **GemiBoost 확장 설정**의 **내보내기 기본 설정 → 첨부파일 (ZIP)** 아래에서 **허용**을 클릭하세요.',
+                '**이미지 권한 미허용**: **GemiBoost 확장 설정**의 **내보내기 설정 → 첨부파일 (ZIP)** 아래에서 **허용**을 클릭하세요.',
                 '**용량 제한**: 단일 첨부파일 **80 MB** 초과 또는 1회 내보내기 전체 합계 **400 MB**를 초과하면 브라우저 안정성을 위해 건너뛰고 대체 안내/링크로 남깁니다.',
                 '**Google 드라이브 클라우드 파일**: Google 드라이브 / Docs / Sheets / Slides 파일은 로컬로 내려받지 않고 링크 참조만 유지합니다.'
               ]
             },
             {
               id: 'faq-canvas',
-              q: '`.html` 형식의 Canvas가 Obsidian에 표시되지 않거나 열리지 않습니다.',
+              q: '`.html` 형식의 Canvas가 Obsidian에 표시되지 않거나 열리지 않으면 어떻게 하나요?',
               paragraphs: [
                 'Obsidian **설정 → 파일 및 링크**에서 **모든 파일 확장명 인식** 옵션을 켜 주세요.',
                 'Obsidian 탭 안에서 HTML 페이지를 바로 미리 보려면 커뮤니티 플러그인 **Local Web Page Viewer**를 설치해 사용하세요.'
@@ -1030,7 +1042,7 @@
             },
             {
               id: 'faq-open',
-              q: '「Obsidian에서 열기」가 반응하지 않거나 기타 쓰기 오류가 발생하면 어떻게 하나요?',
+              q: '"Obsidian에서 열기"가 반응하지 않거나 기타 쓰기 오류가 발생하면 어떻게 하나요?',
               bullets: [
                 '**Obsidian에서 열기 무반응**: 데스크톱용 Obsidian이 설치되어 있는지, 브라우저가 `obsidian://` 프로토콜 실행 프롬프트를 차단하지 않았는지, 그리고 **해당 보관함 폴더를 Obsidian 앱에서 한 번 이상 열어 등록했는지**(폴더 이름으로 보관함을 찾습니다) 확인하세요.',
                 '**기타 쓰기 오류**: 디스크 공간 부족, 다른 프로그램의 파일 잠금, OS 읽기 전용 권한 등이 원인일 수 있습니다. 알림의 **이번만 ZIP 다운로드** 또는 **앞으로 항상 ZIP 사용**을 눌러 안전하게 저장하세요.'
@@ -1334,6 +1346,11 @@
       copyBtn.setAttribute('title', strings.copyEmailAria);
     }
 
+    const feedbackLabelEl = document.getElementById('footerFeedbackLabel');
+    if (feedbackLabelEl) {
+      feedbackLabelEl.textContent = strings.feedbackLabel;
+    }
+
     renderLangMenuItems();
     renderReasonBanner(strings);
 
@@ -1464,7 +1481,7 @@
           });
 
           const summary = createEl('summary', {}, [
-            createEl('span', { className: 'faq-q', text: item.q }),
+            createRichEl('span', item.q, { className: 'faq-q' }),
             createSvg(
               {
                 class: 'faq-chevron',
@@ -1565,6 +1582,7 @@
   }
 
   function closeLangMenu(restoreFocus = false) {
+    lastTriggerWasKeyboard = false;
     const trigger = document.getElementById('langTriggerBtn');
     const popover = document.getElementById('langPopover');
     if (!trigger || !popover) return;
@@ -1720,6 +1738,13 @@
           currentLang = e.newValue;
           renderGuideContent();
         }
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      const hashId = (window.location.hash || '').replace(/^#/, '');
+      if (hashId && hashId.startsWith('faq-')) {
+        focusAndHighlightTarget(hashId, true);
       }
     });
   });
