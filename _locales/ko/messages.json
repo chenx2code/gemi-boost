@@ -640,5 +640,21 @@
   "obsidianGuideTooltip": {
     "message": "Obsidian 내보내기 가이드",
     "description": "확장 설정의 Obsidian 가이드 도움말 아이콘 버튼 툴팁 및 접근성 레이블."
+  },
+  "feedbackBtnTooltip": {
+    "message": "피드백 및 문의 (cx2dev@outlook.com)",
+    "description": "팝업 하단 피드백 이메일 아이콘 버튼의 툴팁."
+  },
+  "feedbackPopoverTitle": {
+    "message": "피드백 및 문의",
+    "description": "피드백 이메일 팝오버 제목 및 트리거 버튼의 접근성 레이블."
+  },
+  "feedbackCopyBtn": {
+    "message": "복사",
+    "description": "피드백 이메일 주소 복사 버튼 레이블."
+  },
+  "feedbackCopiedBtn": {
+    "message": "복사됨",
+    "description": "이메일 주소 복사 완료 후 임시 표시되는 확인 레이블."
   }
 }

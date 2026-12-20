@@ -705,4 +705,116 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (e) {}
     });
   }
+
+  // Feedback email popover (anchored above footer; isolated from #statusIndicator)
+  const FEEDBACK_EMAIL = 'cx2dev@outlook.com';
+  const feedbackBtn = document.getElementById('feedbackBtn');
+  const feedbackPopover = document.getElementById('feedbackPopover');
+  const feedbackCloseBtn = document.getElementById('feedbackCloseBtn');
+  const feedbackCopyBtn = document.getElementById('feedbackCopyBtn');
+  const feedbackCopyStatus = document.getElementById('feedbackCopyStatus');
+  const feedbackCopyLabel = t('feedbackCopyBtn', 'Copy');
+  const feedbackCopiedLabel = t('feedbackCopiedBtn', 'Copied');
+
+  let isFeedbackOpen = false;
+  let feedbackCopyTimer = null;
+
+  const setFeedbackPopoverOpen = (open, restoreFocus = false) => {
+    if (!feedbackPopover || !feedbackBtn) return;
+    isFeedbackOpen = Boolean(open);
+    feedbackPopover.classList.toggle('is-open', isFeedbackOpen);
+    feedbackPopover.setAttribute('aria-hidden', String(!isFeedbackOpen));
+    feedbackBtn.setAttribute('aria-expanded', String(isFeedbackOpen));
+    if (!isFeedbackOpen && restoreFocus) {
+      feedbackBtn.focus();
+    }
+  };
+
+  const copyFeedbackEmail = async () => {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(FEEDBACK_EMAIL);
+        return true;
+      }
+    } catch (e) {
+      // Fall through to execCommand fallback
+    }
+    const prevActive = document.activeElement;
+    let ta = null;
+    try {
+      ta = document.createElement('textarea');
+      ta.value = FEEDBACK_EMAIL;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      ta.style.pointerEvents = 'none';
+      document.body.appendChild(ta);
+      ta.select();
+      return document.execCommand('copy');
+    } catch (e) {
+      return false;
+    } finally {
+      if (ta && ta.parentNode) {
+        ta.parentNode.removeChild(ta);
+      }
+      if (prevActive && typeof prevActive.focus === 'function') {
+        prevActive.focus();
+      }
+    }
+  };
+
+  if (feedbackBtn && feedbackPopover) {
+    feedbackBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setFeedbackPopoverOpen(!isFeedbackOpen);
+    });
+
+    if (feedbackCloseBtn) {
+      feedbackCloseBtn.addEventListener('click', () => {
+        setFeedbackPopoverOpen(false, true);
+      });
+    }
+
+    if (feedbackCopyBtn) {
+      feedbackCopyBtn.addEventListener('click', async () => {
+        const ok = await copyFeedbackEmail();
+        if (!ok) return;
+        if (feedbackCopyTimer) clearTimeout(feedbackCopyTimer);
+        feedbackCopyBtn.classList.add('is-copied');
+        feedbackCopyBtn.textContent = feedbackCopiedLabel;
+        if (feedbackCopyStatus) {
+          feedbackCopyStatus.textContent = '';
+          // Re-set on next frame so repeated copies are announced by screen readers
+          requestAnimationFrame(() => {
+            if (feedbackCopyStatus && feedbackCopyBtn.classList.contains('is-copied')) {
+              feedbackCopyStatus.textContent = feedbackCopiedLabel;
+            }
+          });
+        }
+        feedbackCopyTimer = setTimeout(() => {
+          feedbackCopyBtn.classList.remove('is-copied');
+          feedbackCopyBtn.textContent = feedbackCopyLabel;
+          if (feedbackCopyStatus) feedbackCopyStatus.textContent = '';
+          feedbackCopyTimer = null;
+        }, 1800);
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!isFeedbackOpen) return;
+      if (!feedbackPopover.contains(e.target) && !feedbackBtn.contains(e.target)) {
+        setFeedbackPopoverOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isFeedbackOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        setFeedbackPopoverOpen(false, true);
+      }
+    });
+  }
 });

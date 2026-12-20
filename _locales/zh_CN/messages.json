@@ -640,5 +640,21 @@
   "obsidianGuideTooltip": {
     "message": "Obsidian 导出指南",
     "description": "扩展设置中 Obsidian 指南问号图标按钮的悬停提示及无障碍标签。"
+  },
+  "feedbackBtnTooltip": {
+    "message": "反馈与联系 (cx2dev@outlook.com)",
+    "description": "弹窗底部反馈邮箱图标按钮的悬停提示。"
+  },
+  "feedbackPopoverTitle": {
+    "message": "反馈与联系",
+    "description": "反馈邮箱气泡标题及触发按钮的无障碍标签。"
+  },
+  "feedbackCopyBtn": {
+    "message": "复制",
+    "description": "复制反馈邮箱按钮的默认文案。"
+  },
+  "feedbackCopiedBtn": {
+    "message": "已复制",
+    "description": "复制反馈邮箱成功后的临时确认文案。"
   }
 }
