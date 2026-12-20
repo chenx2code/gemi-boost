@@ -640,5 +640,21 @@
   "obsidianGuideTooltip": {
     "message": "Obsidian 匯出指南",
     "description": "擴充功能設定中 Obsidian 指南問號圖示按鈕的提示及無障礙標籤。"
+  },
+  "feedbackBtnTooltip": {
+    "message": "意見回饋與聯絡 (cx2dev@outlook.com)",
+    "description": "彈窗底部意見回饋電子郵件圖示按鈕的懸停提示。"
+  },
+  "feedbackPopoverTitle": {
+    "message": "意見回饋與聯絡",
+    "description": "意見回饋電子郵件氣泡標題及觸發按鈕的無障礙標籤。"
+  },
+  "feedbackCopyBtn": {
+    "message": "複製",
+    "description": "複製意見回饋電子郵件按鈕的預設文字。"
+  },
+  "feedbackCopiedBtn": {
+    "message": "已複製",
+    "description": "複製意見回饋電子郵件成功後的暫時確認文字。"
   }
 }
