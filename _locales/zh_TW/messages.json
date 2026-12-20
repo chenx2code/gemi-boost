@@ -288,7 +288,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "有 $COUNT$ 張圖片保留為外連網址，請開啟擴充功能設定並在「打包附件 (ZIP)」下方點擊「允許」以離線打包圖片。",
+    "message": "有 $COUNT$ 張圖片保留為外部連結，請開啟擴充功能設定並在「打包附件 (ZIP)」下方點擊「允許」以將圖片儲存至本機。",
     "description": "因缺少選填主機權限而跳過打包生成圖片時的提示列文字。",
     "placeholders": {
       "count": {

@@ -288,7 +288,7 @@
     }
   },
   "exportImagePermissionNotice": {
-    "message": "$COUNT$ 张图片保留为外链，请在扩展弹窗「打包附件 (ZIP)」下方点击「允许」以离线打包图片。",
+    "message": "$COUNT$ 张图片保留为外链，请在扩展设置「打包附件 (ZIP)」下方点击「允许」以保存图片至本地。",
     "description": "因缺少可选主机权限而跳过打包生成图时的提示条文案。",
     "placeholders": {
       "count": {
