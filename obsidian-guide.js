@@ -239,14 +239,14 @@
           tableHeaders: ['Mode', 'Best for', 'Output'],
           tableRows: [
             [
-              '**Direct Vault Write**',
+              '**Save Directly to Vault**',
               'Desktop Chromium browsers with a local Vault folder bound',
               'Writes `<Note>.md` and `./assets/<Note>/` directly into your chosen Vault folder, with one-click **Open in Obsidian**.'
             ],
             [
               '**Obsidian ZIP**',
               'macOS iCloud Vaults, protected folders, or browsers without folder write support',
-              'Downloads a flat `<Note>.zip` (no outer wrapper folder). Extract it straight into your target note folder for the same result.'
+              'Downloads `<Note>.zip` with no outer wrapper folder. Extract it straight into your target note folder for the exact same result.'
             ],
             [
               '**`obsidian://` URI**',
@@ -254,7 +254,7 @@
               'Copies Markdown with YAML Frontmatter to the clipboard and opens Obsidian via `obsidian://new` (Obsidian 1.7.2+).'
             ]
           ],
-          treeCaption: 'Both Direct Vault Write and Obsidian ZIP organize files inside your note folder (e.g., `Gemini/`) cleanly:',
+          treeCaption: 'Both Save Directly to Vault and Obsidian ZIP organize files inside your note folder (e.g., `Gemini/`) cleanly:',
           treeCode:
             '<Obsidian Vault>/\n' +
             '└── Gemini/\n' +
@@ -274,7 +274,7 @@
           tocTitle: 'Duplicate policy',
           heading: '3. Duplicate note policy (Update vs. Copy)',
           paragraphs: [
-            'When writing directly to a bound local Vault, GemiBoost embeds `chat_id` in the note\'s YAML Frontmatter. Re-exporting into the same note folder automatically recognizes whether an existing `<Note>.md` belongs to the current conversation or a different one.',
+            'All Obsidian exports embed `chat_id` in the note\'s YAML Frontmatter. When saving directly to a bound local Vault, re-exporting into the same note folder automatically recognizes whether an existing `<Note>.md` belongs to the current conversation or a different one.',
             'Choose your default behavior in GemiBoost settings under **When note exists** (`Update` / `Copy`), or switch per export in the export dialog:'
           ],
           bullets: [
@@ -295,7 +295,7 @@
             '**Canvas artifacts (`.md` & `.html`)**: Both document/text Canvases (`.md`) and interactive code/web Canvases (`.html`) are saved as standalone files inside `assets/<Note>/`; `.md` Canvases are referenced in the note via Obsidian embed syntax.',
             '**Viewing `.html` Canvas in Obsidian**: In Obsidian **Settings → Files and links**, turn on **Show all file types** so `.html` files appear in your Vault index. To render interactive HTML pages directly inside Obsidian, install the community plugin **Local Web Page Viewer** (or open `.html` files in your browser).',
             '**Google Drive & Workspace links**: Referenced Google Drive, Docs, Sheets, and Slides files are cloud links and are preserved as references rather than downloaded locally.',
-            '**Attachment size limits**: To keep your browser responsive, individual attachments are capped at **80 MB** and total attachments per export at **400 MB** (both Direct Vault Write and Obsidian ZIP). Oversized items are skipped and kept as fallback notices/links.'
+            '**Attachment size limits**: To keep your browser responsive, individual attachments are capped at **80 MB** and total attachments per export at **400 MB** (both Save Directly to Vault and Obsidian ZIP). Oversized items are skipped and kept as fallback notices/links.'
           ]
         },
         {
@@ -310,8 +310,8 @@
                 'Chromium browsers enforce strict security restrictions on protected locations — including macOS iCloud Drive (`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`), the `~/Library` hierarchy, Windows system/program directories, and drive roots. On macOS, iCloud folders may also appear greyed out when choosing a folder.'
               ],
               bullets: [
-                '**Option A — Keep iCloud sync**: Do not move your Vault just for browser extensions. Click **Download ZIP once** or **Always use ZIP** on the notification, then extract the flat **Obsidian ZIP** straight into your iCloud Vault note folder.',
-                '**Option B — Enable Direct Vault Write**: If you do not rely on iCloud Drive sync (or chose a protected Windows folder/drive root), place or move your Vault into a normal local subfolder (such as `~/Documents/Obsidian/MyVault`) and re-bind it.'
+                '**Option A — Keep iCloud sync**: Do not move your Vault just for browser extensions. Click **Download ZIP once** or **Always use ZIP** on the notification, then extract the **Obsidian ZIP** straight into your iCloud Vault note folder.',
+                '**Option B — Save directly to a local Vault**: If you do not rely on iCloud Drive sync (or chose a protected Windows folder/drive root), place or move your Vault into a normal local subfolder (such as `~/Documents/Obsidian/MyVault`) and re-bind it.'
               ]
             },
             {
@@ -353,7 +353,7 @@
               id: 'faq-empty',
               q: 'Does GemiBoost create empty `assets/` folders or 1-file ZIPs when a chat has no attachments?',
               paragraphs: [
-                'No. When a conversation has no downloadable attachments: **Direct Vault Write** saves `<Note>.md` cleanly without creating an empty `assets/` folder; **Obsidian ZIP** and unbound exports skip building a 1-file ZIP and transfer the note directly via `obsidian://`.'
+                'No. When a conversation has no downloadable attachments: **Save Directly to Vault** saves `<Note>.md` cleanly without creating an empty `assets/` folder; **Obsidian ZIP** and unbound exports skip building a 1-file ZIP and transfer the note directly via `obsidian://`.'
               ]
             },
             {
@@ -399,7 +399,7 @@
           steps: [
             '在 Gemini 页面打开右侧**对话目录**抽屉，点击顶部栏中的 **Obsidian** 图标。',
             '在导出窗口确认笔记标题与目标文件夹（默认 `Gemini`）。如需离线保存图片、音视频、本地文件与 Canvas，请勾选**包含附件**，并点击**选择目录**绑定一次本地 Obsidian 仓库根目录；若只需保存纯文本，保持不勾选即可。',
-            '点击**导出**。直写保存到本地仓库后，可点击底部提示条中的**在 Obsidian 中打开**立即查看；勾选导出窗口中的**记住设置，下次不再询问**（或在 GemiBoost 扩展设置关闭**每次导出前询问**），即可一键静默导出。'
+            '点击**导出**。直接保存到本地仓库后，可点击底部提示条中的**在 Obsidian 中打开**立即查看；勾选导出窗口中的**记住设置，下次不再询问**（或在 GemiBoost 扩展设置关闭**每次导出前询问**），即可一键静默导出。'
           ]
         },
         {
@@ -410,14 +410,14 @@
           tableHeaders: ['方式', '适用场景', '导出结果'],
           tableRows: [
             [
-              '**本地 Vault 直写**',
+              '**直接保存至本地仓库**',
               '桌面端 Chromium 浏览器，已绑定本地普通仓库目录',
               '直接写入 `<Note>.md` 与 `./assets/<Note>/` 到目标文件夹，支持一键**在 Obsidian 中打开**。'
             ],
             [
               '**Obsidian ZIP**',
-              'macOS iCloud 仓库、系统受限目录或不支持直写的浏览器',
-              '下载无外层目录的扁平 `<Note>.zip`，解压后直接拖入目标笔记文件夹即可，效果与直写一致。'
+              'macOS iCloud 仓库、系统受限目录或不支持直接保存至本地目录的浏览器',
+              '下载不套外层目录的 `<Note>.zip`，解压后直接拖入目标笔记文件夹即可，无需手动整理层级，效果与直接保存到仓库一致。'
             ],
             [
               '**`obsidian://` URI**',
@@ -425,7 +425,7 @@
               '通过剪贴板中转写入带 YAML Frontmatter 的 Markdown，并唤起 Obsidian（需 Obsidian 1.7.2+）。'
             ]
           ],
-          treeCaption: '本地 Vault 直写与 Obsidian ZIP 都会将笔记与附件整洁归档到你的笔记文件夹（如 `Gemini/`）中：',
+          treeCaption: '直接保存至本地仓库与 Obsidian ZIP 都会将笔记与附件整洁归档到你的笔记文件夹（如 `Gemini/`）中：',
           treeCode:
             '<Obsidian Vault>/\n' +
             '└── Gemini/\n' +
@@ -438,14 +438,14 @@
             '            ├── report.pdf\n' +
             '            └── canvas_demo.html',
           treeNote:
-            '与侧边栏常规「下载 Markdown (ZIP)」不同，**Obsidian ZIP** 采用扁平打包（压缩包根目录直接是 `<Note Title>.md` 和 `assets/<Note Title>/`，不套外层同名文件夹），解压后直接拖进 `<Obsidian Vault>/<笔记文件夹>/` 即可匹配路径。'
+            '与侧边栏常规「下载 Markdown (ZIP)」不同，**Obsidian ZIP** 不套外层同名文件夹（压缩包根目录直接是 `<Note Title>.md` 和 `assets/<Note Title>/`），解压后直接拖进 `<Obsidian Vault>/<笔记文件夹>/` 即可匹配路径。'
         },
         {
           id: 'duplicates',
           tocTitle: '重复导出策略',
           heading: '3. 重复导出策略（更新 vs 副本）',
           paragraphs: [
-            '在本地 Vault 直写模式下，GemiBoost 会在笔记的 YAML Frontmatter 中写入 `chat_id`。再次导出到同一文件夹时，插件会自动识别 `<Note>.md` 是否属于当前对话。',
+            '所有 Obsidian 导出均会在笔记的 YAML Frontmatter 中记录 `chat_id`。直接保存至本地仓库时，再次导出到同一文件夹会自动识别 `<Note>.md` 是否属于当前对话。',
             '你可以在 GemiBoost 扩展设置的**已有笔记时**中设置默认策略（**更新** / **副本**），或在每次导出窗口中单独选择：'
           ],
           bullets: [
@@ -466,7 +466,7 @@
             '**Canvas 导出格式**：文档型（`.md`）与代码/网页交互型（`.html`）Canvas 均会作为独立文件保存在 `assets/<Note>/` 中，其中 `.md` Canvas 在主笔记里以嵌入语法引用。',
             '**在 Obsidian 中查看 `.html` Canvas**：请在 Obsidian 打开 **设置 → 文件与链接**，开启**检测所有类型文件**。如需在 Obsidian 内部直接预览交互网页，推荐安装社区插件 **Local Web Page Viewer**（或用系统浏览器打开）。',
             '**Google Drive 云端文件**：对话中引用的 Google Drive、Docs、Sheets、Slides 属于云端协作资源，导出时仅保留原链接引用，不会本地下载。',
-            '**附件体积上限**：为避免浏览器内存溢出，单个附件上限为 **80 MB**，单次导出累计附件上限为 **400 MB**（本地 Vault 直写与 Obsidian ZIP 均适用）；超出部分会自动跳过并在笔记中保留提示或原链接。'
+            '**附件体积上限**：为避免浏览器内存溢出，单个附件上限为 **80 MB**，单次导出累计附件上限为 **400 MB**（直接保存至本地仓库与 Obsidian ZIP 均适用）；超出部分会自动跳过并在笔记中保留提示或原链接。'
           ]
         },
         {
@@ -481,8 +481,8 @@
                 'Chromium 内核浏览器会对受保护路径执行严格的安全拦截策略，包括 macOS iCloud Drive（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）、`~/Library` 层级、Windows 系统/程序目录及磁盘根目录。在 macOS 选择目录时，iCloud 文件夹也可能会呈灰不可选。'
               ],
               bullets: [
-                '**选择 A — 保留 iCloud 多端同步**：不要为了扩展去迁移 iCloud 仓库。在提示条中点击**本次下载 ZIP**或**以后默认用 ZIP**，将扁平结构的 Obsidian ZIP 解压后直接拖入 iCloud 仓库对应的笔记文件夹即可。',
-                '**选择 B — 启用本地 Vault 直写**：如果不依赖 iCloud 同步（或之前选择了 Windows 受保护根目录），可将仓库建在或移至普通本地子目录（如 `~/Documents/Obsidian/MyVault`）再绑定。'
+                '**选择 A — 保留 iCloud 多端同步**：不要为了扩展去迁移 iCloud 仓库。在提示条中点击**本次下载 ZIP**或**以后默认用 ZIP**，将 Obsidian ZIP 解压后直接拖入 iCloud 仓库对应的笔记文件夹即可。',
+                '**选择 B — 启用本地仓库直接保存**：如果不依赖 iCloud 同步（或之前选择了 Windows 受保护根目录），可将仓库建在或移至普通本地子目录（如 `~/Documents/Obsidian/MyVault`）再绑定。'
               ]
             },
             {
@@ -524,7 +524,7 @@
               id: 'faq-empty',
               q: '对话里没有任何附件时，会建空 `assets/` 目录或生成只有 1 个 `.md` 的 ZIP 吗？',
               paragraphs: [
-                '不会。若当前对话没有可下载的附件：在**本地 Vault 直写**模式下仅写入 `<Note>.md`，不会创建空的 `assets/` 文件夹；在 **Obsidian ZIP** 或未绑定模式下会直接跳过打包，改用 `obsidian://` 直接生成笔记，不产生单文件 ZIP。'
+                '不会。若当前对话没有可下载的附件：在**直接保存至本地仓库**模式下仅保存 `<Note>.md`，不会创建空的 `assets/` 文件夹；在 **Obsidian ZIP** 或未绑定模式下会直接跳过打包，改用 `obsidian://` 直接生成笔记，不产生单文件 ZIP。'
               ]
             },
             {
@@ -561,7 +561,7 @@
       },
       heroTitle: 'Obsidian 匯出指南',
       heroSubtitle:
-        '將 Google Gemini 對話（含圖片、音訊、影片、本地檔案與 Canvas）在瀏覽器本地儲存至 Obsidian 保管庫。',
+        '將 Google Gemini 對話（含圖片、音訊、影片、本機檔案與 Canvas）在瀏覽器本機儲存至 Obsidian 保管庫。',
       sections: [
         {
           id: 'quickstart',
@@ -569,34 +569,34 @@
           heading: '1. 快速開始',
           steps: [
             '在 Gemini 頁面開啟右側**對話目錄**側邊欄，點擊頂部工具列中的 **Obsidian** 圖示。',
-            '在匯出視窗確認筆記標題與目標資料夾（預設 `Gemini`）。若要離線儲存圖片、音訊、影片、本地檔案與 Canvas，請勾選**包含附件**，並點擊**選擇資料夾**綁定一次本地 Obsidian 保管庫根目錄；若僅需純文字匯出，維持不勾選即可。',
-            '點擊**匯出**。直寫儲存至本地保管庫後，可點擊底部提示條上的**在 Obsidian 中開啟**立即檢視；勾選匯出視窗中的**記住設定，下次不再詢問**（或在 GemiBoost 擴充功能設定關閉**每次匯出前詢問**），即可一鍵靜默匯出。'
+            '在匯出視窗確認筆記標題與目標資料夾（預設 `Gemini`）。若要離線儲存圖片、音訊、影片、本機檔案與 Canvas，請勾選**包含附件**，並點擊**選擇資料夾**綁定一次本機 Obsidian 保管庫根目錄；若僅需純文字匯出，維持不勾選即可。',
+            '點擊**匯出**。直接儲存至本機保管庫後，可點擊底部提示條上的**在 Obsidian 中開啟**立即檢視；勾選匯出視窗中的**記住設定，下次不再詢問**（或在 GemiBoost 擴充功能設定關閉**每次匯出前詢問**），即可一鍵靜默匯出。'
           ]
         },
         {
           id: 'modes',
           tocTitle: '匯出方式與結構',
           heading: '2. 匯出方式與目錄結構',
-          intro: '依是否匯出附件及是否已綁定本地保管庫資料夾，GemiBoost 提供三種匯出方式：',
+          intro: '依是否匯出附件及是否已綁定本機保管庫資料夾，GemiBoost 提供三種匯出方式：',
           tableHeaders: ['方式', '適用情境', '匯出結果'],
           tableRows: [
             [
-              '**本地保管庫直寫**',
-              '桌面端 Chromium 瀏覽器，已綁定一般本地保管庫資料夾',
+              '**直接儲存至本機保管庫**',
+              '桌面端 Chromium 瀏覽器，已綁定一般本機保管庫資料夾',
               '直接寫入 `<Note>.md` 與 `./assets/<Note>/` 至目標資料夾，支援一鍵**在 Obsidian 中開啟**。'
             ],
             [
               '**Obsidian ZIP**',
-              'macOS iCloud 保管庫、系統受限目錄或不支援直寫的瀏覽器',
-              '下載無外層資料夾的扁平 `<Note>.zip`，解壓後直接拖入目標筆記資料夾即可，效果與直寫一致。'
+              'macOS iCloud 保管庫、系統受限目錄或不支援直接儲存至本機資料夾的瀏覽器',
+              '下載不包外層資料夾的 `<Note>.zip`，解壓縮後直接拖入目標筆記資料夾即可，無須手動整理層級，效果與直接儲存至保管庫一致。'
             ],
             [
               '**`obsidian://` URI**',
-              '純文字匯出且未綁定本地保管庫資料夾',
+              '純文字匯出且未綁定本機保管庫資料夾',
               '透過剪貼簿中轉寫入含 YAML Frontmatter 的 Markdown，並開啟 Obsidian（需 Obsidian 1.7.2+）。'
             ]
           ],
-          treeCaption: '本地保管庫直寫與 Obsidian ZIP 都會將筆記與附件整潔歸檔至目標筆記資料夾（如 `Gemini/`）：',
+          treeCaption: '直接儲存至本機保管庫與 Obsidian ZIP 都會將筆記與附件整潔歸檔至目標筆記資料夾（如 `Gemini/`）：',
           treeCode:
             '<Obsidian Vault>/\n' +
             '└── Gemini/\n' +
@@ -609,14 +609,14 @@
             '            ├── report.pdf\n' +
             '            └── canvas_demo.html',
           treeNote:
-            '不同於側邊欄一般「下載 Markdown (ZIP)」，**Obsidian ZIP** 採用扁平打包（壓縮檔根目錄即為 `<Note Title>.md` 與 `assets/<Note Title>/`，不包外層同名資料夾），解壓後直接拖進 `<Obsidian Vault>/<筆記資料夾>/` 即可直接使用。'
+            '不同於側邊欄一般「下載 Markdown (ZIP)」，**Obsidian ZIP** 不包外層同名資料夾（壓縮檔根目錄即為 `<Note Title>.md` 與 `assets/<Note Title>/`），解壓縮後直接拖進 `<Obsidian Vault>/<筆記資料夾>/` 即可直接使用。'
         },
         {
           id: 'duplicates',
           tocTitle: '重複匯出策略',
           heading: '3. 重複匯出策略（更新 vs 副本）',
           paragraphs: [
-            '在本地保管庫直寫模式下，GemiBoost 會在筆記的 YAML Frontmatter 中嵌入 `chat_id`。再次匯出至同一資料夾時，會自動判斷 `<Note>.md` 是否屬於目前對話。',
+            '所有 Obsidian 匯出皆會在筆記的 YAML Frontmatter 中記錄 `chat_id`。直接儲存至本機保管庫時，再次匯出至同一資料夾會自動判斷 `<Note>.md` 是否屬於目前對話。',
             '你可在 GemiBoost 擴充功能設定的**已有筆記時**選擇預設策略（**更新** / **副本**），或在匯出視窗中單次切換：'
           ],
           bullets: [
@@ -636,8 +636,8 @@
             '**離線儲存圖片**：Gemini 生成圖片（及部分由 Google 代管的上傳圖片）需授予圖片網域讀取權限。請開啟 **GemiBoost 擴充功能設定**，在**匯出偏好設定 → 打包附件 (ZIP)** 下方點擊**允許**；未授權時將略過圖片並僅保留外部連結。',
             '**Canvas 匯出格式**：文件型（`.md`）與程式碼/網頁互動型（`.html`）Canvas 皆會作為獨立檔案存於 `assets/<Note>/` 中，其中 `.md` Canvas 在主筆記裡以嵌入語法參照。',
             '**在 Obsidian 中檢視 `.html` Canvas**：請在 Obsidian 開啟**設定 → 檔案與連結**，啟用**偵測所有的副檔名**。若要在 Obsidian 內部直接預覽互動網頁，推薦安裝社群外掛 **Local Web Page Viewer**（或於系統瀏覽器開啟）。',
-            '**Google 雲端硬碟檔案**：對話中引用的 Google 雲端硬碟、Docs、Sheets、Slides 屬於雲端資源，匯出時僅保留連結參照，不會本地下載。',
-            '**附件大小上限**：為避免瀏覽器記憶體溢位，單一附件上限為 **80 MB**，單次匯出累計附件上限為 **400 MB**（本地保管庫直寫與 Obsidian ZIP 皆適用）；超出項目會自動略過並於筆記中保留說明或原連結。'
+            '**Google 雲端硬碟檔案**：對話中引用的 Google 雲端硬碟、Docs、Sheets、Slides 屬於雲端資源，匯出時僅保留連結參照，不會本機下載。',
+            '**附件大小上限**：為避免瀏覽器記憶體溢位，單一附件上限為 **80 MB**，單次匯出累計附件上限為 **400 MB**（直接儲存至本機保管庫與 Obsidian ZIP 皆適用）；超出項目會自動略過並於筆記中保留說明或原連結。'
           ]
         },
         {
@@ -652,8 +652,8 @@
                 'Chromium 核心瀏覽器會對受保護路徑套用嚴格的安全原則，涵蓋 macOS iCloud 雲碟（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）、`~/Library` 階層、Windows 系統/程式目錄及磁碟根目錄。在 macOS 選取目錄時，iCloud 資料夾也可能會呈現灰色無法選取。'
               ],
               bullets: [
-                '**選項 A — 保留 iCloud 多裝置同步**：無需為了擴充功能搬移保管庫。於提示條點擊**本次下載 ZIP** 或**以後預設用 ZIP**，將扁平 Obsidian ZIP 解壓後直接拖入 iCloud 保管庫的筆記資料夾即可。',
-                '**選項 B — 啟用本地保管庫直寫**：若不依賴 iCloud 同步（或誤選了 Windows 受保護根目錄），將保管庫建於或移至一般本地子目錄（如 `~/Documents/Obsidian/MyVault`）即可重新綁定直寫。'
+                '**選項 A — 保留 iCloud 多裝置同步**：無需為了擴充功能搬移保管庫。於提示條點擊**本次下載 ZIP** 或**以後預設用 ZIP**，將 Obsidian ZIP 解壓縮後直接拖入 iCloud 保管庫的筆記資料夾即可。',
+                '**選項 B — 啟用本機保管庫直接儲存**：若不依賴 iCloud 同步（或誤選了 Windows 受保護根目錄），將保管庫建於或移至一般本機子目錄（如 `~/Documents/Obsidian/MyVault`）即可重新綁定並直接儲存。'
               ]
             },
             {
@@ -680,7 +680,7 @@
               bullets: [
                 '**未授予圖片權限**：請於 **GemiBoost 擴充功能設定**的**匯出偏好設定 → 打包附件 (ZIP)** 下方點擊**允許**。',
                 '**檔案大小上限**：單一附件超過 **80 MB**，或單次匯出總體積超過 **400 MB** 時，超出項目會被略過並保留說明與連結。',
-                '**Google 雲端檔案**：Google 雲端硬碟、Docs、Sheets、Slides 僅保留參照連結，不下載本地複本。'
+                '**Google 雲端檔案**：Google 雲端硬碟、Docs、Sheets、Slides 僅保留參照連結，不下載本機複本。'
               ]
             },
             {
@@ -695,7 +695,7 @@
               id: 'faq-empty',
               q: '對話沒有任何附件時，會建空的 `assets/` 資料夾或產生單檔 ZIP 嗎？',
               paragraphs: [
-                '不會。若對話沒有可下載附件：**本地保管庫直寫**僅寫入 `<Note>.md` 而不會建立空的 `assets/` 目錄；**Obsidian ZIP** 或未綁定模式則會略過打包，改由 `obsidian://` 直接傳送筆記。'
+                '不會。若對話沒有可下載附件：**直接儲存至本機保管庫**僅儲存 `<Note>.md` 而不會建立空的 `assets/` 目錄；**Obsidian ZIP** 或未綁定模式則會略過打包，改由 `obsidian://` 直接傳送筆記。'
               ]
             },
             {
@@ -728,7 +728,7 @@
         abort: '保管庫フォルダが選択されませんでした（iCloud などの制限領域は選択できない場合があります）。',
         not_found: '紐付け済みの Obsidian 保管庫フォルダが移動または削除されました。',
         not_allowed: '保管庫フォルダへの書き込み権限が拒否されました。',
-        unknown: 'Obsidian 保管庫への直接書き込み中に予期しないエラーが発生しました。'
+        unknown: 'Obsidian 保管庫への直接保存中に予期しないエラーが発生しました。'
       },
       heroTitle: 'Obsidian エクスポートガイド',
       heroSubtitle:
@@ -754,12 +754,12 @@
             [
               '**ローカル保管庫へ直接保存**',
               'デスクトップ版 Chromium ブラウザで通常のローカル保管庫を紐付け済みの場合',
-              '選択したフォルダへ `<Note>.md` と `./assets/<Note>/` を直接書き込み、**Obsidian で開く** が利用できます。'
+              '選択したフォルダへ `<Note>.md` と `./assets/<Note>/` を直接保存し、**Obsidian で開く** が利用できます。'
             ],
             [
               '**Obsidian ZIP**',
               'macOS iCloud 保管庫、システム保護フォルダ、または直接保存非対応ブラウザ',
-              '外枠フォルダのないフラットな `<Note>.zip` をダウンロードします。解凍してそのまま保存先フォルダへ入れると直接保存と同じ結果になります。'
+              '外枠フォルダのない `<Note>.zip` をダウンロードします。解凍してそのまま保存先フォルダへ入れるだけで直接保存と同じ結果になります。'
             ],
             [
               '**`obsidian://` URI**',
@@ -780,14 +780,14 @@
             '            ├── report.pdf\n' +
             '            └── canvas_demo.html',
           treeNote:
-            'サイドバー通常の「Markdown ZIP」と異なり、**Obsidian ZIP** は外側の同名ルートフォルダを作らず、アーカイブ直下に `<Note Title>.md` と `assets/<Note Title>/` を配置するフラット構成です。解凍して `<Obsidian Vault>/<ノートフォルダ>/` へ入れるだけでリンクがそのまま機能します。'
+            'サイドバー通常の「Markdown ZIP」と異なり、**Obsidian ZIP** は外側の同名ルートフォルダを作らず、アーカイブ直下に `<Note Title>.md` と `assets/<Note Title>/` をそのまま配置する構成です。解凍して `<Obsidian Vault>/<ノートフォルダ>/` へ入れるだけでリンクがそのまま機能します。'
         },
         {
           id: 'duplicates',
           tocTitle: '重複時のポリシー',
           heading: '3. 重複エクスポート時のポリシー（更新 vs コピー）',
           paragraphs: [
-            'ローカル保管庫への直接保存では、ノートの YAML Frontmatter に `chat_id` が埋め込まれます。同じノートフォルダへ再エクスポートすると、既存の `<Note>.md` が同一会話かどうかを自動判定します。',
+            'すべての Obsidian エクスポートで、ノートの YAML Frontmatter に `chat_id` が記録されます。ローカル保管庫へ直接保存する際、同じノートフォルダへ再エクスポートすると既存の `<Note>.md` が同一会話かどうかを自動判定します。',
             'GemiBoost 拡張設定の**既存ノートがある場合**（**更新** / **コピー**）、またはエクスポート画面のボタンから動作を選べます：'
           ],
           bullets: [
@@ -804,7 +804,7 @@
           tocTitle: '添付と Canvas',
           heading: '4. 添付ファイル・Canvas HTML・クラウドファイル',
           bullets: [
-            '**生成画像のオフライン保存**：Gemini が生成した画像（および一部の Google ホスト画像）の保存には画像ドメインへの読み取り許可が必要です。**GemiBoost 拡張設定**を開き、**エクスポート設定 → 添付ファイル (ZIP)** の下にある**許可**をクリックしてください（未許可時は外部リンクのままスキップされます）。',
+            '**生成画像のオフライン保存**：Gemini が生成した画像（および一部の Google ホスト上のアップロード画像）の保存には画像ドメインへの読み取り許可が必要です。**GemiBoost 拡張設定**を開き、**エクスポート設定 → 添付ファイル (ZIP)** の下にある**許可**をクリックしてください（未許可時は外部リンクのままスキップされます）。',
             '**Canvas の出力形式**：ドキュメント系（`.md`）とコード・Web プレビュー系（`.html`）の Canvas はいずれも独立ファイルとして `assets/<Note>/` に保存され、`.md` Canvas はノート内で埋め込み記法により参照されます。',
             '**Obsidian で `.html` Canvas を表示**：Obsidian の **設定 → ファイルとリンク** で **すべてのファイル拡張子を認識** をオンにしてください。Obsidian タブ内で直接インタラクティブ HTML を表示したい場合は、コミュニティプラグイン **Local Web Page Viewer** の併用がおすすめです。',
             '**Google ドライブ等のクラウドファイル**：Google ドライブ、ドキュメント、スプレッドシート、スライドはクラウド上のリンク参照として保持され、ローカルにはダウンロードされません。',
@@ -823,7 +823,7 @@
                 'Chromium 系ブラウザはセキュリティ方針により、macOS の iCloud Drive（`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`）や `~/Library` 配下、Windows のシステム/プログラムフォルダやドライブ直下への書き込みを制限します。macOS ではピッカー上で iCloud フォルダがグレーアウトする場合もあります。'
               ],
               bullets: [
-                '**選択肢 A — iCloud 同期を維持する**：拡張機能のために保管庫を移動する必要はありません。通知バーの**今回のみ ZIP で保存**または**今後は常に ZIP を使用**を選び、フラット構成の Obsidian ZIP を解凍して iCloud 保管庫のノートフォルダへ入れてください。',
+                '**選択肢 A — iCloud 同期を維持する**：拡張機能のために保管庫を移動する必要はありません。通知バーの**今回のみ ZIP で保存**または**今後は常に ZIP を使用**を選び、Obsidian ZIP を解凍して iCloud 保管庫のノートフォルダへ入れてください。',
                 '**選択肢 B — ローカル保管庫へ直接保存する**：iCloud 同期が不要な場合（または Windows の保護されたルートを指定していた場合）は、`~/Documents/Obsidian/MyVault` などの一般的なローカルサブフォルダに保管庫を配置して紐付け直してください。'
               ]
             },
@@ -923,14 +923,14 @@
           tableHeaders: ['방식', '권장 상황', '출력 결과'],
           tableRows: [
             [
-              '**로컬 보관함 직접 쓰기**',
+              '**로컬 보관함에 직접 저장**',
               '데스크톱 Chromium 브라우저에서 일반 로컬 보관함 폴더를 연결한 경우',
               '선택한 폴더에 `<Note>.md`와 `./assets/<Note>/`를 직접 저장하며, 원클릭 **Obsidian에서 열기**를 지원합니다.'
             ],
             [
               '**Obsidian ZIP**',
-              'macOS iCloud 보관함, 시스템 보호 폴더, 또는 직접 쓰기 미지원 브라우저',
-              '바깥 래퍼 폴더 없는 플랫 `<Note>.zip`을 다운로드합니다. 압축 해제 후 대상 노트 폴더에 넣으면 동일하게 동작합니다.'
+              'macOS iCloud 보관함, 시스템 보호 폴더 또는 로컬 폴더 직접 저장 미지원 브라우저',
+              '바깥쪽 추가 폴더 없는 `<Note>.zip`을 다운로드합니다. 압축 해제 후 대상 노트 폴더에 그대로 넣으면 직접 저장과 동일하게 동작합니다.'
             ],
             [
               '**`obsidian://` URI**',
@@ -938,7 +938,7 @@
               'YAML Frontmatter가 포함된 Markdown을 클립보드로 전달해 `obsidian://new`로 엽니다(Obsidian 1.7.2+).'
             ]
           ],
-          treeCaption: '로컬 보관함 직접 쓰기와 Obsidian ZIP 모두 지정한 노트 폴더(예: `Gemini/`) 안에 깔끔하게 정리됩니다:',
+          treeCaption: '로컬 보관함에 직접 저장과 Obsidian ZIP 모두 지정한 노트 폴더(예: `Gemini/`) 안에 깔끔하게 정리됩니다:',
           treeCode:
             '<Obsidian Vault>/\n' +
             '└── Gemini/\n' +
@@ -951,14 +951,14 @@
             '            ├── report.pdf\n' +
             '            └── canvas_demo.html',
           treeNote:
-            '사이드바의 일반 Markdown ZIP과 달리 **Obsidian ZIP**은 바깥쪽 동명 폴더 없이 루트에 바로 `<Note Title>.md`와 `assets/<Note Title>/`를 담는 플랫 구조입니다. 압축을 풀어 `<Obsidian Vault>/<노트 폴더>/`에 그대로 넣으면 경로가 즉시 연결됩니다.'
+            '사이드바의 일반 Markdown ZIP과 달리 **Obsidian ZIP**은 바깥쪽 동명 폴더 없이 루트에 바로 `<Note Title>.md`와 `assets/<Note Title>/`를 담는 구조입니다. 압축을 풀어 `<Obsidian Vault>/<노트 폴더>/`에 그대로 넣으면 경로가 즉시 연결됩니다.'
         },
         {
           id: 'duplicates',
           tocTitle: '중복 처리 정책',
           heading: '3. 중복 내보내기 정책 (업데이트 vs 사본)',
           paragraphs: [
-            '로컬 보관함 직접 쓰기 모드에서는 노트의 YAML Frontmatter에 `chat_id`가 기록됩니다. 같은 폴더로 다시 내보낼 때 기존 `<Note>.md`가 현재 대화인지 자동으로 판별합니다.',
+            '모든 Obsidian 내보내기에서는 노트의 YAML Frontmatter에 `chat_id`가 기록됩니다. 로컬 보관함에 직접 저장할 때 같은 폴더로 다시 내보내면 기존 `<Note>.md`가 현재 대화인지 자동으로 판별합니다.',
             'GemiBoost 확장 설정의 **기존 노트가 있을 때**(`업데이트` / `사본`)에서 기본 동작을 정하거나, 내보내기 창에서 매번 선택할 수 있습니다:'
           ],
           bullets: [
@@ -979,7 +979,7 @@
             '**Canvas 내보내기 형식**: 문서형(`.md`)과 코드·웹 미리보기형(`.html`) Canvas 모두 `assets/<Note>/` 폴더에 독립 파일로 저장되며, `.md` Canvas는 메인 노트에 임베드 구문으로 참조됩니다.',
             '**Obsidian에서 `.html` Canvas 보기**: Obsidian **설정 → 파일 및 링크**에서 **모든 파일 확장명 인식**을 켜 주세요. Obsidian 내부 탭에서 바로 인터랙티브 HTML을 보려면 커뮤니티 플러그인 **Local Web Page Viewer** 설치를 권장합니다(또는 기본 브라우저로 열 수 있습니다).',
             '**Google 드라이브 클라우드 파일**: Google 드라이브, Docs, Sheets, Slides 링크는 클라우드 참조로만 유지되며 로컬로 다운로드되지 않습니다.',
-            '**첨부파일 용량 제한**: 브라우저 메모리 안정성을 위해 단일 첨부파일은 최대 **80 MB**, 1회 내보내기 전체 첨부파일 합계는 최대 **400 MB**까지 지원됩니다(로컬 보관함 직접 쓰기 및 Obsidian ZIP 공통). 제한을 초과한 항목은 건너뛰고 노트에 안내 또는 원본 링크로 남습니다.'
+            '**첨부파일 용량 제한**: 브라우저 메모리 안정성을 위해 단일 첨부파일은 최대 **80 MB**, 1회 내보내기 전체 첨부파일 합계는 최대 **400 MB**까지 지원됩니다(로컬 보관함에 직접 저장 및 Obsidian ZIP 공통). 제한을 초과한 항목은 건너뛰고 노트에 안내 또는 원본 링크로 남습니다.'
           ]
         },
         {
@@ -991,11 +991,11 @@
               id: 'faq-icloud',
               q: 'macOS iCloud 보관함이나 Windows 시스템 폴더에 직접 저장할 수 없는 이유는 무엇인가요?',
               paragraphs: [
-                'Chromium 기반 브라우저는 보안 정책에 따라 macOS iCloud Drive(`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`), `~/Library` 하위 경로, Windows 시스템/프로그램 폴더 및 드라이브 루트에 대한 직접 쓰기를 차단합니다. macOS에서는 폴더 선택 창에서 iCloud 폴더가 회색으로 비활성화될 수도 있습니다.'
+                'Chromium 기반 브라우저는 보안 정책에 따라 macOS iCloud Drive(`~/Library/Mobile Documents/iCloud~md~obsidian/Documents/`), `~/Library` 하위 경로, Windows 시스템/프로그램 폴더 및 드라이브 루트에 대한 직접 저장을 차단합니다. macOS에서는 폴더 선택 창에서 iCloud 폴더가 회색으로 비활성화될 수도 있습니다.'
               ],
               bullets: [
-                '**선택 A — iCloud 동기화 유지**: 확장 프로그램 때문에 보관함을 옮길 필요가 없습니다. 알림에서 **이번만 ZIP 다운로드** 또는 **앞으로 항상 ZIP 사용**을 선택한 뒤, 플랫 구조의 Obsidian ZIP을 압축 해제해 iCloud 보관함의 노트 폴더에 넣으세요.',
-                '**선택 B — 로컬 보관함 직접 쓰기 사용**: iCloud 동기화가 필요 없거나 Windows 보호 루트 폴더를 지정했던 경우, `~/Documents/Obsidian/MyVault` 같은 일반 로컬 하위 폴더로 보관함을 두어 다시 연결하세요.'
+                '**선택 A — iCloud 동기화 유지**: 확장 프로그램 때문에 보관함을 옮길 필요가 없습니다. 알림에서 **이번만 ZIP 다운로드** 또는 **앞으로 항상 ZIP 사용**을 선택한 뒤, Obsidian ZIP을 압축 해제해 iCloud 보관함의 노트 폴더에 넣으세요.',
+                '**선택 B — 로컬 보관함에 직접 저장 사용**: iCloud 동기화가 필요 없거나 Windows 보호 루트 폴더를 지정했던 경우, `~/Documents/Obsidian/MyVault` 같은 일반 로컬 하위 폴더로 보관함을 두어 다시 연결하세요.'
               ]
             },
             {
@@ -1037,7 +1037,7 @@
               id: 'faq-empty',
               q: '첨부파일이 없는 대화를 내보낼 때 빈 `assets/` 폴더나 1개짜리 ZIP이 생성되나요?',
               paragraphs: [
-                '아니요. 다운로드할 첨부파일이 없으면 **직접 쓰기**에서는 빈 `assets/` 폴더 없이 `<Note>.md`만 저장하며, **Obsidian ZIP** 및 미연결 상태에서는 불필요한 단일 파일 ZIP을 만들지 않고 `obsidian://`로 노트를 바로 생성합니다.'
+                '아니요. 다운로드할 첨부파일이 없으면 **로컬 보관함에 직접 저장**에서는 빈 `assets/` 폴더 없이 `<Note>.md`만 저장하며, **Obsidian ZIP** 및 미연결 상태에서는 불필요한 단일 파일 ZIP을 만들지 않고 `obsidian://`로 노트를 바로 생성합니다.'
               ]
             },
             {
