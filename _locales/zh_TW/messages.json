@@ -12,8 +12,8 @@
     "description": "瀏覽器工具列圖示提示文字（26 字元）。"
   },
   "extensionDescription": {
-    "message": "強化 Google Gemini 體驗的擴充功能：提供長對話側邊欄大綱與快速導覽，支援載入完整對話紀錄、一鍵儲存並備份聊天紀錄為 Markdown 與 Obsidian，並於背景分頁回覆完成時自動提醒。",
-    "description": "應用程式商店簡短說明（101/132 字元）。"
+    "message": "強化 Google Gemini 使用體驗：提供長對話側邊欄大綱與快速導覽，支援同步完整對話紀錄，一鍵儲存並備份含圖片、影音、檔案與 Canvas 的聊天紀錄（Markdown/ZIP），支援匯出至 Obsidian 本機保管庫，並於背景分頁回覆完成時自動提醒。",
+    "description": "應用程式商店簡短說明（131/132 字元）。"
   },
   "popupTitle": {
     "message": "GemiBoost 設定",

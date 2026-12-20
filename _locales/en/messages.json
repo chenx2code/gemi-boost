@@ -12,8 +12,8 @@
     "description": "Hover tooltip on the browser toolbar icon."
   },
   "extensionDescription": {
-    "message": "Sidebar table of contents (TOC) for Gemini: long-chat navigation, Markdown download, Obsidian Vault export & desktop notifications.",
-    "description": "Store short description (131/132 chars)."
+    "message": "Sidebar table of contents (TOC) for Gemini: navigation, Markdown, Canvas & file download, Obsidian Vault export & desktop alerts.",
+    "description": "Store short description (129/132 chars)."
   },
   "popupTitle": {
     "message": "GemiBoost Settings",

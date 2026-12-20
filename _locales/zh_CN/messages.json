@@ -12,8 +12,8 @@
     "description": "浏览器工具栏图标悬停提示（26 字符）。"
   },
   "extensionDescription": {
-    "message": "增强 Google Gemini 使用体验：提供长对话侧边栏大纲与快速跳转，支持加载完整对话历史、一键保存并备份聊天记录为 Markdown 与 Obsidian，并在后台生成完成时发送桌面通知。",
-    "description": "应用商店简短描述（98/132 字符）。"
+    "message": "增强 Google Gemini 使用体验：提供长对话侧边栏大纲与快速跳转，支持同步完整对话历史，一键保存备份含图片、音视频、文件与 Canvas 的聊天记录（Markdown / ZIP），支持导出至 Obsidian 本地仓库，并在后台生成完成时发送桌面通知。",
+    "description": "应用商店简短描述（132/132 字符）。"
   },
   "popupTitle": {
     "message": "GemiBoost 设置",

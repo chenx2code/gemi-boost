@@ -12,8 +12,8 @@
     "description": "ブラウザツールバーのホバーツールチップ（28 文字）。"
   },
   "extensionDescription": {
-    "message": "Google Gemini を快適にする拡張機能。長文チャットのアウトライン（TOC）表示と高速ジャンプ、会話履歴の完全同期、Markdown・Obsidian へのワンクリック保存・書き出し（数式・コード保持）、バックグラウンド時のデスクトップ通知に対応。",
-    "description": "ストア用短い説明（129/132 文字）。"
+    "message": "Google Gemini 用拡張機能。長文チャットのアウトライン（TOC）・高速ジャンプ、会話履歴の同期、画像・ファイル・Canvas を含む Markdown/ZIP 保存、Obsidian 保管庫への直接書き出し、バックグラウンド時のデスクトップ通知に対応。",
+    "description": "ストア用短い説明（132/132 文字）。"
   },
   "popupTitle": {
     "message": "GemiBoost 設定",
