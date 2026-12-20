@@ -292,7 +292,7 @@
           heading: '4. Attachments, Canvas HTML & cloud files',
           bullets: [
             '**Offline images (Google-hosted)**: Gemini-generated images (and some Google-hosted uploaded images) require one-time read access. Open **GemiBoost settings**, go to **Export Preferences → Attachments (ZIP)**, and click **Allow**. Without this permission, images are skipped and kept as external links.',
-            '**Canvas artifacts (`.md` & `.html`)**: Document/text Canvases are saved as Markdown (`.md`) and embedded directly. Interactive code or web preview Canvases are exported as standalone `.html` files inside `assets/<Note>/`.',
+            '**Canvas artifacts (`.md` & `.html`)**: Both document/text Canvases (`.md`) and interactive code/web Canvases (`.html`) are saved as standalone files inside `assets/<Note>/`; `.md` Canvases are referenced in the note via Obsidian embed syntax.',
             '**Viewing `.html` Canvas in Obsidian**: In Obsidian **Settings → Files and links**, turn on **Show all file types** so `.html` files appear in your Vault index. To render interactive HTML pages directly inside Obsidian, install the community plugin **Local Web Page Viewer** (or open `.html` files in your browser).',
             '**Google Drive & Workspace links**: Referenced Google Drive, Docs, Sheets, and Slides files are cloud links and are preserved as references rather than downloaded locally.',
             '**Attachment size limits**: To keep your browser responsive, individual attachments are capped at **80 MB** and total attachments per export at **400 MB** (both Direct Vault Write and Obsidian ZIP). Oversized items are skipped and kept as fallback notices/links.'
@@ -463,7 +463,7 @@
           heading: '4. 附件、Canvas HTML 与云端文件',
           bullets: [
             '**离线保存图片**：Gemini 生成图（以及部分由 Google 托管的上传图片）需授予图片域名读取权限。请打开 **GemiBoost 扩展设置**，在**导出偏好 → 打包附件 (ZIP)** 下方点击**允许**；未授权时图片将被跳过并仅保留外部链接。',
-            '**Canvas 导出格式**：文档型 Canvas 会保存为 `.md` 并直接嵌入笔记；代码或网页交互型 Canvas 会导出为独立的 `.html` 文件并保存在 `assets/<Note>/` 中。',
+            '**Canvas 导出格式**：文档型（`.md`）与代码/网页交互型（`.html`）Canvas 均会作为独立文件保存在 `assets/<Note>/` 中，其中 `.md` Canvas 在主笔记里以嵌入语法引用。',
             '**在 Obsidian 中查看 `.html` Canvas**：请在 Obsidian 打开 **设置 → 文件与链接**，开启**检测所有类型文件**。如需在 Obsidian 内部直接预览交互网页，推荐安装社区插件 **Local Web Page Viewer**（或用系统浏览器打开）。',
             '**Google Drive 云端文件**：对话中引用的 Google Drive、Docs、Sheets、Slides 属于云端协作资源，导出时仅保留原链接引用，不会本地下载。',
             '**附件体积上限**：为避免浏览器内存溢出，单个附件上限为 **80 MB**，单次导出累计附件上限为 **400 MB**（本地 Vault 直写与 Obsidian ZIP 均适用）；超出部分会自动跳过并在笔记中保留提示或原链接。'
@@ -634,7 +634,7 @@
           heading: '4. 附件、Canvas HTML 與雲端檔案',
           bullets: [
             '**離線儲存圖片**：Gemini 生成圖片（及部分由 Google 代管的上傳圖片）需授予圖片網域讀取權限。請開啟 **GemiBoost 擴充功能設定**，在**匯出偏好設定 → 打包附件 (ZIP)** 下方點擊**允許**；未授權時將略過圖片並僅保留外部連結。',
-            '**Canvas 匯出格式**：文件型 Canvas 會存為 `.md` 並直接嵌入；程式碼或網頁互動型 Canvas 會匯出為獨立 `.html` 檔並存入 `assets/<Note>/`。',
+            '**Canvas 匯出格式**：文件型（`.md`）與程式碼/網頁互動型（`.html`）Canvas 皆會作為獨立檔案存於 `assets/<Note>/` 中，其中 `.md` Canvas 在主筆記裡以嵌入語法參照。',
             '**在 Obsidian 中檢視 `.html` Canvas**：請在 Obsidian 開啟**設定 → 檔案與連結**，啟用**偵測所有的副檔名**。若要在 Obsidian 內部直接預覽互動網頁，推薦安裝社群外掛 **Local Web Page Viewer**（或於系統瀏覽器開啟）。',
             '**Google 雲端硬碟檔案**：對話中引用的 Google 雲端硬碟、Docs、Sheets、Slides 屬於雲端資源，匯出時僅保留連結參照，不會本地下載。',
             '**附件大小上限**：為避免瀏覽器記憶體溢位，單一附件上限為 **80 MB**，單次匯出累計附件上限為 **400 MB**（本地保管庫直寫與 Obsidian ZIP 皆適用）；超出項目會自動略過並於筆記中保留說明或原連結。'
@@ -805,7 +805,7 @@
           heading: '4. 添付ファイル・Canvas HTML・クラウドファイル',
           bullets: [
             '**生成画像のオフライン保存**：Gemini が生成した画像（および一部の Google ホスト画像）の保存には画像ドメインへの読み取り許可が必要です。**GemiBoost 拡張設定**を開き、**エクスポート設定 → 添付ファイル (ZIP)** の下にある**許可**をクリックしてください（未許可時は外部リンクのままスキップされます）。',
-            '**Canvas の出力形式**：ドキュメント系 Canvas は `.md` として保存・埋め込みされ、コードや Web プレビュー系の Canvas は `assets/<Note>/` に `.html` ファイルとして出力されます。',
+            '**Canvas の出力形式**：ドキュメント系（`.md`）とコード・Web プレビュー系（`.html`）の Canvas はいずれも独立ファイルとして `assets/<Note>/` に保存され、`.md` Canvas はノート内で埋め込み記法により参照されます。',
             '**Obsidian で `.html` Canvas を表示**：Obsidian の **設定 → ファイルとリンク** で **すべてのファイル拡張子を認識** をオンにしてください。Obsidian タブ内で直接インタラクティブ HTML を表示したい場合は、コミュニティプラグイン **Local Web Page Viewer** の併用がおすすめです。',
             '**Google ドライブ等のクラウドファイル**：Google ドライブ、ドキュメント、スプレッドシート、スライドはクラウド上のリンク参照として保持され、ローカルにはダウンロードされません。',
             '**添付ファイルのサイズ上限**：ブラウザの動作を安定させるため、1 ファイルあたり **80 MB**、1 回のエクスポート合計 **400 MB** まで対応しています（直接保存・Obsidian ZIP 共通）。上限を超えるファイルはスキップされ、注記またはリンクとして残ります。'
@@ -976,7 +976,7 @@
           heading: '4. 첨부파일, Canvas HTML 및 클라우드 파일',
           bullets: [
             '**이미지 오프라인 저장**: Gemini 생성 이미지(및 일부 Google 호스팅 업로드 이미지)는 읽기 권한 허용이 필요합니다. **GemiBoost 확장 설정**을 열고 **내보내기 설정 → 첨부파일 (ZIP)** 아래의 **허용**을 클릭하세요. 권한이 없으면 이미지는 건너뛰고 외부 링크로 유지됩니다.',
-            '**Canvas 내보내기 형식**: 문서형 Canvas는 `.md`로 저장되어 본문에 임베드되며, 코드·웹 미리보기형 Canvas는 `assets/<Note>/` 폴더에 독립 `.html` 파일로 저장됩니다.',
+            '**Canvas 내보내기 형식**: 문서형(`.md`)과 코드·웹 미리보기형(`.html`) Canvas 모두 `assets/<Note>/` 폴더에 독립 파일로 저장되며, `.md` Canvas는 메인 노트에 임베드 구문으로 참조됩니다.',
             '**Obsidian에서 `.html` Canvas 보기**: Obsidian **설정 → 파일 및 링크**에서 **모든 파일 확장명 인식**을 켜 주세요. Obsidian 내부 탭에서 바로 인터랙티브 HTML을 보려면 커뮤니티 플러그인 **Local Web Page Viewer** 설치를 권장합니다(또는 기본 브라우저로 열 수 있습니다).',
             '**Google 드라이브 클라우드 파일**: Google 드라이브, Docs, Sheets, Slides 링크는 클라우드 참조로만 유지되며 로컬로 다운로드되지 않습니다.',
             '**첨부파일 용량 제한**: 브라우저 메모리 안정성을 위해 단일 첨부파일은 최대 **80 MB**, 1회 내보내기 전체 첨부파일 합계는 최대 **400 MB**까지 지원됩니다(로컬 보관함 직접 쓰기 및 Obsidian ZIP 공통). 제한을 초과한 항목은 건너뛰고 노트에 안내 또는 원본 링크로 남습니다.'
