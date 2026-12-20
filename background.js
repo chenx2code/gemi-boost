@@ -245,6 +245,26 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return;
   }
 
+  if (request && request.type === 'OPEN_OBSIDIAN_GUIDE') {
+    const allowedReasons = new Set(['security', 'not_found', 'not_allowed', 'abort', 'unknown']);
+    const reason = allowedReasons.has(request.reason) ? request.reason : '';
+    const hashMap = {
+      security: '#faq-icloud',
+      abort: '#faq-icloud',
+      not_found: '#faq-moved',
+      not_allowed: '#faq-permissions',
+      unknown: '#faq-open'
+    };
+    const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+    const hash = hashMap[reason] || '';
+    const url = chrome.runtime.getURL(`obsidian-guide.html${query}${hash}`);
+    chrome.tabs.create({ url }).then(
+      () => sendResponse({ ok: true }),
+      () => sendResponse({ ok: false })
+    );
+    return true;
+  }
+
   if (request && (request.type === 'CHECK_ASSET_PERMISSIONS' || request.type === 'GEMIBOOST_CHECK_IMAGE_PERMISSION')) {
     permissionsContainsImageHosts().then(
       (granted) => sendResponse({ granted }),

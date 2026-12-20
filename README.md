@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/chenx2code/gemi-boost/master/icons/icon128.png" width="100" alt="GemiBoost Logo" />
   <h1>GemiBoost</h1>
-  <p><b>Chat outline, Markdown, and Obsidian export for Google Gemini</b></p>
+  <p><b>Chat outline, Markdown / ZIP download, and Obsidian export for Google Gemini</b></p>
   <p>English · <a href="README_zh.md">简体中文</a> · <a href="README_zh-TW.md">繁體中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a></p>
   <p>
     <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
@@ -13,7 +13,7 @@
 
 ---
 
-**GemiBoost** is a browser extension built for Google Gemini (`gemini.google.com`), compatible with Google Chrome, Microsoft Edge, and other Chromium-based browsers. It delivers a collapsible sidebar outline for long conversation navigation, full chat history sync, structured Markdown export, seamless 1-click Obsidian sync, and background completion alerts—elevating your conversation archiving, knowledge management, and daily workflows.
+**GemiBoost** is a browser extension built for Google Gemini (`gemini.google.com`), compatible with Google Chrome, Microsoft Edge, and other Chromium-based browsers. It delivers a collapsible sidebar outline for long conversation navigation, full chat history sync, complete Markdown / ZIP downloads (including uploaded files, Gemini-generated images, audio/video, and Canvas), 1-click Obsidian export (Save Directly to Vault & Obsidian ZIP), and background completion alerts.
 
 ---
 
@@ -24,35 +24,35 @@
 A collapsible Material Design 3 sidebar outline (automatically adapting to Gemini's light and dark themes) to eliminate endless scrolling through multi-turn chats.
 
 * **Sidebar Outline Panel:** Click the list icon in the top toolbar to slide out the outline, displaying chronological numbered user prompt previews with live scroll-spy highlighting.
-* **Intelligent Attachment Badges:** Identifies and displays color-coded icons and tags for attachments—including images with original filename recovery (`[PNG]`, `[IMG]`), PDFs (`[PDF]`), code files and imported GitHub repositories (`[GitHub]`, `[Code]`, `[PY]`, etc.), spreadsheets and documents (`[CSV]`, `[MD]`, `[DOC]`), folders (`[Folder]`), audio/video (`[Audio]`, `[Video]`), archives (`[ZIP]`), Ask Gemini quoted text (`[Quote]`), and generic files (`[File]`).
+* **Smart Attachment Badges:** Distinguishes attachment types with color-coded icons and tags—covering images (with original filename recovery), PDFs, code files and imported GitHub repositories, spreadsheets and documents, folders, audio/video, archives, and quoted text.
 * **Smooth High-Speed Cruise & Stabilization:** Click any outline entry to smoothly scroll to the target turn or attachment—even when earlier turns are not yet loaded in the DOM—with highlight feedback and landing stabilization.
 * **Full Chat History Sync & Caching:** Click the sync icon in the outline header to automatically load all earlier virtualized turns in long conversations (or click again to cancel), with local per-account caching for instant outline restoration on return visits.
 
 ---
 
-### 2. Markdown Export
+### 2. Markdown & Complete ZIP Download (Media, Files & Canvas)
 
-Export full conversations into well-structured, standardized `.md` files with support for code blocks, tables, LaTeX math, and attachment badges.
+Download clean `.md` files—or package your conversation alongside **uploaded files, Gemini-generated images, audio/video, and Canvas** into a local `.zip` archive—with full support for code blocks, tables, and LaTeX math.
 
-* **One-Click Download:** Click the download icon in the outline header to automatically sync earlier history (while preserving your reading position) and save a `.md` file named after your conversation title.
-* **Smart Heading Demotion:** To avoid polluting outline trees in Typora, VS Code, or Obsidian, headings inside AI responses are dynamically demoted to level 3 (`###`) and below. Comments inside code blocks remain strictly intact.
-* **Customizable Export Fields:** Toggle the following items in the extension settings popup:
-  * Prompt sequence numbers (e.g. `## 1. User Prompt`)
-  * Original chat URL
-  * Active Google account email
-* **Compact Attachment Grouping:** Prompts containing multiple images or file attachments are grouped and formatted cleanly per round.
+* **One-Click Bundled Download:** Click the download icon in the outline header to automatically sync earlier history (while preserving your reading position). With **Attachments (ZIP)** enabled by default (toggleable in settings), GemiBoost bundles uploaded files (images, PDFs, documents, code), Gemini-generated images and audio/video, and Canvas artifacts into `<Title>.zip`. Both `.md` and `.html` Canvases are saved as standalone files under `assets/` (referenced as links in regular ZIP downloads, and via embed syntax for `.md` Canvases in Obsidian exports). Text-only conversations automatically skip zipping and download a single `.md` file.
+* **On-Demand Image Saving:** Audio/video, non-image uploaded files, and Canvas bundle locally with zero extra permissions. To save Gemini-generated images and Google-hosted uploaded images locally instead of relying on temporary external links, click **Allow** once under **Attachments (ZIP)** in settings (without it, downloads still work with external image links preserved).
+* **Automatic Heading Hierarchy:** To keep outline trees clean in Typora, VS Code, and Obsidian, headings inside AI responses are automatically demoted to level 3 (`###`) and below without touching `#` comments inside code blocks.
+* **Customizable Fields:** Toggle prompt sequence numbers (e.g. `## 1. <Prompt>`), original chat URL, active Google account email, and attachment bundling in settings. Multiple images or files are grouped cleanly per turn.
+* **Clear Boundaries (Saved Locally vs. Linked):** Individual files are capped at **80 MB** and total attachments per download or export at **400 MB** to keep the browser responsive (oversized items are skipped with a notice or original link). Cloud files from Google Drive, Docs, Sheets, and Slides are preserved as original links.
 
 ---
 
-### 3. 1-Click Export to Obsidian
+### 3. 1-Click Export to Obsidian (Save Directly to Vault & Obsidian ZIP)
 
-Directly transfer conversations into your local Obsidian vault via the official Obsidian URI protocol without manual copy-pasting or file creation.
+Send plain-text notes quickly or archive full conversations—including **uploaded files, Gemini-generated images, audio/video, and Canvas**—straight into your Obsidian Vault.
 
-* **Official URI Protocol Dispatch:** Uses `obsidian://new` with the official clipboard transit route (Obsidian 1.7.2+) to send full conversations to the local Obsidian desktop client without third-party plugins or URL truncation.
-* **Custom Note Title & Destination Folder:** Specify the note title and any target folder (e.g. `Gemini` or `Work/AI`); non-existent subfolders are automatically created by Obsidian.
-* **Quick History Chips:** Automatically remembers recently used folders. Click any chip to fill the input instantly.
-* **Default Folder and Direct Export:** Check **"Set as default folder and don't ask again"** in the modal (or turn off **"Ask for folder on export"** in the popup settings) to export directly on subsequent clicks without prompting.
-* **Target Vault Selection:** Configure a specific Vault name in settings, or leave blank to write into your currently active Obsidian vault.
+* **Three Seamless Export Modes:**
+  * **Save Directly to Vault (Recommended):** Bind your local Obsidian Vault folder once to save `<Note>.md` and `./assets/<Note>/` directly into your chosen subfolder, with one-click **Open in Obsidian**. When a local folder is bound, plain-text conversations also save directly into your Vault.
+  * **Obsidian ZIP (Extract & Drop):** Designed for macOS iCloud Vaults, protected system folders, or browsers without direct folder saving. Unlike regular ZIP downloads (which wrap files inside a `<Title>/` folder), an Obsidian ZIP extracts straight into your target note folder with no manual reorganization needed, producing the exact same layout as saving directly to your Vault. (When a chat has no attachments and no local folder is bound, single-file zipping is skipped and the note transfers via `obsidian://new`.)
+  * **`obsidian://` URI (Plain Text):** Used when **Include attachments** is unchecked—or when a chat has no attachments—and no local folder is bound. Sends Markdown via the official `obsidian://new` clipboard route (Obsidian 1.7.2+) with zero setup, and lets you specify a target Vault name in settings (leave blank for the active Vault).
+* **Duplicate Policy (Update vs. Copy):** All Obsidian exports record `chat_id` in YAML Frontmatter. When saving directly to a local Vault, re-exporting to the same folder automatically recognizes whether an existing note belongs to the same conversation—choose **Update** (overwrites `<Note>.md` in place) or **Copy** (appends ` (2)`, ` (3)` to keep older snapshots). If you have already added manual notes, custom tags, or `[[backlinks]]` in Obsidian, choose **Copy** or rename the title to avoid overwriting your edits. Different conversations that share the same title are always saved as numbered copies so they never overwrite each other.
+* **Custom Title, Folder & Silent Export:** Customize the note title, destination folder (e.g. `Gemini` or `Work/AI`), and recent folder chips in the export dialog. Check **"Remember settings and don't ask again"** (or turn off **"Ask before each export"** in settings) for one-click silent exports.
+* **Built-In Export Guide:** Click the `?` icon next to **Obsidian Settings** (or **Learn more** on any fallback notice) to view folder layouts, permissions, and troubleshooting anytime—no internet connection required.
 
 ---
 
@@ -61,8 +61,8 @@ Directly transfer conversations into your local Obsidian vault via the official 
 Free yourself to switch tabs during long generations. Receive native desktop notifications as soon as the model finishes.
 
 * **Generation Completion Alert:** Sends an OS desktop alert when generation finishes. Clicking the notification focuses the corresponding browser window and tab.
-* **Smart Do-Not-Disturb:** Only triggers when the tab is hidden or inactive (e.g. switched tabs, minimized, or working in another window without recent interaction). It will never interrupt you while actively viewing the page.
-* **Conversation Title Context:** Includes the current conversation title so you know which task finished when juggling multiple chats.
+* **Smart Do-Not-Disturb:** Only triggers when the tab is hidden or inactive (e.g. switched tabs, minimized, or working in another window without recent interaction). It never interrupts you while you are viewing the current chat.
+* **Conversation Title Display:** Includes the current conversation title so you know which task finished when juggling multiple chats.
 
 ---
 
@@ -70,9 +70,9 @@ Free yourself to switch tabs during long generations. Receive native desktop not
 
 Click the extension icon in your browser toolbar to open the configuration popup with instant auto-saving (localized in English, Simplified Chinese, Traditional Chinese, Japanese, and Korean).
 
-* **Export Preferences:** Toggle conversation link, account email, and prompt sequence numbers.
+* **Export Preferences:** Toggle conversation link, account email, prompt sequence numbers, and **Attachments (ZIP)** (enabled by default), plus grant on-demand local download access for Google-hosted images.
 * **Notification Control:** Toggle background generation completion alerts.
-* **Obsidian Preferences:** Toggle folder prompt before export, configure default destination folder, and specify target Vault name.
+* **Obsidian Settings:** Toggle **Ask before each export** and **Attachments**, configure the default note folder, manage local Vault folder binding or switch to Obsidian ZIP mode, specify a target Vault name for URI mode (leave blank for the active Vault), set the default **When note exists** (`Update` / `Copy`) policy, and open the built-in export guide via `?`.
 
 ---
 
@@ -122,11 +122,20 @@ If you cannot access the official extension stores or prefer installing manually
 
 ## FAQ & Known Limitations
 
-* **Why does exporting or syncing take a moment on long conversations?**
-  Google Gemini virtualizes earlier turns in long conversations and only renders recent messages initially. When you export or click Sync, GemiBoost automatically scrolls upward to load all earlier turns and caches the synced outline locally so subsequent actions are fast.
+* **Why does downloading, exporting, or syncing take a moment on long conversations?**
+  Google Gemini virtualizes earlier turns in long conversations and only renders recent messages initially. When you download, export, or click Sync, GemiBoost automatically scrolls upward to load all earlier turns and caches the synced outline locally so subsequent actions are fast.
 
-* **Why does "Export to Obsidian" not open Obsidian?**
-  1-Click Obsidian export requires the Obsidian desktop application (v1.7.2 or later) installed on your machine. On the first export, your browser may prompt for permission to open the `obsidian://` protocol; click "Allow".
+* **What if my macOS iCloud Vault or a protected system folder cannot be saved to directly?**
+  Chromium security policies block browser extensions from writing directly into iCloud Drive or protected system folders. There is no need to move your Vault—click **Download ZIP once** or **Always use ZIP** on the notification, then extract the Obsidian ZIP straight into your note folder for the exact same result.
+
+* **Why were some images, large files, or Google Drive files not bundled into the download?**
+  Make sure you clicked **Allow** under **Attachments (ZIP)** in GemiBoost settings. Individual files larger than **80 MB** or total attachments exceeding **400 MB** are skipped and kept as notices or links. Cloud files from Google Drive, Docs, Sheets, and Slides are preserved as original links.
+
+* **Why don't `.html` Canvas files show up or preview inside Obsidian?**
+  Open Obsidian **Settings → Files and links** and enable **Show all file types**. To preview interactive `.html` pages directly inside an Obsidian tab, install the **Local Web Page Viewer** community plugin.
+
+* **Why does "Export to Obsidian" or "Open in Obsidian" not open Obsidian?**
+  Make sure the **Obsidian desktop application (v1.7.2 or later)** is installed, your browser did not block the `obsidian://` protocol prompt, and—when saving directly to a local Vault—the Vault folder has been opened in Obsidian at least once.
 
 * **Browser Compatibility:**
   Officially supports **Google Chrome** and **Microsoft Edge**, and works on most other Chromium-based browsers (e.g. Brave, Arc). Official compatibility for Firefox, Safari, or other non-Chromium browsers is not yet supported.

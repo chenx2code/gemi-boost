@@ -170,6 +170,107 @@ window.GemiBoost = window.GemiBoost || {};
           'stroke-linejoin': 'round'
         }
       ]
+    },
+    vaultDoor: {
+      attrs: {
+        viewBox: '0 0 20 20',
+        width: '16',
+        height: '16',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '1.5',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      },
+      shapes: [
+        'M6.5 4.2H4a1 1 0 00-1 1v9.6a1 1 0 001 1h2.5',
+        'M7.6 2.6l7.5 1.9a1.1 1.1 0 01.85 1.07v8.86a1.1 1.1 0 01-.85 1.07l-7.5 1.9a.75.75 0 01-.95-.73V3.33a.75.75 0 01.95-.73z',
+        { tag: 'circle', cx: '11.3', cy: '9.2', r: '1.0' },
+        'M11.3 10.5v2.1'
+      ]
+    },
+    warningTriangle: {
+      attrs: {
+        viewBox: '0 0 24 24',
+        width: '16',
+        height: '16',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '1.8',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      },
+      shapes: [
+        'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z',
+        'M12 9v4',
+        'M12 17h.01'
+      ]
+    },
+    infoCircle: {
+      attrs: {
+        viewBox: '0 0 24 24',
+        width: '14',
+        height: '14',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '1.8',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      },
+      shapes: [
+        { tag: 'circle', cx: '12', cy: '12', r: '9.5' },
+        'M12 11v5',
+        'M12 8h.01'
+      ]
+    },
+    externalLink: {
+      attrs: {
+        viewBox: '0 0 16 16',
+        width: '11',
+        height: '11',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      },
+      shapes: ['M5 11L11 5', 'M6 5h5v5']
+    },
+    modalFolder: {
+      attrs: {
+        viewBox: '0 0 20 20',
+        width: '16',
+        height: '16',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '1.7',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      },
+      shapes: ['M2.5 5.5A1.5 1.5 0 0 1 4 4h3.6l1.7 1.8H16a1.5 1.5 0 0 1 1.5 1.5v7.2A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5V5.5z']
+    },
+    modalFile: {
+      attrs: {
+        viewBox: '0 0 20 20',
+        width: '16',
+        height: '16',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': '1.7',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      },
+      shapes: [
+        'M5.5 2.5h5.8L15 6.2v10.3a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 16.5V4a1.5 1.5 0 0 1 1.5-1.5z',
+        'M11 2.5v3.8h4',
+        'M7 10.5h6M7 13.5h4'
+      ]
     }
   };
 
@@ -290,9 +391,10 @@ GemiBoost.UI = {
   _btnTimers: { sync: null, export: null, obsidian: null },
   _exportProgressState: null,
   _exportProgressCardEl: null,
-  _isExportBtnHovered: false,
+  _hoveredProgressBtnId: null,
   _isExportActive: false,
   _isSyncActive: false,
+  _actionToasts: new Map(),
 
   // Resolve localized UI string via centralized _locales helper
   t: function (key, substitutions, fallback = '') {
@@ -323,11 +425,75 @@ GemiBoost.UI = {
       obsidianLoading: t('obsidianLoading', null, 'Exporting to Obsidian...'),
       obsidianSuccess: t('obsidianSuccess', null, 'Exported to Obsidian'),
       obsidianModalTitle: t('obsidianModalTitle', null, 'Export to Obsidian'),
-      obsidianModalFolderLabel: t('obsidianModalFolderLabel', null, 'Target folder'),
+      obsidianModalTitleForced: t('obsidianModalTitleForced', null, 'Export Attachments to Obsidian'),
+      obsidianModalFolderLabel: t('obsidianModalFolderLabel', null, 'Note folder'),
       obsidianModalFolderPlaceholder: t('obsidianModalFolderPlaceholder', null, 'e.g., Gemini or Work/AI'),
-      obsidianModalTitleLabel: t('obsidianModalTitleLabel', null, 'Note title'),
-      obsidianModalRecentLabel: t('obsidianModalRecentLabel', null, 'Recent folders:'),
-      obsidianModalSetDefault: t('obsidianModalSetDefault', null, "Set as default folder and don't ask again"),
+      obsidianModalTitleLabel: t('obsidianModalTitleLabel', null, 'Title'),
+      obsidianModalRecentLabel: t('obsidianModalRecentLabel', null, 'Recent:'),
+      obsidianModalSetDefault: t('obsidianModalSetDefault', null, "Remember settings and don't ask again"),
+      obsidianVaultTitle: t('obsidianVaultTitle', null, 'Obsidian Vault'),
+      obsidianVaultDesc: t('obsidianVaultDesc', null, 'Leave blank for active vault'),
+      obsidianVaultRestoreBtn: t('obsidianVaultRestoreBtn', null, 'Connect vault'),
+      obsidianModalIncludeAtt: t('obsidianModalIncludeAtt', null, 'Include attachments'),
+      obsidianModalSelectVaultPlaceholder: t('obsidianModalSelectVaultPlaceholder', null, 'Select your vault folder'),
+      obsidianModalPickFolder: t('obsidianModalPickFolder', null, 'Select folder'),
+      obsidianModalChangeFolder: t('obsidianModalChangeFolder', null, 'Change'),
+      obsidianModalZipStatus: t('obsidianModalZipStatus', null, 'Obsidian ZIP package'),
+      obsidianModalExportZip: t('obsidianModalExportZip', null, 'Export ZIP'),
+      obsidianDirectWriteUnsupportedToast: t(
+        'obsidianDirectWriteUnsupportedToast',
+        null,
+        "Direct folder save isn't supported in this browser — exported as Obsidian ZIP."
+      ),
+      obsidianSavedToVault: (path) => t('obsidianSavedToVault', [String(path || '')], `Saved to ${path}`),
+      obsidianUpdatedInVault: (path) => t('obsidianUpdatedInVault', [String(path || '')], `Updated in ${path}`),
+      obsidianConflictSameChatHint: t(
+        'obsidianConflictSameChatHint',
+        null,
+        'This chat is already saved here with this title'
+      ),
+      obsidianConflictNameCollisionHint: t(
+        'obsidianConflictNameCollisionHint',
+        null,
+        'A note with this name exists — will save as a copy'
+      ),
+      obsidianModalBtnUpdate: t('obsidianModalBtnUpdate', null, 'Update note'),
+      obsidianModalBtnUpdateAlt: t('obsidianModalBtnUpdateAlt', null, 'Update existing'),
+      obsidianModalBtnSaveCopy: t('obsidianModalBtnSaveCopy', null, 'Save copy'),
+      obsidianOpenInApp: t('obsidianOpenInApp', null, 'Open in Obsidian'),
+      obsidianFallbackReasonSecurity: t(
+        'obsidianFallbackReasonSecurity',
+        null,
+        'Browser blocked access to this folder (e.g. iCloud or system directory)'
+      ),
+      obsidianFallbackReasonNotFound: t(
+        'obsidianFallbackReasonNotFound',
+        null,
+        'The bound Vault folder was moved or deleted'
+      ),
+      obsidianFallbackReasonNotAllowed: t(
+        'obsidianFallbackReasonNotAllowed',
+        null,
+        'Permission to save to this Vault folder was denied'
+      ),
+      obsidianFallbackReasonAbort: t(
+        'obsidianFallbackReasonAbort',
+        null,
+        'No Vault selected (restricted folders like iCloud may be unavailable)'
+      ),
+      obsidianFallbackReasonUnknown: t(
+        'obsidianFallbackReasonUnknown',
+        null,
+        "Couldn't save to your Obsidian Vault"
+      ),
+      obsidianFallbackSubMessage: t(
+        'obsidianFallbackSubMessage',
+        null,
+        'Use Obsidian ZIP instead — extract into your Vault for the exact same result.'
+      ),
+      obsidianFallbackZipOnce: t('obsidianFallbackZipOnce', null, 'Download ZIP once'),
+      obsidianFallbackAlwaysZip: t('obsidianFallbackAlwaysZip', null, 'Always use ZIP'),
+      obsidianFallbackLearnMore: t('obsidianFallbackLearnMore', null, 'Learn more'),
       cancelBtn: t('cancelBtn', null, 'Cancel'),
       confirmExportBtn: t('confirmExportBtn', null, 'Export'),
       closeTitle: t('closeTitle', null, 'Close'),
@@ -342,7 +508,7 @@ GemiBoost.UI = {
       audioFileLabel: t('audioFileLabel', null, 'Audio file'),
       videoFileLabel: t('videoFileLabel', null, 'Video file'),
       exportSectionTitle: t('exportSectionTitle', null, 'Export Preferences'),
-      settingBundleAssetsTitle: t('settingBundleAssetsTitle', null, 'Include attachments (ZIP)'),
+      settingBundleAssetsTitle: t('settingBundleAssetsTitle', null, 'Attachments (ZIP)'),
       settingBundleAssetsDescOn: t('settingBundleAssetsDescOn', null, 'Save images, videos, files & Canvas in a ZIP'),
       imagePermInlineNotice: t('imagePermInlineNotice', null, 'Allow access to download images, or images will be skipped'),
       imagePermAllowBtn: t('imagePermAllowBtn', null, 'Allow'),
@@ -437,7 +603,7 @@ GemiBoost.UI = {
       btn.addEventListener('click', () => {
         if (cfg.onClick) cfg.onClick();
       });
-      if (cfg.id === GemiBoost.Config.DOM_IDS.EXPORT_BTN) {
+      if (cfg.id === GemiBoost.Config.DOM_IDS.EXPORT_BTN || cfg.id === GemiBoost.Config.DOM_IDS.OBSIDIAN_BTN) {
         this._bindExportProgressHover(btn);
       }
       return btn;
@@ -504,6 +670,7 @@ GemiBoost.UI = {
     }
 
     // Check if an existing button was attached to an invalid or off-screen container
+    // Note: Do not remove solely on width===0 because body.gemiboost-toc-open intentionally hides #gemiboost-toc-toggle
     if (toggleBtn) {
       const isMisplaced =
         toggleBtn.parentElement === document.body ||
@@ -515,6 +682,91 @@ GemiBoost.UI = {
       }
     }
 
+    const isHorizontalRowContainer = (el) => {
+      if (!el || el === document.body || el === document.documentElement) return false;
+      const style = window.getComputedStyle(el);
+      if (!style) return false;
+      const display = style.display;
+      if (display === 'flex' || display === 'inline-flex') {
+        return style.flexDirection === 'row';
+      }
+      if (display === 'grid' || display === 'inline-grid') {
+        const cols = (style.gridTemplateColumns || '').trim();
+        return (
+          (style.gridAutoFlow || '').includes('column') ||
+          (cols !== '' && cols !== 'none' && cols.split(/\s+/).length > 1)
+        );
+      }
+      return false;
+    };
+
+    const isVisibleTopBarBtn = (btn, requireRightHalf) => {
+      if (!btn || btn.id === toggleBtnId) return false;
+      if (btn.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) return false;
+      const rect = btn.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      if (rect.top < 0 || rect.top > 80) return false;
+      if (requireRightHalf && rect.right <= window.innerWidth / 2) return false;
+      return true;
+    };
+
+    // Tier 1: language-independent more_vert icon or conversation-actions-icon wrapper
+    // Tier 2: strict aria-label fallback (conversation && actions, explicitly excluding Share)
+    const pickBestKebabButton = (nodeList, requireRightHalf) => {
+      const moreVertCandidates = [];
+      const ariaCandidates = [];
+
+      for (const btn of nodeList) {
+        if (!isVisibleTopBarBtn(btn, requireRightHalf)) continue;
+
+        if (hasMoreVertIcon(btn) || Boolean(btn.closest('conversation-actions-icon'))) {
+          moreVertCandidates.push(btn);
+          continue;
+        }
+
+        const ariaLabel = (btn.getAttribute('aria-label') || '').toLowerCase();
+        if (ariaLabel.includes('share')) continue;
+
+        const isStrictActionLabel =
+          ariaLabel.includes('open menu for conversation actions') ||
+          (ariaLabel.includes('conversation') && ariaLabel.includes('actions')) ||
+          ariaLabel.includes('more options') ||
+          ariaLabel.includes('more actions');
+
+        if (isStrictActionLabel) {
+          ariaCandidates.push(btn);
+        }
+      }
+
+      const pool = moreVertCandidates.length > 0 ? moreVertCandidates : ariaCandidates;
+      if (pool.length === 0) return null;
+
+      // Prefer the rightmost visible candidate in the top bar
+      pool.sort((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right);
+      return pool[0];
+    };
+
+    // Walk up from kebabBtn to ensure we insert as a sibling inside a horizontal flex/grid row,
+    // never inside a single-button block wrapper where #gemiboost-toc-toggle would stack vertically.
+    const resolveHorizontalRowAnchor = (btn, boundaryEl) => {
+      const baseAnchor =
+        btn.closest('conversation-actions-icon') ||
+        btn.closest('gem-icon-button') ||
+        btn;
+
+      let cur = baseAnchor;
+      for (let depth = 0; depth < 4; depth++) {
+        const parent = cur.parentElement;
+        if (!parent || parent === document.body || parent === document.documentElement) break;
+        if (isHorizontalRowContainer(parent)) {
+          return cur;
+        }
+        if (boundaryEl && cur === boundaryEl) break;
+        cur = parent;
+      }
+      return baseAnchor;
+    };
+
     // 1. Primary: Search for conversation actions button within top bar containers
     let topBar = null;
     for (const selector of GemiBoost.Config.SELECTORS.TOP_BAR_CONTAINERS) {
@@ -524,56 +776,24 @@ GemiBoost.UI = {
 
     let kebabBtn = null;
     if (topBar) {
-      const topBarButtons = topBar.querySelectorAll('button, [role="button"]');
-      for (let btn of topBarButtons) {
-        const ariaLabel = (btn.getAttribute('aria-label') || '').toLowerCase();
-        if (ariaLabel.includes('conversation') || ariaLabel.includes('actions') || hasMoreVertIcon(btn)) {
-          const rect = btn.getBoundingClientRect();
-          if (rect.top >= 0 && rect.top <= 80) {
-            kebabBtn = btn;
-            break;
-          }
-        }
-      }
+      kebabBtn = pickBestKebabButton(topBar.querySelectorAll('button, [role="button"]'), false);
     }
 
-    // 2. Secondary fallback: Search globally, but strictly exclude message & chat scroll content
+    // 2. Secondary fallback: Search globally on the right half of the top bar
     if (!kebabBtn) {
-      const buttons = document.querySelectorAll('button, [role="button"]');
-      for (let btn of buttons) {
-        if (btn.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) {
-          continue;
-        }
-
-        const ariaLabel = (btn.getAttribute('aria-label') || '').toLowerCase();
-        const isActionBtn =
-          ariaLabel.includes('open menu for conversation actions') ||
-          (ariaLabel.includes('conversation') && ariaLabel.includes('actions')) ||
-          hasMoreVertIcon(btn);
-
-        if (isActionBtn) {
-          const rect = btn.getBoundingClientRect();
-          if (rect.top >= 0 && rect.top <= 80 && rect.right > window.innerWidth / 2) {
-            kebabBtn = btn;
-            break;
-          }
-        }
-      }
+      kebabBtn = pickBestKebabButton(document.querySelectorAll('button, [role="button"]'), true);
     }
 
-    // 3. If kebab button is found, insert before it
+    // 3. If kebab button is found, pin toggle button immediately before its horizontal-row anchor
     if (kebabBtn) {
-      const targetIconWrapper =
-        kebabBtn.closest('conversation-actions-icon') ||
-        kebabBtn.closest('gem-icon-button') ||
-        kebabBtn;
-
-      if (targetIconWrapper && targetIconWrapper.parentElement) {
-        if (!targetIconWrapper.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) {
+      const targetAnchor = resolveHorizontalRowAnchor(kebabBtn, topBar);
+      if (targetAnchor && targetAnchor.parentElement) {
+        if (!targetAnchor.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) {
           if (!toggleBtn) toggleBtn = this.buildButtonElement(onClick);
-          if (toggleBtn.parentElement !== targetIconWrapper.parentElement) {
+          const parent = targetAnchor.parentElement;
+          if (toggleBtn.parentElement !== parent || toggleBtn.nextElementSibling !== targetAnchor) {
             toggleBtn.classList.add('gemiboost-native-btn');
-            targetIconWrapper.parentElement.insertBefore(toggleBtn, targetIconWrapper);
+            parent.insertBefore(toggleBtn, targetAnchor);
           }
           this._syncToggleExportRing();
           return toggleBtn;
@@ -581,14 +801,19 @@ GemiBoost.UI = {
       }
     }
 
-    // 4. If kebab button not found, insert into top toolbar container
+    // 4. Fallback if kebab button not found yet: append to a horizontal top toolbar container
+    // (appendChild keeps it on the right side instead of flashing at firstChild on the far left)
     for (const selector of GemiBoost.Config.SELECTORS.TOP_BAR_ACTIONS) {
       const topBarActions = document.querySelector(selector);
-      if (topBarActions && topBarActions.querySelectorAll('button, [role="button"]').length > 0) {
+      if (
+        topBarActions &&
+        isHorizontalRowContainer(topBarActions) &&
+        topBarActions.querySelectorAll('button, [role="button"]').length > 0
+      ) {
         if (!toggleBtn) toggleBtn = this.buildButtonElement(onClick);
         if (toggleBtn.parentElement !== topBarActions) {
           toggleBtn.classList.add('gemiboost-native-btn');
-          topBarActions.insertBefore(toggleBtn, topBarActions.firstChild);
+          topBarActions.appendChild(toggleBtn);
         }
         this._syncToggleExportRing();
         return toggleBtn;
@@ -928,30 +1153,57 @@ GemiBoost.UI = {
     }
   },
 
-  // Bind hover/keyboard-focus listeners on the Markdown export button to reveal the progress card
+  // Bind hover/keyboard-focus listeners on export action buttons to reveal the progress card
   _bindExportProgressHover: function (btn) {
     if (!btn || btn.dataset?.gbProgressBound === '1') return;
     if (btn.dataset) {
       btn.dataset.gbProgressBound = '1';
     }
     btn.addEventListener('mouseenter', () => {
-      this._isExportBtnHovered = true;
+      this._hoveredProgressBtnId = btn.id;
       if (btn.classList.contains('is-loading')) {
         this.showExportProgressCard(btn);
       }
     });
     btn.addEventListener('mouseleave', () => {
-      this._isExportBtnHovered = false;
+      if (this._hoveredProgressBtnId === btn.id) {
+        this._hoveredProgressBtnId = null;
+      }
       this.hideExportProgressCard({ clearState: false });
     });
     btn.addEventListener('focus', () => {
       if (btn.classList.contains('is-loading') && this._matchesSelectorSafe(btn, ':focus-visible')) {
+        this._hoveredProgressBtnId = btn.id;
         this.showExportProgressCard(btn);
       }
     });
     btn.addEventListener('blur', () => {
+      if (this._hoveredProgressBtnId === btn.id) {
+        this._hoveredProgressBtnId = null;
+      }
       this.hideExportProgressCard({ clearState: false });
     });
+  },
+
+  // Resolve the active export button element for anchoring the progress card
+  _resolveProgressAnchorButton: function (target) {
+    if (target === 'obsidian') {
+      return document.getElementById(GemiBoost.Config.DOM_IDS.OBSIDIAN_BTN);
+    }
+    if (target === 'markdown') {
+      return document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+    }
+    if (this._hoveredProgressBtnId) {
+      const hoveredBtn = document.getElementById(this._hoveredProgressBtnId);
+      if (hoveredBtn && hoveredBtn.classList?.contains('is-loading')) {
+        return hoveredBtn;
+      }
+    }
+    const exportBtn = document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+    if (exportBtn && exportBtn.classList?.contains('is-loading')) return exportBtn;
+    const obsidianBtn = document.getElementById(GemiBoost.Config.DOM_IDS.OBSIDIAN_BTN);
+    if (obsidianBtn && obsidianBtn.classList?.contains('is-loading')) return obsidianBtn;
+    return exportBtn || obsidianBtn;
   },
 
   // Lazy-create the top-layer minimal progress card mounted directly on document.body
@@ -1027,38 +1279,39 @@ GemiBoost.UI = {
   },
 
   // Update active export progress and sync card when already visible or hovered
-  updateExportProgress: function ({ text = '', done = 0, total = 0, indeterminate = true } = {}) {
+  updateExportProgress: function ({ text = '', done = 0, total = 0, indeterminate = true, target = '' } = {}) {
     this._exportProgressState = {
       text: String(text || ''),
       done: Number(done) || 0,
       total: Number(total) || 0,
-      indeterminate: Boolean(indeterminate)
+      indeterminate: Boolean(indeterminate),
+      target: target || this._exportProgressState?.target || ''
     };
 
-    const exportBtn = document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+    const anchorBtn = this._resolveProgressAnchorButton(this._exportProgressState.target);
     const isCardVisible = Boolean(this._exportProgressCardEl?.classList?.contains('is-visible'));
     if (isCardVisible) {
       this._renderExportProgressCard();
-      if (exportBtn) {
-        this._positionExportProgressCard(exportBtn);
+      if (anchorBtn) {
+        this._positionExportProgressCard(anchorBtn);
       }
       return;
     }
 
     if (
-      exportBtn &&
-      exportBtn.classList.contains('is-loading') &&
-      (this._isExportBtnHovered ||
-        this._matchesSelectorSafe(exportBtn, ':hover') ||
-        this._matchesSelectorSafe(exportBtn, ':focus-visible'))
+      anchorBtn &&
+      anchorBtn.classList.contains('is-loading') &&
+      (this._hoveredProgressBtnId === anchorBtn.id ||
+        this._matchesSelectorSafe(anchorBtn, ':hover') ||
+        this._matchesSelectorSafe(anchorBtn, ':focus-visible'))
     ) {
-      this.showExportProgressCard(exportBtn);
+      this.showExportProgressCard(anchorBtn);
     }
   },
 
-  // Reveal the minimal progress card anchored to the Markdown export button
+  // Reveal the minimal progress card anchored to the loading export button
   showExportProgressCard: function (anchorBtn) {
-    const btn = anchorBtn || document.getElementById(GemiBoost.Config.DOM_IDS.EXPORT_BTN);
+    const btn = anchorBtn || this._resolveProgressAnchorButton(this._exportProgressState?.target);
     if (!btn || !btn.classList?.contains('is-loading')) return;
     if (!this._exportProgressState || !this._exportProgressState.text) return;
     const isDrawerOpen = document.body?.classList?.contains('gemiboost-toc-open');
@@ -1077,7 +1330,7 @@ GemiBoost.UI = {
   hideExportProgressCard: function ({ clearState = true } = {}) {
     if (clearState) {
       this._exportProgressState = null;
-      this._isExportBtnHovered = false;
+      this._hoveredProgressBtnId = null;
     }
     if (this._exportProgressCardEl) {
       this._exportProgressCardEl.classList.remove('is-visible');
@@ -1177,7 +1430,7 @@ GemiBoost.UI = {
         successState: 'success',
         spinClass: 'is-loading',
         successClass: 'is-success',
-        omitSpinTitle: false,
+        omitSpinTitle: true,
         spinAriaLabel: strings.exportCancelAria,
         buildSpin: () => createCancellableSpinnerNode('spinnerRing'),
         buildSuccess: () => createSvgIcon('check'),
@@ -1189,71 +1442,460 @@ GemiBoost.UI = {
     );
   },
 
-  // Show Material Design 3 interactive modal for Obsidian folder and note title confirmation
-  showObsidianModal: function (options = {}) {
-    const { title = '', defaultFolder = 'Gemini', historyFolders = [], onConfirm, onCancel } = options;
-    const strings = this.getStrings();
+  // Dismiss an active action toast cleanly (optionally immediately to prevent overlap during mutual exclusion)
+  hideActionToast: function (id = 'gemiboost-action-toast', immediate = false) {
+    const existingEntry = this._actionToasts?.get(id);
+    if (existingEntry?.timer) {
+      clearTimeout(existingEntry.timer);
+    }
+    this._actionToasts?.delete(id);
+    const el = document.getElementById(id);
+    if (!el || !el.parentNode) return;
+    if (immediate) {
+      el.parentNode.removeChild(el);
+      return;
+    }
+    el.classList.add('is-closing');
+    setTimeout(() => {
+      if (el.parentNode) {
+        el.parentNode.removeChild(el);
+      }
+    }, 180);
+  },
 
-    // Close any existing modal first
+  // Show a non-blocking high-z-index action toast above overlays and modals
+  showActionToast: function (options = {}) {
+    const {
+      id = 'gemiboost-action-toast',
+      tone = 'neutral',
+      iconName = '',
+      message = '',
+      subMessage = '',
+      linkText = '',
+      linkHref = '',
+      onLinkClick = null,
+      actions = [],
+      durationMs = 0
+    } = options;
+    if (!document.body || !message) return null;
+
+    const strings = this.getStrings();
+    const prevEntry = this._actionToasts?.get(id);
+    if (prevEntry?.timer) {
+      clearTimeout(prevEntry.timer);
+    }
+    const prevEl = document.getElementById(id);
+    if (prevEl && prevEl.parentNode) {
+      prevEl.parentNode.removeChild(prevEl);
+    }
+
+    const normalizedActions = Array.isArray(actions) ? actions : [];
+    const hasLinkClick = typeof onLinkClick === 'function';
+    const hasValidLink = Boolean(linkText && (hasLinkClick || (linkHref && /^https?:\/\//i.test(linkHref))));
+    const isCapsule = !subMessage && !hasValidLink && normalizedActions.length <= 1;
+
+    const iconEl = iconName
+      ? createEl(
+          'span',
+          { className: 'gb-action-toast-icon', attrs: { 'aria-hidden': 'true' } },
+          createSvgIcon(iconName, { width: '16', height: '16' })
+        )
+      : null;
+
+    const closeBtn = createEl(
+      'button',
+      {
+        className: 'gb-action-toast-close',
+        attrs: {
+          type: 'button',
+          title: strings.closeTitle,
+          'aria-label': strings.closeTitle
+        }
+      },
+      createSvgIcon('close', { width: '13', height: '13' })
+    );
+    closeBtn.addEventListener('click', () => this.hideActionToast(id));
+
+    const toastClasses = ['gb-action-toast', `is-tone-${tone}`];
+    const rootChildren = [];
+
+    if (isCapsule) {
+      toastClasses.push('is-capsule');
+      if (normalizedActions.length === 1) {
+        toastClasses.push('has-action');
+      }
+      if (iconEl) rootChildren.push(iconEl);
+      rootChildren.push(
+        createEl('span', {
+          className: 'gb-action-toast-title',
+          text: message,
+          attrs: { title: message }
+        })
+      );
+      if (normalizedActions.length === 1) {
+        const act = normalizedActions[0];
+        rootChildren.push(
+          createEl('span', {
+            className: 'gb-action-toast-sep',
+            attrs: { 'aria-hidden': 'true' }
+          })
+        );
+        const capsuleBtn = createEl('button', {
+          className: 'gb-action-toast-capsule-btn',
+          text: act.label || '',
+          attrs: { type: 'button' }
+        });
+        capsuleBtn.addEventListener('click', () => {
+          if (typeof act.onClick === 'function') {
+            act.onClick(() => this.hideActionToast(id));
+          } else {
+            this.hideActionToast(id);
+          }
+        });
+        rootChildren.push(capsuleBtn);
+      }
+      rootChildren.push(closeBtn);
+    } else {
+      const bodyChildren = [
+        createEl('div', { className: 'gb-action-toast-title', text: message })
+      ];
+      if (subMessage) {
+        bodyChildren.push(createEl('div', { className: 'gb-action-toast-sub', text: subMessage }));
+      }
+      rootChildren.push(
+        createEl('div', { className: 'gb-action-toast-top' }, [
+          iconEl,
+          createEl('div', { className: 'gb-action-toast-body' }, bodyChildren),
+          closeBtn
+        ])
+      );
+
+      if (hasValidLink || normalizedActions.length > 0) {
+        const footerChildren = [];
+        if (hasValidLink) {
+          if (hasLinkClick) {
+            const linkBtn = createEl(
+              'button',
+              {
+                className: 'gb-action-toast-link',
+                attrs: { type: 'button' }
+              },
+              [
+                createEl('span', { text: linkText }),
+                createSvgIcon('externalLink', { width: '11', height: '11' })
+              ]
+            );
+            linkBtn.addEventListener('click', () => onLinkClick());
+            footerChildren.push(linkBtn);
+          } else {
+            footerChildren.push(
+              createEl(
+                'a',
+                {
+                  className: 'gb-action-toast-link',
+                  attrs: {
+                    href: linkHref,
+                    target: '_blank',
+                    rel: 'noopener noreferrer'
+                  }
+                },
+                [
+                  createEl('span', { text: linkText }),
+                  createSvgIcon('externalLink', { width: '11', height: '11' })
+                ]
+              )
+            );
+          }
+        } else {
+          footerChildren.push(createEl('span'));
+        }
+
+        if (normalizedActions.length > 0) {
+          const actionButtons = normalizedActions.map((act) => {
+            const btnClass =
+              act.variant === 'primary'
+                ? 'gb-action-toast-btn is-primary'
+                : 'gb-action-toast-btn is-secondary';
+            const btn = createEl('button', {
+              className: btnClass,
+              text: act.label || '',
+              attrs: { type: 'button' }
+            });
+            btn.addEventListener('click', () => {
+              if (typeof act.onClick === 'function') {
+                act.onClick(() => this.hideActionToast(id));
+              } else {
+                this.hideActionToast(id);
+              }
+            });
+            return btn;
+          });
+          footerChildren.push(createEl('div', { className: 'gb-action-toast-actions' }, actionButtons));
+        }
+
+        rootChildren.push(createEl('div', { className: 'gb-action-toast-footer' }, footerChildren));
+      }
+    }
+
+    const toastEl = createEl(
+      'div',
+      {
+        id,
+        className: toastClasses.join(' '),
+        attrs: { role: 'status', 'aria-live': 'polite' }
+      },
+      rootChildren
+    );
+
+    const entry = { timer: null };
+    const clearTimer = () => {
+      if (entry.timer) {
+        clearTimeout(entry.timer);
+        entry.timer = null;
+      }
+    };
+    const startTimer = () => {
+      clearTimer();
+      if (durationMs > 0) {
+        entry.timer = setTimeout(() => {
+          this.hideActionToast(id);
+        }, durationMs);
+      }
+    };
+
+    if (durationMs > 0) {
+      toastEl.addEventListener('mouseenter', clearTimer);
+      toastEl.addEventListener('mouseleave', startTimer);
+      toastEl.addEventListener('focusin', clearTimer);
+      toastEl.addEventListener('focusout', (e) => {
+        if (!toastEl.contains(e.relatedTarget)) {
+          startTimer();
+        }
+      });
+    }
+
+    if (!this._actionToasts) {
+      this._actionToasts = new Map();
+    }
+    this._actionToasts.set(id, entry);
+    document.body.appendChild(toastEl);
+    startTimer();
+    return toastEl;
+  },
+
+  showObsidianSavedToast: function ({ pathLabel = '', isUpdate = false, onOpen } = {}) {
+    this.hideActionToast('gemiboost-obsidian-fallback-toast', true);
+    this.hideActionToast('gemiboost-obsidian-unsupported-toast', true);
+    const strings = this.getStrings();
+    return this.showActionToast({
+      id: 'gemiboost-obsidian-saved-toast',
+      tone: 'success',
+      iconName: 'check',
+      message: isUpdate
+        ? strings.obsidianUpdatedInVault(pathLabel)
+        : strings.obsidianSavedToVault(pathLabel),
+      durationMs: 6000,
+      actions: typeof onOpen === 'function'
+        ? [
+            {
+              label: strings.obsidianOpenInApp,
+              variant: 'primary',
+              onClick: (dismiss) => {
+                dismiss();
+                onOpen();
+              }
+            }
+          ]
+        : []
+    });
+  },
+
+  showObsidianFallbackToast: function ({ reason = 'unknown', onZipOnce, onAlwaysZip } = {}) {
+    this.hideActionToast('gemiboost-obsidian-saved-toast', true);
+    this.hideActionToast('gemiboost-obsidian-unsupported-toast', true);
+    const strings = this.getStrings();
+    const reasonMap = {
+      security: strings.obsidianFallbackReasonSecurity,
+      not_found: strings.obsidianFallbackReasonNotFound,
+      not_allowed: strings.obsidianFallbackReasonNotAllowed,
+      abort: strings.obsidianFallbackReasonAbort,
+      unknown: strings.obsidianFallbackReasonUnknown
+    };
+    const titleMessage = reasonMap[reason] || strings.obsidianFallbackReasonUnknown;
+
+    return this.showActionToast({
+      id: 'gemiboost-obsidian-fallback-toast',
+      iconName: 'warningTriangle',
+      tone: 'warning',
+      message: titleMessage,
+      subMessage: strings.obsidianFallbackSubMessage,
+      linkText: strings.obsidianFallbackLearnMore,
+      onLinkClick: () => {
+        try {
+          if (typeof chrome !== 'undefined' && chrome.runtime?.id && typeof chrome.runtime.sendMessage === 'function') {
+            chrome.runtime.sendMessage({ type: 'OPEN_OBSIDIAN_GUIDE', reason }, () => {
+              void chrome.runtime?.lastError;
+            });
+          }
+        } catch (e) {}
+      },
+      durationMs: 0,
+      actions: [
+        ...(typeof onAlwaysZip === 'function'
+          ? [
+              {
+                label: strings.obsidianFallbackAlwaysZip,
+                variant: 'secondary',
+                onClick: (dismiss) => {
+                  dismiss();
+                  onAlwaysZip();
+                }
+              }
+            ]
+          : []),
+        ...(typeof onZipOnce === 'function'
+          ? [
+              {
+                label: strings.obsidianFallbackZipOnce,
+                variant: 'primary',
+                onClick: (dismiss) => {
+                  dismiss();
+                  onZipOnce();
+                }
+              }
+            ]
+          : [])
+      ]
+    });
+  },
+
+  showObsidianUnsupportedZipToast: function () {
+    this.hideActionToast('gemiboost-obsidian-saved-toast', true);
+    this.hideActionToast('gemiboost-obsidian-fallback-toast', true);
+    const strings = this.getStrings();
+    return this.showActionToast({
+      id: 'gemiboost-obsidian-unsupported-toast',
+      tone: 'neutral',
+      iconName: 'vaultDoor',
+      message: strings.obsidianDirectWriteUnsupportedToast,
+      durationMs: 7000
+    });
+  },
+
+  // Show Material Design 3 interactive modal for Obsidian export (full or 3-layer forced fallback)
+  showObsidianModal: function (options = {}) {
+    const {
+      mode = 'full',
+      title = '',
+      defaultFolder = 'Gemini',
+      historyFolders = [],
+      vaultName = '',
+      bundleAssets = false,
+      zipFallback = false,
+      duplicatePolicy = 'overwrite',
+      initialHandle = null,
+      initialPermState = 'none',
+      onProbeConflict,
+      onPickVault,
+      onRequestPermission,
+      onRestoreDirect,
+      onSwitchToZipOnce,
+      onSwitchToAlwaysZip,
+      onConfirm,
+      onCancel
+    } = options;
+    const strings = this.getStrings();
+    const isFallbackMode = mode === 'fallback';
+
+    // Close any existing modal and fallback toast first
     const existing = document.getElementById('gemiboost-obsidian-modal');
     if (existing && existing.parentNode) {
       existing.parentNode.removeChild(existing);
     }
+    this.hideActionToast('gemiboost-obsidian-fallback-toast');
 
-    // Build history chips safely via DOM APIs when folder history exists
-    const foldersToDisplay = Array.from(new Set([defaultFolder, ...(Array.isArray(historyFolders) ? historyFolders : [])]))
-      .filter(Boolean)
-      .slice(0, 5);
+    let isBundle = isFallbackMode ? true : !!bundleAssets;
+    let isZip = isFallbackMode ? false : !!zipFallback;
+    let stagedHandle = initialHandle || null;
+    let permState = initialPermState || (stagedHandle ? 'prompt' : 'none');
+    let isBusy = false;
 
-    const titleInput = createEl('input', {
-      id: 'gemiboost-input-title',
-      className: 'gemiboost-modal-input',
-      attrs: { type: 'text', spellcheck: 'false', autocomplete: 'off' }
-    });
-    titleInput.value = title || '';
+    const defaultPolicy = duplicatePolicy === 'copy' ? 'copy' : 'overwrite';
+    let primaryPolicy = defaultPolicy;
+    let altPolicy = defaultPolicy === 'copy' ? 'overwrite' : 'copy';
+    let conflictState = { status: 'none' };
+    let probeSeq = 0;
+    let probeTimer = null;
 
-    const folderInput = createEl('input', {
-      id: 'gemiboost-input-folder',
-      className: 'gemiboost-modal-input',
-      attrs: {
-        type: 'text',
-        placeholder: strings.obsidianModalFolderPlaceholder,
-        spellcheck: 'false',
-        autocomplete: 'off'
-      }
-    });
-    folderInput.value = defaultFolder || 'Gemini';
+    let titleInput = null;
+    let folderInput = null;
+    let vaultInput = null;
+    let bundleCheckbox = null;
+    let setDefaultCheckbox = null;
 
-    let chipsRow = null;
-    if (foldersToDisplay.length > 0) {
-      const chips = foldersToDisplay.map((f) => {
-        const chip = createEl('button', {
-          className: 'gemiboost-modal-chip',
-          text: `📁 ${f}`,
-          attrs: { type: 'button' },
-          dataset: { folder: f }
-        });
-        chip.addEventListener('click', () => {
-          const target = chip.dataset.folder;
-          if (target && folderInput) {
-            folderInput.value = target;
-            folderInput.focus();
-          }
-        });
-        return chip;
+    if (!isFallbackMode) {
+      titleInput = createEl('input', {
+        id: 'gemiboost-input-title',
+        className: 'gemiboost-modal-input',
+        attrs: { type: 'text', spellcheck: 'false', autocomplete: 'off' }
       });
+      titleInput.value = title || '';
 
-      chipsRow = createEl('div', { className: 'gemiboost-modal-chips-row' }, [
-        createEl('span', { className: 'gemiboost-modal-chips-label', text: strings.obsidianModalRecentLabel }),
-        createEl('div', { className: 'gemiboost-modal-chips-list' }, chips)
-      ]);
+      folderInput = createEl('input', {
+        id: 'gemiboost-input-folder',
+        className: 'gemiboost-modal-input',
+        attrs: {
+          type: 'text',
+          placeholder: strings.obsidianModalFolderPlaceholder,
+          spellcheck: 'false',
+          autocomplete: 'off'
+        }
+      });
+      folderInput.value = defaultFolder || 'Gemini';
+
+      vaultInput = createEl('input', {
+        id: 'gemiboost-input-vault',
+        className: 'gemiboost-modal-input',
+        attrs: {
+          type: 'text',
+          placeholder: strings.obsidianVaultDesc,
+          spellcheck: 'false',
+          autocomplete: 'off'
+        }
+      });
+      vaultInput.value = vaultName || '';
+
+      bundleCheckbox = createEl('input', {
+        id: 'gemiboost-input-bundle',
+        className: 'gemiboost-modal-checkbox',
+        attrs: { type: 'checkbox' }
+      });
+      bundleCheckbox.checked = isBundle;
+
+      setDefaultCheckbox = createEl('input', {
+        id: 'gemiboost-input-setdefault',
+        className: 'gemiboost-modal-checkbox',
+        attrs: { type: 'checkbox' }
+      });
     }
 
-    const setDefaultCheckbox = createEl('input', {
-      id: 'gemiboost-input-setdefault',
-      className: 'gemiboost-modal-checkbox',
-      attrs: { type: 'checkbox' }
+    const vaultBoxValue = createEl('span', { className: 'gemiboost-modal-vault-text' });
+    const vaultActionBtn = createEl('button', {
+      className: 'gemiboost-modal-vault-action-btn',
+      attrs: { type: 'button' }
     });
+    const vaultBox = createEl('div', { className: 'gemiboost-modal-input-box gemiboost-modal-vault-box' }, [
+      createSvgIcon('vaultDoor', { width: '16', height: '16' }),
+      vaultInput,
+      vaultBoxValue,
+      vaultActionBtn
+    ]);
+
+    const conflictHintText = createEl('span', { className: 'gemiboost-modal-conflict-text' });
+    const conflictHint = createEl('div', { className: 'gemiboost-modal-conflict-hint is-hidden' }, [
+      createSvgIcon('infoCircle', { width: '14', height: '14' }),
+      conflictHintText
+    ]);
 
     const closeBtn = createEl(
       'button',
@@ -1264,8 +1906,13 @@ GemiBoost.UI = {
       createSvgIcon('close')
     );
 
+    const altActionBtn = createEl('button', {
+      className: 'gemiboost-modal-btn gemiboost-modal-btn-secondary is-hidden',
+      attrs: { type: 'button' }
+    });
+
     const cancelBtn = createEl('button', {
-      className: 'gemiboost-modal-btn gemiboost-modal-btn-cancel',
+      className: 'gemiboost-modal-btn gemiboost-modal-btn-secondary',
       text: strings.cancelBtn,
       attrs: { type: 'button' }
     });
@@ -1276,53 +1923,315 @@ GemiBoost.UI = {
       attrs: { type: 'button' }
     });
 
+    const getLiveValues = () => {
+      if (isFallbackMode) {
+        return {
+          title: title || '',
+          folder: defaultFolder || 'Gemini',
+          vaultName: vaultName || ''
+        };
+      }
+      return {
+        title: titleInput ? titleInput.value.trim() || title : title,
+        folder: folderInput ? folderInput.value.trim() || 'Gemini' : 'Gemini',
+        vaultName: vaultInput ? vaultInput.value.trim() : ''
+      };
+    };
+
+    const updateConflictHintUI = () => {
+      if (conflictState.status === 'same_chat') {
+        conflictHintText.textContent = strings.obsidianConflictSameChatHint;
+        conflictHint.title = conflictState.matchedFilename || '';
+        conflictHint.classList.remove('is-hidden');
+      } else if (conflictState.status === 'name_collision') {
+        conflictHintText.textContent = strings.obsidianConflictNameCollisionHint;
+        conflictHint.title = conflictState.copyFilename || '';
+        conflictHint.classList.remove('is-hidden');
+      } else {
+        conflictHintText.textContent = '';
+        conflictHint.title = '';
+        conflictHint.classList.add('is-hidden');
+      }
+    };
+
+    const updateFooterButtons = () => {
+      if (isBundle && isZip) {
+        altActionBtn.classList.add('is-hidden');
+        modalFooter.classList.remove('has-alt-action');
+        primaryPolicy = defaultPolicy;
+        altPolicy = defaultPolicy === 'copy' ? 'overwrite' : 'copy';
+        confirmBtn.textContent = strings.obsidianModalExportZip;
+        return;
+      }
+
+      if (conflictState.status === 'same_chat') {
+        if (defaultPolicy === 'copy') {
+          primaryPolicy = 'copy';
+          altPolicy = 'overwrite';
+          confirmBtn.textContent = strings.obsidianModalBtnSaveCopy;
+          altActionBtn.textContent = strings.obsidianModalBtnUpdateAlt;
+        } else {
+          primaryPolicy = 'overwrite';
+          altPolicy = 'copy';
+          confirmBtn.textContent = strings.obsidianModalBtnUpdate;
+          altActionBtn.textContent = strings.obsidianModalBtnSaveCopy;
+        }
+        altActionBtn.classList.remove('is-hidden');
+        modalFooter.classList.add('has-alt-action');
+        return;
+      }
+
+      altActionBtn.classList.add('is-hidden');
+      modalFooter.classList.remove('has-alt-action');
+      primaryPolicy = defaultPolicy;
+      altPolicy = defaultPolicy === 'copy' ? 'overwrite' : 'copy';
+      confirmBtn.textContent = strings.confirmExportBtn;
+    };
+
+    let vaultLabelEl = null;
+
+    const updateVaultFieldUI = () => {
+      vaultBox.classList.remove('is-bound');
+      if (vaultInput) vaultInput.classList.add('is-hidden');
+      vaultBoxValue.classList.add('is-hidden');
+      vaultActionBtn.classList.add('is-hidden');
+
+      if (!isBundle) {
+        if (!isZip && stagedHandle && permState !== 'denied') {
+          vaultBox.classList.add('is-bound');
+          vaultBoxValue.textContent = stagedHandle.name;
+          vaultBoxValue.title = stagedHandle.name;
+          vaultBoxValue.classList.remove('is-hidden', 'is-placeholder');
+          vaultActionBtn.textContent = strings.obsidianModalChangeFolder;
+          vaultActionBtn.dataset.action = 'pick';
+          vaultActionBtn.classList.remove('is-hidden');
+        } else if (vaultInput) {
+          vaultInput.classList.remove('is-hidden');
+        }
+      } else if (isZip) {
+        vaultBox.classList.add('is-bound');
+        vaultBoxValue.textContent = strings.obsidianModalZipStatus;
+        vaultBoxValue.title = strings.obsidianModalZipStatus;
+        vaultBoxValue.classList.remove('is-hidden', 'is-placeholder');
+        vaultActionBtn.textContent = strings.obsidianVaultRestoreBtn;
+        vaultActionBtn.dataset.action = 'restore';
+        vaultActionBtn.classList.remove('is-hidden');
+      } else if (stagedHandle && permState !== 'denied') {
+        vaultBox.classList.add('is-bound');
+        vaultBoxValue.textContent = stagedHandle.name;
+        vaultBoxValue.title = stagedHandle.name;
+        vaultBoxValue.classList.remove('is-hidden', 'is-placeholder');
+        vaultActionBtn.textContent = strings.obsidianModalChangeFolder;
+        vaultActionBtn.dataset.action = 'pick';
+        vaultActionBtn.classList.remove('is-hidden');
+      } else {
+        vaultBoxValue.textContent = strings.obsidianModalSelectVaultPlaceholder;
+        vaultBoxValue.title = '';
+        vaultBoxValue.classList.remove('is-hidden');
+        vaultBoxValue.classList.add('is-placeholder');
+        vaultActionBtn.textContent = strings.obsidianModalPickFolder;
+        vaultActionBtn.dataset.action = 'pick';
+        vaultActionBtn.classList.remove('is-hidden');
+      }
+
+      if (vaultLabelEl) {
+        const showingVaultInput = !isBundle && !(!isZip && stagedHandle && permState !== 'denied');
+        if (showingVaultInput) {
+          vaultLabelEl.setAttribute('for', 'gemiboost-input-vault');
+        } else {
+          vaultLabelEl.removeAttribute('for');
+        }
+      }
+
+      const missingDirectHandle = isBundle && !isZip && (!stagedHandle || permState === 'denied');
+      confirmBtn.disabled = isBusy || missingDirectHandle;
+      altActionBtn.disabled = isBusy || missingDirectHandle;
+      updateFooterButtons();
+    };
+
     const modalHeader = createEl('div', { className: 'gemiboost-modal-header' }, [
       createEl('div', { className: 'gemiboost-modal-brand' }, [
         createEl('span', { className: 'gemiboost-modal-icon' }, createSvgIcon('obsidian', { width: '18', height: '18' })),
         createEl('span', {
           id: 'gemiboost-modal-title',
           className: 'gemiboost-modal-title',
-          text: strings.obsidianModalTitle
+          text: isFallbackMode ? strings.obsidianModalTitleForced : strings.obsidianModalTitle
         })
       ]),
       closeBtn
     ]);
 
-    const modalBody = createEl('div', { className: 'gemiboost-modal-body' }, [
-      // 1. Note Title input (Primary identity)
-      createEl('div', { className: 'gemiboost-modal-field' }, [
-        createEl('label', {
-          className: 'gemiboost-modal-label',
-          text: strings.obsidianModalTitleLabel,
-          attrs: { for: 'gemiboost-input-title' }
-        }),
-        createEl('div', { className: 'gemiboost-modal-input-box' }, [
-          createSvgIcon('file', { width: '16', height: '16' }),
-          titleInput
-        ])
-      ]),
-      // 2. Target Folder input (Storage destination)
-      createEl('div', { className: 'gemiboost-modal-field', style: { marginTop: '14px' } }, [
-        createEl('label', {
-          className: 'gemiboost-modal-label',
-          text: strings.obsidianModalFolderLabel,
-          attrs: { for: 'gemiboost-input-folder' }
-        }),
-        createEl('div', { className: 'gemiboost-modal-input-box' }, [
-          createSvgIcon('folder', { width: '16', height: '16' }),
-          folderInput
-        ])
-      ]),
-      // 3. History chips for folder
-      chipsRow,
-      // 4. Remember folder as default & don't ask again checkbox
-      createEl('label', { className: 'gemiboost-modal-checkbox-row' }, [
-        setDefaultCheckbox,
-        createEl('span', { className: 'gemiboost-modal-checkbox-label', text: strings.obsidianModalSetDefault })
-      ])
-    ]);
+    let closed = false;
+    let chipButtons = [];
 
-    const modalFooter = createEl('div', { className: 'gemiboost-modal-footer' }, [cancelBtn, confirmBtn]);
+    const syncActiveFolderChip = () => {
+      if (!folderInput || chipButtons.length === 0) return;
+      const current = folderInput.value.trim().toLowerCase();
+      chipButtons.forEach((chip) => {
+        const target = (chip.dataset.folder || '').trim().toLowerCase();
+        chip.classList.toggle('is-active', Boolean(current && target === current));
+      });
+    };
+
+    const runConflictProbeNow = async () => {
+      if (closed) return;
+      if (
+        isFallbackMode ||
+        isZip ||
+        !stagedHandle ||
+        permState !== 'granted' ||
+        typeof onProbeConflict !== 'function'
+      ) {
+        ++probeSeq;
+        conflictState = { status: 'none' };
+        updateConflictHintUI();
+        updateFooterButtons();
+        return;
+      }
+
+      const seq = ++probeSeq;
+      const live = getLiveValues();
+      try {
+        const res = await onProbeConflict({
+          dirHandle: stagedHandle,
+          folder: live.folder,
+          title: live.title
+        });
+        if (closed || seq !== probeSeq) return;
+        conflictState = res && res.status ? res : { status: 'none' };
+      } catch (err) {
+        if (closed || seq !== probeSeq) return;
+        conflictState = { status: 'none' };
+      }
+      updateConflictHintUI();
+      updateFooterButtons();
+    };
+
+    const scheduleConflictProbe = (immediate = false) => {
+      if (probeTimer) {
+        clearTimeout(probeTimer);
+        probeTimer = null;
+      }
+      if (immediate) {
+        runConflictProbeNow();
+        return;
+      }
+      probeTimer = setTimeout(() => {
+        probeTimer = null;
+        runConflictProbeNow();
+      }, 180);
+    };
+
+    const bodyChildren = [];
+    if (!isFallbackMode) {
+      const seenFolders = new Set();
+      const foldersToDisplay = [defaultFolder, ...(Array.isArray(historyFolders) ? historyFolders : [])]
+        .map((f) => (typeof f === 'string' ? f.trim() : ''))
+        .filter((f) => {
+          if (!f) return false;
+          const key = f.toLowerCase();
+          if (seenFolders.has(key)) return false;
+          seenFolders.add(key);
+          return true;
+        })
+        .slice(0, 5);
+
+      let chipsRow = null;
+      if (foldersToDisplay.length > 1) {
+        chipButtons = foldersToDisplay.map((f) => {
+          const chip = createEl('button', {
+            className: 'gemiboost-modal-chip',
+            text: f,
+            attrs: { type: 'button', title: f },
+            dataset: { folder: f }
+          });
+          chip.addEventListener('click', () => {
+            const target = chip.dataset.folder;
+            if (target && folderInput) {
+              folderInput.value = target;
+              syncActiveFolderChip();
+              scheduleConflictProbe(true);
+              folderInput.focus();
+            }
+          });
+          return chip;
+        });
+
+        chipsRow = createEl('div', { className: 'gemiboost-modal-chips-row' }, [
+          createEl('div', { className: 'gemiboost-modal-chips-list' }, chipButtons)
+        ]);
+      }
+
+      bodyChildren.push(
+        createEl('div', { className: 'gemiboost-modal-field' }, [
+          createEl('label', {
+            className: 'gemiboost-modal-label',
+            text: strings.obsidianModalTitleLabel,
+            attrs: { for: 'gemiboost-input-title' }
+          }),
+          createEl('div', { className: 'gemiboost-modal-input-box' }, [
+            createSvgIcon('modalFile', { width: '16', height: '16' }),
+            titleInput
+          ])
+        ]),
+        createEl('div', { className: 'gemiboost-modal-field', style: { marginTop: '14px' } }, [
+          createEl('label', {
+            className: 'gemiboost-modal-label',
+            text: strings.obsidianModalFolderLabel,
+            attrs: { for: 'gemiboost-input-folder' }
+          }),
+          createEl('div', { className: 'gemiboost-modal-input-box' }, [
+            createSvgIcon('modalFolder', { width: '16', height: '16' }),
+            folderInput
+          ])
+        ]),
+        chipsRow
+      );
+    }
+
+    if (!isFallbackMode) {
+      vaultLabelEl = createEl('label', {
+        className: 'gemiboost-modal-label',
+        text: strings.obsidianVaultTitle,
+        attrs: { for: isBundle ? undefined : 'gemiboost-input-vault' }
+      });
+    }
+
+    const vaultLabelRow = isFallbackMode
+      ? createEl('div', { className: 'gemiboost-modal-label-row' }, [
+          createEl('span', { className: 'gemiboost-modal-label', text: strings.obsidianVaultTitle })
+        ])
+      : createEl('div', { className: 'gemiboost-modal-label-row' }, [
+          vaultLabelEl,
+          createEl('label', { className: 'gemiboost-modal-inline-check' }, [
+            bundleCheckbox,
+            createEl('span', { text: strings.obsidianModalIncludeAtt })
+          ])
+        ]);
+
+    bodyChildren.push(
+      createEl('div', {
+        className: 'gemiboost-modal-field',
+        style: isFallbackMode ? undefined : { marginTop: '14px' }
+      }, [
+        vaultLabelRow,
+        vaultBox
+      ]),
+      conflictHint
+    );
+
+    if (!isFallbackMode && setDefaultCheckbox) {
+      bodyChildren.push(
+        createEl('label', { className: 'gemiboost-modal-checkbox-row' }, [
+          setDefaultCheckbox,
+          createEl('span', { className: 'gemiboost-modal-checkbox-label', text: strings.obsidianModalSetDefault })
+        ])
+      );
+    }
+
+    const modalBody = createEl('div', { className: 'gemiboost-modal-body' }, bodyChildren);
+    const footerRight = createEl('div', { className: 'gemiboost-modal-footer-right' }, [cancelBtn, confirmBtn]);
+    const modalFooter = createEl('div', { className: 'gemiboost-modal-footer' }, [altActionBtn, footerRight]);
 
     const modalCard = createEl(
       'div',
@@ -1331,7 +2240,8 @@ GemiBoost.UI = {
         attrs: {
           role: 'dialog',
           'aria-modal': 'true',
-          'aria-labelledby': 'gemiboost-modal-title'
+          'aria-labelledby': 'gemiboost-modal-title',
+          tabindex: '-1'
         }
       },
       [modalHeader, modalBody, modalFooter]
@@ -1339,8 +2249,19 @@ GemiBoost.UI = {
 
     const overlay = createEl('div', { id: 'gemiboost-obsidian-modal', className: 'gemiboost-modal-overlay' }, modalCard);
     document.body.appendChild(overlay);
+    syncActiveFolderChip();
+    updateVaultFieldUI();
+    updateConflictHintUI();
+    scheduleConflictProbe(true);
 
     const closeModal = () => {
+      if (closed) return;
+      closed = true;
+      if (probeTimer) {
+        clearTimeout(probeTimer);
+        probeTimer = null;
+      }
+      probeSeq++;
       document.removeEventListener('keydown', handleKeyDown);
       overlay.classList.add('is-closing');
       setTimeout(() => {
@@ -1350,17 +2271,197 @@ GemiBoost.UI = {
       }, 180);
     };
 
-    const handleConfirm = () => {
-      const chosenFolder = folderInput ? folderInput.value.trim() || 'Gemini' : 'Gemini';
-      const chosenTitle = titleInput ? titleInput.value.trim() || title : title;
-      const setAsDefault = setDefaultCheckbox ? setDefaultCheckbox.checked : false;
+    const isMacPlatform = () => {
+      if (typeof navigator === 'undefined') return false;
+      const uaPlatform = navigator.userAgentData && navigator.userAgentData.platform;
+      if (typeof uaPlatform === 'string' && uaPlatform) {
+        return uaPlatform.toLowerCase().includes('mac');
+      }
+      return /mac/i.test(navigator.platform || navigator.userAgent || '');
+    };
+
+    const showFallbackToastFromModal = (reason = 'unknown') => {
+      this.showObsidianFallbackToast({
+        reason,
+        onZipOnce: () => {
+          const live = getLiveValues();
+          closeModal();
+          if (onSwitchToZipOnce) onSwitchToZipOnce(live);
+        },
+        onAlwaysZip: () => {
+          const live = getLiveValues();
+          closeModal();
+          if (onSwitchToAlwaysZip) onSwitchToAlwaysZip(live);
+        }
+      });
+    };
+
+    if (titleInput) {
+      titleInput.addEventListener('input', () => {
+        scheduleConflictProbe(false);
+      });
+    }
+
+    if (folderInput) {
+      folderInput.addEventListener('input', () => {
+        syncActiveFolderChip();
+        scheduleConflictProbe(false);
+      });
+    }
+
+    if (bundleCheckbox) {
+      bundleCheckbox.addEventListener('change', () => {
+        isBundle = bundleCheckbox.checked;
+        if (!isBundle) {
+          this.hideActionToast('gemiboost-obsidian-fallback-toast');
+        }
+        updateVaultFieldUI();
+        scheduleConflictProbe(true);
+      });
+    }
+
+    const runVaultPicker = async ({ exitZipOnPick = false } = {}) => {
+      if (typeof onPickVault !== 'function') return;
+      const hadValidBoundVault = Boolean(stagedHandle && permState !== 'denied');
+      let pickedNewVault = false;
+      isBusy = true;
+      updateVaultFieldUI();
+      try {
+        const result = await onPickVault();
+        if (closed) return;
+        const pickedHandle = result && result.kind === 'directory' ? result : (result && result.handle) || null;
+        if (pickedHandle) {
+          stagedHandle = pickedHandle;
+          permState = 'granted';
+          pickedNewVault = true;
+          conflictState = { status: 'none' };
+          updateConflictHintUI();
+          if (exitZipOnPick) {
+            isZip = false;
+            if (onRestoreDirect) onRestoreDirect();
+          }
+          this.hideActionToast('gemiboost-obsidian-fallback-toast', true);
+        } else {
+          const reason = (result && result.reason) || 'unknown';
+          if (reason === 'abort') {
+            // Silent across all OS when cancelling "Change" on an already bound vault; prompt only on macOS when unbound
+            if (!hadValidBoundVault && isMacPlatform()) {
+              showFallbackToastFromModal('abort');
+            }
+          } else {
+            showFallbackToastFromModal(reason);
+          }
+        }
+      } catch (err) {
+        if (!closed) {
+          const name = err && err.name;
+          if (name === 'AbortError') {
+            if (!hadValidBoundVault && isMacPlatform()) {
+              showFallbackToastFromModal('abort');
+            }
+          } else {
+            const reason =
+              name === 'SecurityError' ? 'security' :
+              name === 'NotAllowedError' ? 'not_allowed' :
+              'unknown';
+            showFallbackToastFromModal(reason);
+          }
+        }
+      } finally {
+        isBusy = false;
+        if (!closed) {
+          updateVaultFieldUI();
+          if (pickedNewVault) {
+            scheduleConflictProbe(true);
+          }
+        }
+      }
+    };
+
+    vaultActionBtn.addEventListener('click', async () => {
+      if (isBusy) return;
+      if (vaultActionBtn.dataset.action === 'restore') {
+        if (stagedHandle && permState !== 'denied') {
+          isZip = false;
+          this.hideActionToast('gemiboost-obsidian-fallback-toast', true);
+          if (onRestoreDirect) onRestoreDirect();
+          updateVaultFieldUI();
+          scheduleConflictProbe(true);
+          return;
+        }
+        // Keep isZip = true while picking when no prior handle exists so cancelling does not lock the Export button
+        await runVaultPicker({ exitZipOnPick: true });
+        return;
+      }
+      await runVaultPicker();
+    });
+
+    const handleConfirm = async (chosenPolicy = primaryPolicy) => {
+      if (confirmBtn.disabled || isBusy) return;
+      const effectivePolicy = chosenPolicy === 'copy' ? 'copy' : 'overwrite';
+      let effectiveHandle = !isZip ? stagedHandle : null;
+
+      if (!isZip && stagedHandle && permState !== 'granted') {
+        if (typeof onRequestPermission === 'function') {
+          isBusy = true;
+          updateVaultFieldUI();
+          try {
+            const granted = await onRequestPermission(stagedHandle);
+            if (closed) return;
+            if (!granted) {
+              const nextState = GemiBoost.Storage?.ObsidianVault?.getPermissionState
+                ? await GemiBoost.Storage.ObsidianVault.getPermissionState(stagedHandle)
+                : 'denied';
+              if (closed) return;
+              permState = nextState === 'prompt' ? 'prompt' : 'denied';
+              isBusy = false;
+              if (isBundle) {
+                updateVaultFieldUI();
+                showFallbackToastFromModal('not_allowed');
+                return;
+              }
+              effectiveHandle = null;
+            } else {
+              permState = 'granted';
+              effectiveHandle = stagedHandle;
+            }
+          } catch (err) {
+            isBusy = false;
+            if (closed) return;
+            if (isBundle) {
+              updateVaultFieldUI();
+              showFallbackToastFromModal('not_allowed');
+              return;
+            }
+            effectiveHandle = null;
+          }
+          isBusy = false;
+        } else if (!isBundle) {
+          effectiveHandle = null;
+        }
+      }
+
+      const live = getLiveValues();
+      const dontAskAgain = setDefaultCheckbox ? setDefaultCheckbox.checked : false;
+      this.hideActionToast('gemiboost-obsidian-fallback-toast');
       closeModal();
       if (onConfirm) {
-        onConfirm({ folder: chosenFolder, title: chosenTitle, setAsDefault });
+        onConfirm({
+          folder: live.folder,
+          title: live.title,
+          vaultName: live.vaultName,
+          bundleAssets: isBundle,
+          zipFallback: isZip,
+          duplicatePolicy: effectivePolicy,
+          dontAskAgain,
+          setAsDefault: dontAskAgain,
+          dirHandle: effectiveHandle
+        });
       }
     };
 
     const handleCancel = () => {
+      this.hideActionToast('gemiboost-obsidian-fallback-toast');
       closeModal();
       if (onCancel) onCancel();
     };
@@ -1370,8 +2471,17 @@ GemiBoost.UI = {
         e.preventDefault();
         handleCancel();
       } else if (e.key === 'Enter') {
+        if (e.isComposing || e.keyCode === 229) return;
+        const tag = e.target?.tagName?.toLowerCase();
+        const inputType = e.target?.getAttribute?.('type')?.toLowerCase();
+        if (tag === 'button' || tag === 'a' || (tag === 'input' && inputType === 'checkbox')) {
+          return;
+        }
+        if (confirmBtn.disabled || isBusy) {
+          return;
+        }
         e.preventDefault();
-        handleConfirm();
+        handleConfirm(primaryPolicy);
       }
     };
 
@@ -1384,17 +2494,16 @@ GemiBoost.UI = {
 
     if (closeBtn) closeBtn.addEventListener('click', handleCancel);
     if (cancelBtn) cancelBtn.addEventListener('click', handleCancel);
-    if (confirmBtn) confirmBtn.addEventListener('click', handleConfirm);
+    if (confirmBtn) confirmBtn.addEventListener('click', () => handleConfirm(primaryPolicy));
+    if (altActionBtn) altActionBtn.addEventListener('click', () => handleConfirm(altPolicy));
 
     document.addEventListener('keydown', handleKeyDown);
 
-    // Auto-focus folder input
-    setTimeout(() => {
-      if (folderInput) {
-        folderInput.focus();
-        folderInput.select();
-      }
-    }, 60);
+    if (isFallbackMode && confirmBtn.disabled && vaultActionBtn) {
+      vaultActionBtn.focus({ preventScroll: true });
+    } else {
+      modalCard.focus({ preventScroll: true });
+    }
   },
 
   // Render list of items into TOC list container
@@ -2116,8 +3225,8 @@ GemiBoost.UI = {
       this.t(
         'exportImagePermissionNotice',
         [String(skippedCount)],
-        '$1 image(s) kept as external links. Open GemiBoost settings and click Allow under "Include attachments (ZIP)".'
-      ) || `${skippedCount} image(s) kept as external links. Open GemiBoost settings and click Allow under "Include attachments (ZIP)".`;
+        '$1 image(s) kept as external links. Open GemiBoost settings and click Allow under "Attachments (ZIP)".'
+      ) || `${skippedCount} image(s) kept as external links. Open GemiBoost settings and click Allow under "Attachments (ZIP)".`;
     textEl.textContent = msg;
     notice.classList.remove('is-hidden');
   },
