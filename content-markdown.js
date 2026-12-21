@@ -43,7 +43,10 @@ GemiBoost.Markdown = {
       'share-button',
       '.response-actions',
       '.action-buttons',
-      'remy-goal-status-footer'
+      'remy-goal-status-footer',
+      // Strip native model response footer and action bar (which may echo a prompt summary)
+      '.response-container-footer',
+      'message-actions'
     ];
 
     const shouldPreserveButton = (btn) => {
