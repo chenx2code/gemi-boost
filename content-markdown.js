@@ -10,9 +10,19 @@ GemiBoost.Markdown = {
 
     // Clone element to safely sanitize and isolate without affecting live DOM
     const clone = rootElement.cloneNode(true);
-    this.preprocessElement(clone, options);
+    // Pair cloned <img> nodes with live counterparts so rendered dimensions remain readable during preprocessing
+    const liveImgs = rootElement.querySelectorAll?.('img') || [];
+    const cloneImgs = clone.querySelectorAll?.('img') || [];
+    const liveNodeMap = liveImgs.length === cloneImgs.length && liveImgs.length > 0 ? new WeakMap() : null;
+    if (liveNodeMap) {
+      for (let i = 0; i < cloneImgs.length; i++) {
+        liveNodeMap.set(cloneImgs[i], liveImgs[i]);
+      }
+    }
+    const effectiveOptions = liveNodeMap ? { ...options, _liveNodeMap: liveNodeMap } : options;
+    this.preprocessElement(clone, effectiveOptions);
 
-    const rawMarkdown = this.serializeNode(clone, options);
+    const rawMarkdown = this.serializeNode(clone, effectiveOptions);
     return this.postprocessMarkdown(rawMarkdown);
   },
 
@@ -38,10 +48,10 @@ GemiBoost.Markdown = {
 
     const shouldPreserveButton = (btn) => {
       if (!btn || btn.tagName?.toLowerCase() !== 'button') return false;
-      if (btn.matches?.('full-width-image, generated-file, video-player, immersive-entry-chip')) {
+      if (btn.matches?.('full-width-image, generated-image, single-image, generated-file, video-player, immersive-entry-chip')) {
         return true;
       }
-      if (btn.querySelector?.('full-width-image, generated-file, video-player, immersive-entry-chip')) {
+      if (btn.querySelector?.('full-width-image, generated-image, single-image, generated-file, video-player, immersive-entry-chip')) {
         return true;
       }
       const imgs = btn.querySelectorAll?.('img') || [];
@@ -379,9 +389,10 @@ GemiBoost.Markdown = {
         return `${emoji} `;
       }
 
+      const isGeneratedImageBlock = Boolean(el.closest?.('generated-image, single-image'));
       const fallbackAlt = this.cleanImageAlt(
         rawAlt,
-        this.isGoogleAuthImageUrl(src) ? 'Generated Image' : 'image',
+        (isGeneratedImageBlock || this.isGoogleAuthImageUrl(src)) ? 'Generated Image' : 'image',
         false
       );
       if (context.assetCollector && GemiBoost.Assets?.isSupportedImageSrc?.(src)) {
@@ -394,10 +405,12 @@ GemiBoost.Markdown = {
           turnIndex: context.turnIndex || 1,
           inTableCell: Boolean(context.inTableCell)
         });
-        return task.placeholder;
+        return (isGeneratedImageBlock && !context.inTableCell)
+          ? `\n\n${task.placeholder}\n\n`
+          : task.placeholder;
       }
 
-      return this.formatFallbackImage(src, fallbackAlt, Boolean(context.inTableCell), false);
+      return this.formatFallbackImage(src, fallbackAlt, Boolean(context.inTableCell), isGeneratedImageBlock);
     }
 
     // 15. Horizontal rules
@@ -414,12 +427,15 @@ GemiBoost.Markdown = {
     return this.serializeChildren(el, context);
   },
 
-  // Resolve live DOM element via temporary data-gb-asset-ref marker
+  // Resolve live DOM element via temporary data-gb-asset-ref marker or per-call clone map
   resolveLiveAssetNode: function (clonedEl, context = {}) {
     if (!clonedEl || typeof clonedEl.getAttribute !== 'function') return clonedEl;
     const refId = clonedEl.getAttribute('data-gb-asset-ref');
     if (refId && context.assetCollector?.refMap?.has(refId)) {
       return context.assetCollector.refMap.get(refId);
+    }
+    if (context._liveNodeMap?.has(clonedEl)) {
+      return context._liveNodeMap.get(clonedEl);
     }
     return clonedEl;
   },
@@ -469,25 +485,50 @@ GemiBoost.Markdown = {
       .replace(/\]/g, '\\]');
   },
 
-  // Strip polluted URL strings or placeholder labels from image alt attributes
+  // Strip polluted URL strings, leading stray punctuation, or placeholder labels from image alt attributes
   cleanImageAlt: function (rawAlt, fallback = 'Generated Image', escapeBrackets = true) {
-    const trimmed = String(rawAlt || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const trimmed = String(rawAlt || '')
+      .replace(/[\r\n]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/^[,，;；:：\s]+/, '')
+      .trim();
     if (!trimmed) return fallback;
     if (/^https?:\/\//i.test(trimmed)) return fallback;
     if (GemiBoost.Utils?.isPlaceholderImageLabel?.(trimmed)) return fallback;
     return (escapeBrackets ? this.escapeMarkdownTextLabel(trimmed) : trimmed) || fallback;
   },
 
+  // Check icon/chip/source ancestors only within message boundaries so page-level classes cannot leak in
+  hasScopedIconAncestor: function (imgEl) {
+    const iconAncestorSelector =
+      'spark-thinking-steps, .spark-thinking-container, .thinking-header, [class*="chip"], [class*="badge"], [class*="source"], [class*="citation"]';
+    const boundarySelector = 'model-response, user-query, message-content, .markdown';
+    const bodyEl = typeof document !== 'undefined' ? document.body : null;
+    let cur = imgEl?.parentElement || null;
+    while (cur && cur !== bodyEl) {
+      if (cur.matches?.(boundarySelector)) {
+        break;
+      }
+      if (cur.matches?.(iconAncestorSelector)) {
+        return true;
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  },
+
   // Detect if an <img> element is a small UI, branding, service, or file-type icon
   isUIIcon: function (imgEl, context = {}) {
     if (!imgEl) return false;
 
-    // 1. Explicit UI icon context (any image inside thinking process or chip/source is an icon)
+    const isInGeneratedImage = Boolean(
+      imgEl.closest?.('generated-image, single-image, full-width-image')
+    );
+
+    // 1. Explicit UI icon context (thinking process or scoped chip/badge/source/citation ancestors)
     if (
       context.isInsideThinking ||
-      imgEl.closest?.(
-        'spark-thinking-steps, .spark-thinking-container, .thinking-header, [class*="chip"], [class*="badge"], [class*="source"], [class*="citation"]'
-      )
+      (!isInGeneratedImage && this.hasScopedIconAncestor(imgEl))
     ) {
       return true;
     }
@@ -510,9 +551,10 @@ GemiBoost.Markdown = {
       return true;
     }
 
-    // 3. Alt text indicating an icon or Google service (skip for Gemini generated image endpoints)
+    // 3. Alt text indicating an icon or Google service (skip for generated image containers and endpoints)
     const isGeneratedMediaEndpoint = /^https:\/\/lh3\.googleusercontent\.com\/(?:gg|gg-dl|rd-gg|rd-gg-dl)\//i.test(src);
     if (
+      !isInGeneratedImage &&
       !isGeneratedMediaEndpoint &&
       (
         alt.includes('icon') ||
@@ -542,8 +584,13 @@ GemiBoost.Markdown = {
       return true;
     }
 
-    // 6. Live element client dimension check (if available)
-    if (imgEl.clientWidth > 0 && imgEl.clientWidth <= 36) {
+    // 6. Live element rendered client dimension check (if available)
+    const liveEl = this.resolveLiveAssetNode(imgEl, context);
+    const liveClientW = liveEl?.clientWidth || imgEl.clientWidth || 0;
+    if (liveClientW >= 100) {
+      return false;
+    }
+    if (liveClientW > 0 && liveClientW <= 36) {
       return true;
     }
 
