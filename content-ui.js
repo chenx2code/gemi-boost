@@ -384,7 +384,11 @@ GemiBoost.UI = {
   _layoutMutationObserver: null,
   _observedMainContainer: null,
   _observedChatApp: null,
+  _observedChatWindow: null,
+  _observedScroller: null,
   _observedMutationChatApp: null,
+  _observedMutationChatWindow: null,
+  _chatWindowMutationObserver: null,
   _layoutSyncRaf: null,
   _cancelAnimation: null,
   _isNavigating: false,
@@ -666,15 +670,20 @@ GemiBoost.UI = {
 
     if (!isChatPage) {
       if (toggleBtn) toggleBtn.remove();
+      document.body?.classList?.remove('gemiboost-canvas-fullscreen');
       return null;
     }
+
+    const toggleMountExclude =
+      GemiBoost.Config.SELECTORS.TOGGLE_MOUNT_EXCLUDE ||
+      GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE;
 
     // Check if an existing button was attached to an invalid or off-screen container
     // Note: Do not remove solely on width===0 because body.gemiboost-toc-open intentionally hides #gemiboost-toc-toggle
     if (toggleBtn) {
       const isMisplaced =
         toggleBtn.parentElement === document.body ||
-        toggleBtn.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE);
+        toggleBtn.closest(toggleMountExclude);
       const bRect = toggleBtn.getBoundingClientRect();
       if (isMisplaced || bRect.top < 0 || bRect.top > 100) {
         toggleBtn.remove();
@@ -702,7 +711,7 @@ GemiBoost.UI = {
 
     const isVisibleTopBarBtn = (btn, requireRightHalf) => {
       if (!btn || btn.id === toggleBtnId) return false;
-      if (btn.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) return false;
+      if (btn.closest(toggleMountExclude)) return false;
       const rect = btn.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return false;
       if (rect.top < 0 || rect.top > 80) return false;
@@ -767,10 +776,16 @@ GemiBoost.UI = {
       return baseAnchor;
     };
 
-    // 1. Primary: Search for conversation actions button within top bar containers
+    // 1. Primary: Search for conversation actions button within non-excluded top bar containers
     let topBar = null;
     for (const selector of GemiBoost.Config.SELECTORS.TOP_BAR_CONTAINERS) {
-      topBar = document.querySelector(selector);
+      const candidates = document.querySelectorAll(selector);
+      for (const candidate of candidates) {
+        if (!candidate.closest(toggleMountExclude)) {
+          topBar = candidate;
+          break;
+        }
+      }
       if (topBar) break;
     }
 
@@ -788,7 +803,7 @@ GemiBoost.UI = {
     if (kebabBtn) {
       const targetAnchor = resolveHorizontalRowAnchor(kebabBtn, topBar);
       if (targetAnchor && targetAnchor.parentElement) {
-        if (!targetAnchor.closest(GemiBoost.Config.SELECTORS.CHAT_SCROLLER_EXCLUDE)) {
+        if (!targetAnchor.closest(toggleMountExclude)) {
           if (!toggleBtn) toggleBtn = this.buildButtonElement(onClick);
           const parent = targetAnchor.parentElement;
           if (toggleBtn.parentElement !== parent || toggleBtn.nextElementSibling !== targetAnchor) {
@@ -796,30 +811,35 @@ GemiBoost.UI = {
             parent.insertBefore(toggleBtn, targetAnchor);
           }
           this._syncToggleExportRing();
+          this._syncCanvasLayoutState();
           return toggleBtn;
         }
       }
     }
 
-    // 4. Fallback if kebab button not found yet: append to a horizontal top toolbar container
+    // 4. Fallback if kebab button not found yet: append to a non-excluded horizontal top toolbar container
     // (appendChild keeps it on the right side instead of flashing at firstChild on the far left)
     for (const selector of GemiBoost.Config.SELECTORS.TOP_BAR_ACTIONS) {
-      const topBarActions = document.querySelector(selector);
-      if (
-        topBarActions &&
-        isHorizontalRowContainer(topBarActions) &&
-        topBarActions.querySelectorAll('button, [role="button"]').length > 0
-      ) {
-        if (!toggleBtn) toggleBtn = this.buildButtonElement(onClick);
-        if (toggleBtn.parentElement !== topBarActions) {
-          toggleBtn.classList.add('gemiboost-native-btn');
-          topBarActions.appendChild(toggleBtn);
+      const candidates = document.querySelectorAll(selector);
+      for (const topBarActions of candidates) {
+        if (
+          !topBarActions.closest(toggleMountExclude) &&
+          isHorizontalRowContainer(topBarActions) &&
+          topBarActions.querySelectorAll('button, [role="button"]').length > 0
+        ) {
+          if (!toggleBtn) toggleBtn = this.buildButtonElement(onClick);
+          if (toggleBtn.parentElement !== topBarActions) {
+            toggleBtn.classList.add('gemiboost-native-btn');
+            topBarActions.appendChild(toggleBtn);
+          }
+          this._syncToggleExportRing();
+          this._syncCanvasLayoutState();
+          return toggleBtn;
         }
-        this._syncToggleExportRing();
-        return toggleBtn;
       }
     }
 
+    this._syncCanvasLayoutState();
     return null;
   },
 
@@ -845,9 +865,119 @@ GemiBoost.UI = {
     return toggleBtn;
   },
 
-  // Synchronize CSS top offset when Gemini switches between desktop and compact/mobile topbars
+  // Return the first matching chat history scroll container element
+  _findChatScroller: function () {
+    const scrollerSelectors = GemiBoost.Config.SELECTORS.CHAT_SCROLLER || [];
+    for (const sel of scrollerSelectors) {
+      const scroller = document.querySelector(sel);
+      if (scroller) return scroller;
+    }
+    return null;
+  },
+
+  // Rebind layout observers when SPA nodes are replaced, then synchronize fullscreen Canvas state
+  _syncCanvasLayoutState: function () {
+    const curMainContainer = document.querySelector(GemiBoost.Config.SELECTORS.MAIN_CONTAINER);
+    const curChatApp = document.querySelector('chat-app');
+    const curChatWindow = document.querySelector('chat-window');
+    const curScroller = this._findChatScroller();
+    const hasResizeObserver = typeof ResizeObserver !== 'undefined';
+    const hasMutationObserver = typeof MutationObserver !== 'undefined';
+
+    const needsRebind =
+      !this._layoutSyncBound ||
+      (hasResizeObserver && (
+        curMainContainer !== this._observedMainContainer ||
+        curChatApp !== this._observedChatApp ||
+        curChatWindow !== this._observedChatWindow ||
+        curScroller !== this._observedScroller
+      )) ||
+      (hasMutationObserver && (
+        curChatApp !== this._observedMutationChatApp ||
+        curChatWindow !== this._observedMutationChatWindow
+      ));
+
+    if (needsRebind) {
+      this.bindLayoutSync();
+    } else {
+      this.syncLayoutState();
+    }
+  },
+
+  // Detect whether Gemini Canvas / immersive panel is currently expanded to fullscreen
+  isCanvasFullscreen: function () {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return false;
+
+    const panelSelector =
+      GemiBoost.Config.SELECTORS.IMMERSIVE_PANEL ||
+      'immersive-panel, code-immersive-panel, extended-response-panel';
+    const panels = document.querySelectorAll(panelSelector);
+
+    let visiblePanelRect = null;
+    let maxVisibleArea = 0;
+    for (const panel of panels) {
+      const rect = panel.getBoundingClientRect();
+      if (rect.width <= 200 || rect.height <= 200) continue;
+
+      if (typeof window.getComputedStyle === 'function') {
+        const style = window.getComputedStyle(panel);
+        if (
+          style &&
+          (style.display === 'none' ||
+            style.visibility === 'hidden' ||
+            style.visibility === 'collapse' ||
+            parseFloat(style.opacity) === 0)
+        ) {
+          continue;
+        }
+      }
+
+      const area = rect.width * rect.height;
+      if (area > maxVisibleArea) {
+        maxVisibleArea = area;
+        visiblePanelRect = rect;
+      }
+    }
+
+    // No visible Canvas/immersive panel => definitely not fullscreen Canvas
+    if (!visiblePanelRect) return false;
+
+    // Signal 1: Gemini native fullscreen Canvas class on chat-window
+    if (document.querySelector('chat-window.full-width-immersive')) {
+      return true;
+    }
+
+    // Signal 2: Geometric viewport coverage (split-screen is typically 45%-65% width)
+    const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (vw > 0 && vh > 0 && visiblePanelRect.width >= vw * 0.82 && visiblePanelRect.height >= vh * 0.75) {
+      return true;
+    }
+
+    // Signal 3: Chat history scroller collapsed/hidden while Canvas panel is visible
+    const scroller = this._findChatScroller();
+    if (scroller) {
+      const sRect = scroller.getBoundingClientRect();
+      if (sRect.width <= 40 || sRect.height <= 40) {
+        return true;
+      }
+    }
+
+    return false;
+  },
+
+  // Synchronize CSS top offset and fullscreen Canvas state across viewports
   syncLayoutState: function () {
     if (typeof document === 'undefined' || !document.body) return;
+
+    const isCanvasFs = this.isCanvasFullscreen();
+    const wasCanvasFs = document.body.classList.contains('gemiboost-canvas-fullscreen');
+    if (isCanvasFs !== wasCanvasFs) {
+      document.body.classList.toggle('gemiboost-canvas-fullscreen', isCanvasFs);
+      if (isCanvasFs) {
+        this.hideExportProgressCard({ clearState: false });
+      }
+    }
 
     const mainContainer = document.querySelector(GemiBoost.Config.SELECTORS.MAIN_CONTAINER);
     const chatApp = document.querySelector('chat-app');
@@ -895,38 +1025,59 @@ GemiBoost.UI = {
 
     const mainContainer = document.querySelector(GemiBoost.Config.SELECTORS.MAIN_CONTAINER);
     const chatApp = document.querySelector('chat-app');
+    const chatWindow = document.querySelector('chat-window');
+    const scroller = this._findChatScroller();
 
     if (typeof ResizeObserver !== 'undefined') {
       if (!this._layoutObserver) {
         this._layoutObserver = new ResizeObserver(scheduleSync);
       }
-      if (mainContainer && mainContainer !== this._observedMainContainer) {
-        if (this._observedMainContainer) {
-          this._layoutObserver.unobserve(this._observedMainContainer);
+      const observeResizeTarget = (target, refKey) => {
+        const prev = this[refKey];
+        if (target === prev) return;
+        if (prev) {
+          this._layoutObserver.unobserve(prev);
         }
-        this._layoutObserver.observe(mainContainer);
-        this._observedMainContainer = mainContainer;
-      }
-      if (chatApp && chatApp !== this._observedChatApp) {
-        if (this._observedChatApp) {
-          this._layoutObserver.unobserve(this._observedChatApp);
+        if (target) {
+          this._layoutObserver.observe(target);
+          this[refKey] = target;
+        } else {
+          this[refKey] = null;
         }
-        this._layoutObserver.observe(chatApp);
-        this._observedChatApp = chatApp;
-      }
+      };
+      observeResizeTarget(mainContainer, '_observedMainContainer');
+      observeResizeTarget(chatApp, '_observedChatApp');
+      observeResizeTarget(chatWindow, '_observedChatWindow');
+      observeResizeTarget(scroller, '_observedScroller');
     }
 
     if (typeof MutationObserver !== 'undefined') {
       if (!this._layoutMutationObserver) {
         this._layoutMutationObserver = new MutationObserver(scheduleSync);
       }
-      if (chatApp && chatApp !== this._observedMutationChatApp) {
+      if (chatApp !== this._observedMutationChatApp) {
         this._layoutMutationObserver.disconnect();
-        this._layoutMutationObserver.observe(chatApp, {
-          attributes: true,
-          attributeFilter: ['class', 'style']
-        });
-        this._observedMutationChatApp = chatApp;
+        if (chatApp) {
+          this._layoutMutationObserver.observe(chatApp, {
+            attributes: true,
+            attributeFilter: ['class', 'style']
+          });
+        }
+        this._observedMutationChatApp = chatApp || null;
+      }
+
+      if (!this._chatWindowMutationObserver) {
+        this._chatWindowMutationObserver = new MutationObserver(scheduleSync);
+      }
+      if (chatWindow !== this._observedMutationChatWindow) {
+        this._chatWindowMutationObserver.disconnect();
+        if (chatWindow) {
+          this._chatWindowMutationObserver.observe(chatWindow, {
+            attributes: true,
+            attributeFilter: ['class', 'style']
+          });
+        }
+        this._observedMutationChatWindow = chatWindow || null;
       }
     }
 

@@ -1119,6 +1119,17 @@ body.gemiboost-toc-open #gemiboost-toc-toggle {
   display: none !important;
 }
 
+/* Hide TOC toggle button and drawer when Gemini Canvas is expanded to fullscreen */
+body.gemiboost-canvas-fullscreen #gemiboost-toc-toggle,
+body.gemiboost-canvas-fullscreen #gemiboost-toc-container {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
+  transform: none !important;
+}
+
 /* Overlay mode on narrow viewports so the chat column is not crushed */
 @media (max-width: 640px) {
   #gemiboost-toc-container {

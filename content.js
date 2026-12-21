@@ -1407,13 +1407,34 @@ GemiBoost.App = {
       }
 
       // 3. Trigger debounced update if nodes were added or removed, and check generation state
+      const immersivePanelSelector =
+        GemiBoost.Config.SELECTORS.IMMERSIVE_PANEL ||
+        'immersive-panel, code-immersive-panel, extended-response-panel';
+      const hasImmersivePanelNode = (nodes) => {
+        if (!nodes || nodes.length === 0) return false;
+        for (const node of nodes) {
+          if (node.nodeType !== 1) continue;
+          if (node.matches?.(immersivePanelSelector) || node.querySelector?.(immersivePanelSelector)) {
+            return true;
+          }
+        }
+        return false;
+      };
+
       let shouldUpdate = routeChanged;
       let shouldCheckNotification = false;
+      let shouldSyncCanvasLayout = false;
       for (const mutation of mutations) {
         if (mutation.addedNodes.length > 0 || mutation.removedNodes.length > 0) {
           shouldUpdate = true;
           shouldCheckNotification = true;
-          break;
+          if (
+            !shouldSyncCanvasLayout &&
+            (hasImmersivePanelNode(mutation.addedNodes) || hasImmersivePanelNode(mutation.removedNodes))
+          ) {
+            shouldSyncCanvasLayout = true;
+          }
+          if (shouldSyncCanvasLayout) break;
         }
         if (mutation.type === 'attributes') {
           shouldCheckNotification = true;
@@ -1421,6 +1442,9 @@ GemiBoost.App = {
             shouldUpdate = true;
           }
         }
+      }
+      if (shouldSyncCanvasLayout && GemiBoost.UI && typeof GemiBoost.UI.syncLayoutState === 'function') {
+        GemiBoost.UI.syncLayoutState();
       }
       if (shouldUpdate) {
         let handledImmediately = false;

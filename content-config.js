@@ -95,6 +95,8 @@ GemiBoost.Config = {
       '[role="banner"]'
     ],
     CHAT_SCROLLER_EXCLUDE: 'infinite-scroller, user-query, model-response, [class*="mini-app"], .chat-history',
+    IMMERSIVE_PANEL: 'immersive-panel, code-immersive-panel, extended-response-panel',
+    TOGGLE_MOUNT_EXCLUDE: 'infinite-scroller, user-query, model-response, [class*="mini-app"], .chat-history, immersive-panel, code-immersive-panel, extended-response-panel, immersive-editor',
     STOP_BUTTON: [
       'button[aria-label*="Stop" i]',
       'button[aria-label*="停止" i]',
