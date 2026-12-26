@@ -440,7 +440,6 @@ GemiBoost.UI = {
       obsidianVaultRestoreBtn: t('obsidianVaultRestoreBtn', null, 'Connect vault'),
       obsidianModalIncludeAtt: t('obsidianModalIncludeAtt', null, 'Include attachments'),
       obsidianModalSelectVaultPlaceholder: t('obsidianModalSelectVaultPlaceholder', null, 'Select your vault folder'),
-      obsidianModalPickFolder: t('obsidianModalPickFolder', null, 'Select folder'),
       obsidianModalChangeFolder: t('obsidianModalChangeFolder', null, 'Change'),
       obsidianModalZipStatus: t('obsidianModalZipStatus', null, 'Obsidian ZIP package'),
       obsidianModalExportZip: t('obsidianModalExportZip', null, 'Export ZIP'),
@@ -2142,14 +2141,12 @@ GemiBoost.UI = {
     let vaultLabelEl = null;
 
     const updateVaultFieldUI = () => {
-      vaultBox.classList.remove('is-bound');
       if (vaultInput) vaultInput.classList.add('is-hidden');
       vaultBoxValue.classList.add('is-hidden');
       vaultActionBtn.classList.add('is-hidden');
 
       if (!isBundle) {
         if (!isZip && stagedHandle && permState !== 'denied') {
-          vaultBox.classList.add('is-bound');
           vaultBoxValue.textContent = stagedHandle.name;
           vaultBoxValue.title = stagedHandle.name;
           vaultBoxValue.classList.remove('is-hidden', 'is-placeholder');
@@ -2160,7 +2157,6 @@ GemiBoost.UI = {
           vaultInput.classList.remove('is-hidden');
         }
       } else if (isZip) {
-        vaultBox.classList.add('is-bound');
         vaultBoxValue.textContent = strings.obsidianModalZipStatus;
         vaultBoxValue.title = strings.obsidianModalZipStatus;
         vaultBoxValue.classList.remove('is-hidden', 'is-placeholder');
@@ -2168,7 +2164,6 @@ GemiBoost.UI = {
         vaultActionBtn.dataset.action = 'restore';
         vaultActionBtn.classList.remove('is-hidden');
       } else if (stagedHandle && permState !== 'denied') {
-        vaultBox.classList.add('is-bound');
         vaultBoxValue.textContent = stagedHandle.name;
         vaultBoxValue.title = stagedHandle.name;
         vaultBoxValue.classList.remove('is-hidden', 'is-placeholder');
@@ -2180,7 +2175,7 @@ GemiBoost.UI = {
         vaultBoxValue.title = '';
         vaultBoxValue.classList.remove('is-hidden');
         vaultBoxValue.classList.add('is-placeholder');
-        vaultActionBtn.textContent = strings.obsidianModalPickFolder;
+        vaultActionBtn.textContent = strings.obsidianVaultRestoreBtn;
         vaultActionBtn.dataset.action = 'pick';
         vaultActionBtn.classList.remove('is-hidden');
       }
@@ -2195,6 +2190,7 @@ GemiBoost.UI = {
       }
 
       const missingDirectHandle = isBundle && !isZip && (!stagedHandle || permState === 'denied');
+      vaultBox.classList.toggle('is-needs-vault', missingDirectHandle);
       confirmBtn.disabled = isBusy || missingDirectHandle;
       altActionBtn.disabled = isBusy || missingDirectHandle;
       updateFooterButtons();
@@ -2528,6 +2524,12 @@ GemiBoost.UI = {
         }
       }
     };
+
+    vaultBox.addEventListener('click', (e) => {
+      if (isBusy || !vaultBox.classList.contains('is-needs-vault')) return;
+      if (e.target && e.target.closest && e.target.closest('.gemiboost-modal-vault-action-btn')) return;
+      vaultActionBtn.click();
+    });
 
     vaultActionBtn.addEventListener('click', async () => {
       if (isBusy) return;
