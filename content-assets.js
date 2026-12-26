@@ -1405,7 +1405,6 @@ window.GemiBoost = window.GemiBoost || {};
         markdown,
         zipEntries: [],
         hasExternalAssets: false,
-        permissionSkippedCount: 0,
         timings: { captureUrlsMs: 0, canvasMs: 0, fetchAssetsMs: 0 }
       });
 
@@ -1416,7 +1415,6 @@ window.GemiBoost = window.GemiBoost || {};
           markdown,
           zipEntries: [],
           hasExternalAssets: false,
-          permissionSkippedCount: 0,
           timings: { captureUrlsMs: 0, canvasMs: 0, fetchAssetsMs: 0 }
         };
       }
@@ -1440,7 +1438,6 @@ window.GemiBoost = window.GemiBoost || {};
       const zipEntries = [];
       const results = new Map();
       const canvasCache = new Map();
-      let permissionSkippedCount = 0;
       let completedCount = 0;
       let downloadedBytes = 0;
       let lastProgressAt = 0;
@@ -1608,7 +1605,6 @@ window.GemiBoost = window.GemiBoost || {};
             return;
           }
           if (isGoogleImageUrl(task.rawUrl) && !hasImagePermission) {
-            permissionSkippedCount++;
             results.set(task.id, { status: 'failed', reason: 'permission_required' });
             return;
           }
@@ -1632,7 +1628,6 @@ window.GemiBoost = window.GemiBoost || {};
                 break;
               } catch (proxyErr) {
                 if (proxyErr?.message === 'permission_required') {
-                  permissionSkippedCount++;
                   results.set(task.id, { status: 'failed', reason: 'permission_required' });
                   return;
                 }
@@ -2079,7 +2074,6 @@ window.GemiBoost = window.GemiBoost || {};
         markdown: finalMarkdown,
         zipEntries: orderedEntries,
         hasExternalAssets: orderedEntries.length > 0,
-        permissionSkippedCount,
         timings: { captureUrlsMs, canvasMs, fetchAssetsMs }
       };
     }

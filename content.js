@@ -279,9 +279,6 @@ GemiBoost.App = {
       if (GemiBoost.UI.teardownScrollSpy) {
         GemiBoost.UI.teardownScrollSpy();
       }
-      if (GemiBoost.UI.hideImagePermissionNotice) {
-        GemiBoost.UI.hideImagePermissionNotice();
-      }
     }
 
     this.lastSignature = '';
