@@ -389,10 +389,6 @@
     "message": "Select your vault folder",
     "description": "Placeholder shown in the Obsidian modal when no vault folder is bound."
   },
-  "obsidianModalPickFolder": {
-    "message": "Select folder",
-    "description": "Button label to pick an Obsidian vault directory."
-  },
   "obsidianModalChangeFolder": {
     "message": "Change",
     "description": "Button label to change the bound Obsidian vault directory."

@@ -389,10 +389,6 @@
     "message": "保管庫フォルダを選択",
     "description": "保管庫フォルダが未選択のときのプレースホルダー。"
   },
-  "obsidianModalPickFolder": {
-    "message": "フォルダ選択",
-    "description": "保管庫フォルダを選択するボタン文言。"
-  },
   "obsidianModalChangeFolder": {
     "message": "変更",
     "description": "選択済み保管庫フォルダを変更するボタン文言。"

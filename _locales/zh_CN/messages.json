@@ -389,10 +389,6 @@
     "message": "请选择仓库文件夹",
     "description": "未绑定仓库目录时弹窗输入框占位提示。"
   },
-  "obsidianModalPickFolder": {
-    "message": "选择目录",
-    "description": "选择 Obsidian 仓库目录的按钮文案。"
-  },
   "obsidianModalChangeFolder": {
     "message": "更换",
     "description": "更换已选 Obsidian 仓库目录的按钮文案。"

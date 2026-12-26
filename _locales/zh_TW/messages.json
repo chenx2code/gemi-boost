@@ -389,10 +389,6 @@
     "message": "請選擇保管庫資料夾",
     "description": "未綁定保管庫資料夾時視窗佔位提示文字。"
   },
-  "obsidianModalPickFolder": {
-    "message": "選擇資料夾",
-    "description": "選擇 Obsidian 保管庫資料夾的按鈕文字。"
-  },
   "obsidianModalChangeFolder": {
     "message": "更換",
     "description": "更換已選 Obsidian 保管庫資料夾的按鈕文字。"
