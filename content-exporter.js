@@ -1192,7 +1192,7 @@ GemiBoost.Exporter = {
       const useBundleAssets = options.forceZipOnce
         ? true
         : (options.bundleAssets !== undefined ? !!options.bundleAssets : !!settings.obsidianBundleAssets);
-      let useZipFallback = options.forceZipOnce || options.unsupportedDirectWrite
+      let useZipFallback = options.forceZipOnce
         ? true
         : (options.zipFallback !== undefined ? !!options.zipFallback : !!settings.obsidianZipFallback);
       // Use Direct Vault Write for both plain-text and bundled exports when a valid handle is available and ZIP fallback is inactive
@@ -1484,9 +1484,6 @@ GemiBoost.Exporter = {
         if (GemiBoost.UI && this._exportEpoch === runEpoch) {
           GemiBoost.UI.hideExportProgressCard?.();
           GemiBoost.UI.setToggleExportingState?.(false);
-          if (options.unsupportedDirectWrite) {
-            GemiBoost.UI.showObsidianUnsupportedZipToast?.();
-          }
           if (GemiBoost.UI.setObsidianButtonState) {
             const successMsg =
               GemiBoost.I18n?.t('obsidianSuccessWithPath', [zipFilename], 'Exported to Obsidian ($1)') ||

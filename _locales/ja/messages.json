@@ -421,29 +421,13 @@
     "message": "コピーを保存",
     "description": "連番付きコピーとして保存するボタン文言。"
   },
-  "obsidianDirectWriteUnsupportedToast": {
-    "message": "このブラウザは保管庫フォルダへの保存に非対応のため、Obsidian ZIP で出力しました。",
-    "description": "File System Access API 非対応ブラウザで自動的に Obsidian ZIP 出力へ切り替えた際の通知。"
+  "obsidianSavedTitle": {
+    "message": "ノートを保存しました",
+    "description": "Obsidian 保管庫へノートと添付ファイルを保存した後のトーストタイトル。"
   },
-  "obsidianSavedToVault": {
-    "message": "$PATH$ に保存しました",
-    "description": "Obsidian 保管庫へノートと添付ファイルを保存した際のトースト文言。",
-    "placeholders": {
-      "path": {
-        "content": "$1",
-        "example": "MyKnowledge/Gemini"
-      }
-    }
-  },
-  "obsidianUpdatedInVault": {
-    "message": "$PATH$ のノートを更新しました",
-    "description": "Obsidian 保管庫内の既存ノートを上書き更新した際のトースト文言。",
-    "placeholders": {
-      "path": {
-        "content": "$1",
-        "example": "MyKnowledge/Gemini"
-      }
-    }
+  "obsidianUpdatedTitle": {
+    "message": "ノートを更新しました",
+    "description": "紐付け済み Obsidian 保管庫内の既存ノートを更新した後のトーストタイトル。"
   },
   "obsidianOpenInApp": {
     "message": "Obsidian で開く",
@@ -464,6 +448,10 @@
   "obsidianFallbackReasonAbort": {
     "message": "保管庫が選択されませんでした（iCloud 等の制限フォルダは選択不可の場合があります）",
     "description": "macOS で未選択のままフォルダ選択をキャンセルした場合の警告カード見出し。"
+  },
+  "obsidianFallbackReasonUnsupported": {
+    "message": "現在のブラウザは Obsidian 保管庫への直接保存に対応していません",
+    "description": "ブラウザが直接保存用のフォルダ選択 API に対応していない場合の警告カードタイトル。"
   },
   "obsidianFallbackReasonUnknown": {
     "message": "Obsidian 保管庫へ保存できませんでした",

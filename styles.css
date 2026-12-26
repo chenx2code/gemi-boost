@@ -66,8 +66,6 @@
   --gb-perm-primary: #0b57d0;
   --gb-perm-primary-hover: #0842a0;
   --gb-perm-on-primary: #ffffff;
-  --gb-perm-tonal-bg: #f0f4f9;
-  --gb-perm-tonal-hover: #e3e8ef;
   --gb-perm-amber-text: #8a5300;
   --gb-perm-amber-dot: #d97706;
   --gb-perm-breath-low: rgba(217, 119, 6, 0.02);
@@ -96,8 +94,6 @@
   --gb-toast-action-hover-bg: rgba(124, 58, 237, 0.10);
   --gb-toast-primary-bg: rgba(124, 58, 237, 0.11);
   --gb-toast-primary-hover-bg: rgba(124, 58, 237, 0.18);
-  --gb-toast-secondary-bg: rgba(15, 23, 42, 0.06);
-  --gb-toast-secondary-hover-bg: rgba(15, 23, 42, 0.11);
   --gb-checkbox-border: #8e918f;
   --gb-chip-active-bg: rgba(124, 58, 237, 0.08);
   --gb-chip-active-border: rgba(124, 58, 237, 0.45);
@@ -248,8 +244,6 @@
     --gb-perm-primary: #a8c7fa;
     --gb-perm-primary-hover: #d3e3fd;
     --gb-perm-on-primary: #062e6f;
-    --gb-perm-tonal-bg: #282a2c;
-    --gb-perm-tonal-hover: #333639;
     --gb-perm-amber-text: #fdd663;
     --gb-perm-amber-dot: #fdd663;
     --gb-perm-breath-low: rgba(253, 214, 99, 0.03);
@@ -278,8 +272,6 @@
     --gb-toast-action-hover-bg: rgba(167, 139, 250, 0.18);
     --gb-toast-primary-bg: rgba(167, 139, 250, 0.18);
     --gb-toast-primary-hover-bg: rgba(167, 139, 250, 0.28);
-    --gb-toast-secondary-bg: rgba(255, 255, 255, 0.09);
-    --gb-toast-secondary-hover-bg: rgba(255, 255, 255, 0.15);
     --gb-checkbox-border: rgba(255, 255, 255, 0.36);
     --gb-chip-active-bg: rgba(167, 139, 250, 0.14);
     --gb-chip-active-border: rgba(167, 139, 250, 0.55);
@@ -341,8 +333,6 @@ body[data-theme="dark"],
   --gb-perm-primary: #a8c7fa;
   --gb-perm-primary-hover: #d3e3fd;
   --gb-perm-on-primary: #062e6f;
-  --gb-perm-tonal-bg: #282a2c;
-  --gb-perm-tonal-hover: #333639;
   --gb-perm-amber-text: #fdd663;
   --gb-perm-amber-dot: #fdd663;
   --gb-perm-breath-low: rgba(253, 214, 99, 0.03);
@@ -371,8 +361,6 @@ body[data-theme="dark"],
   --gb-toast-action-hover-bg: rgba(167, 139, 250, 0.18);
   --gb-toast-primary-bg: rgba(167, 139, 250, 0.18);
   --gb-toast-primary-hover-bg: rgba(167, 139, 250, 0.28);
-  --gb-toast-secondary-bg: rgba(255, 255, 255, 0.09);
-  --gb-toast-secondary-hover-bg: rgba(255, 255, 255, 0.15);
   --gb-checkbox-border: rgba(255, 255, 255, 0.36);
   --gb-chip-active-bg: rgba(167, 139, 250, 0.14);
   --gb-chip-active-border: rgba(167, 139, 250, 0.55);
@@ -1693,6 +1681,45 @@ body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
   pointer-events: none;
 }
 
+/* Compact two-line micro-card for Obsidian saved/updated notifications */
+.gb-action-toast.is-compact-card {
+  width: auto;
+  max-width: min(468px, calc(100vw - 24px));
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.gb-action-toast.is-compact-card .gb-action-toast-icon {
+  margin-top: 0;
+}
+
+.gb-action-toast.is-compact-card .gb-action-toast-body {
+  gap: 1px;
+}
+
+.gb-action-toast.is-compact-card .gb-action-toast-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+
+.gb-action-toast-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-left: 6px;
+}
+
+.gb-action-toast.is-compact-card .gb-action-toast-btn {
+  height: 28px;
+  padding: 0 12px;
+}
+
 /* Single-line 36px frosted-glass capsule matching .gb-perm-waiting-toast */
 .gb-action-toast.is-capsule {
   width: auto;
@@ -1870,24 +1897,25 @@ body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
 .gb-action-toast-btn {
   height: 26px;
   padding: 0 10px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 999px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .gb-action-toast-btn.is-secondary {
-  background-color: var(--gb-toast-secondary-bg);
-  color: var(--gb-text-secondary);
+  background: transparent;
+  border-color: var(--gb-border);
+  color: var(--gb-text-primary);
 }
 
 .gb-action-toast-btn.is-secondary:hover {
-  background-color: var(--gb-toast-secondary-hover-bg);
-  color: var(--gb-text-primary);
+  background-color: var(--gb-item-hover);
+  border-color: var(--gb-btn-secondary-border-hover);
 }
 
 .gb-action-toast-btn.is-primary {
@@ -2442,17 +2470,17 @@ body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
   min-width: 76px;
   height: 36px;
   padding: 0 20px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 999px;
   font-family: inherit;
   font-size: 13px;
-  line-height: 36px;
+  line-height: 1;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  transition: background-color 0.16s ease, transform 0.12s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
 
 .gb-perm-btn:active {
@@ -2464,14 +2492,17 @@ body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
   outline-offset: 2px;
 }
 
+/* Secondary action matches Obsidian modal Cancel button (transparent + hairline outline) */
 .gb-perm-btn-deny {
-  background-color: var(--gb-perm-tonal-bg);
+  background: transparent;
+  border-color: var(--gb-border);
   color: var(--gb-text-primary);
   font-weight: 500;
 }
 
 .gb-perm-btn-deny:hover {
-  background-color: var(--gb-perm-tonal-hover);
+  background-color: var(--gb-item-hover);
+  border-color: var(--gb-btn-secondary-border-hover);
 }
 
 .gb-perm-btn-ok {

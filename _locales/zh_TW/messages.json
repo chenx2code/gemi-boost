@@ -421,29 +421,13 @@
     "message": "另存副本",
     "description": "同對話重複匯出時另存為新副本的按鈕文字。"
   },
-  "obsidianDirectWriteUnsupportedToast": {
-    "message": "目前瀏覽器不支援寫入保管庫資料夾，已自動改用 Obsidian ZIP 匯出。",
-    "description": "瀏覽器不支援目錄選擇 API 時自動改用 Obsidian ZIP 匯出的輕提示。"
+  "obsidianSavedTitle": {
+    "message": "筆記已儲存",
+    "description": "筆記與附件成功儲存至 Obsidian 保管庫後的提示標題。"
   },
-  "obsidianSavedToVault": {
-    "message": "已儲存至 $PATH$",
-    "description": "筆記與附件成功儲存至 Obsidian 保管庫後的 Toast 提示。",
-    "placeholders": {
-      "path": {
-        "content": "$1",
-        "example": "MyKnowledge/Gemini"
-      }
-    }
-  },
-  "obsidianUpdatedInVault": {
-    "message": "已更新至 $PATH$",
-    "description": "在已綁定的 Obsidian 保管庫中原地更新已有筆記後的 Toast 提示。",
-    "placeholders": {
-      "path": {
-        "content": "$1",
-        "example": "MyKnowledge/Gemini"
-      }
-    }
+  "obsidianUpdatedTitle": {
+    "message": "筆記已更新",
+    "description": "在已綁定的 Obsidian 保管庫中原地更新既有筆記後的提示標題。"
   },
   "obsidianOpenInApp": {
     "message": "在 Obsidian 中開啟",
@@ -464,6 +448,10 @@
   "obsidianFallbackReasonAbort": {
     "message": "未選擇保管庫（如使用 iCloud 目錄可能受瀏覽器限制）",
     "description": "macOS 未綁定狀態下取消選擇保管庫時的頂部警告卡片標題。"
+  },
+  "obsidianFallbackReasonUnsupported": {
+    "message": "目前瀏覽器不支援直接寫入 Obsidian 保管庫",
+    "description": "目前瀏覽器不支援直接寫入保管庫資料夾 API 時的頂部警告卡片標題。"
   },
   "obsidianFallbackReasonUnknown": {
     "message": "無法儲存至 Obsidian 保管庫",

@@ -24,6 +24,7 @@
     abort: 'faq-icloud',
     not_found: 'faq-moved',
     not_allowed: 'faq-permissions',
+    unsupported: 'faq-unsupported',
     unknown: 'faq-open'
   };
 
@@ -206,7 +207,7 @@
       themeToDarkAria: 'Switch to dark theme',
       themeToLightAria: 'Switch to light theme',
       copyEmailAria: 'Copy email address',
-      copyToastText: 'Copied: cx2dev@outlook.com',
+      copyToastText: 'Copied to clipboard',
       feedbackLabel: 'Still stuck? Contact',
       bannerJumpLabel: 'Jump to fix',
       bannerCloseAria: 'Dismiss notice',
@@ -215,6 +216,7 @@
         abort: 'No Vault folder was selected (protected folders like iCloud may be unavailable).',
         not_found: 'The previously bound Vault folder was moved or deleted.',
         not_allowed: 'Permission to write to the bound Vault folder was denied.',
+        unsupported: 'Your current browser does not support writing directly to a local Vault folder.',
         unknown: 'Saving directly to your Obsidian Vault encountered an unexpected error.'
       },
       heroTitle: 'Obsidian Export Guide',
@@ -357,6 +359,17 @@
               ]
             },
             {
+              id: 'faq-unsupported',
+              q: 'Why doesn\'t my browser support saving directly to an Obsidian Vault?',
+              paragraphs: [
+                'Direct folder saving relies on the browser File System Access API (`showDirectoryPicker`), which is currently available in desktop Chromium-based browsers (such as Chrome, Edge, and Arc). Firefox, Safari, some privacy-hardened builds, and mobile browsers do not expose this API.'
+              ],
+              bullets: [
+                '**Option A — Use Obsidian ZIP**: Click **Download ZIP once** or **Always use ZIP** on the notification. Extract the flat `<Note>.zip` straight into your Vault note folder for the exact same Markdown and attachment layout.',
+                '**Option B — Switch to a Chromium browser**: If you prefer one-click direct writes and **Open in Obsidian**, use desktop Chrome or Edge.'
+              ]
+            },
+            {
               id: 'faq-open',
               q: 'Why does "Open in Obsidian" not respond, or what causes other write errors?',
               bullets: [
@@ -377,7 +390,7 @@
       themeToDarkAria: '切换到深色模式',
       themeToLightAria: '切换到浅色模式',
       copyEmailAria: '复制邮箱地址',
-      copyToastText: '已复制：cx2dev@outlook.com',
+      copyToastText: '已复制到剪贴板',
       feedbackLabel: '问题未解决？联系',
       bannerJumpLabel: '定位到排查项',
       bannerCloseAria: '关闭提示',
@@ -386,6 +399,7 @@
         abort: '未选择仓库目录（如使用 iCloud 等受限目录可能无法直接选中）。',
         not_found: '之前绑定的 Obsidian 仓库文件夹已被移动或删除。',
         not_allowed: '浏览器未授予该仓库文件夹的写入权限。',
+        unsupported: '当前浏览器不支持直接写入本地 Obsidian 仓库文件夹。',
         unknown: '直接写入 Obsidian 仓库时发生异常，可改用 Obsidian ZIP 完成导出。'
       },
       heroTitle: 'Obsidian 导出指南',
@@ -528,6 +542,17 @@
               ]
             },
             {
+              id: 'faq-unsupported',
+              q: '为什么当前浏览器不支持直接写入 Obsidian 仓库？',
+              paragraphs: [
+                '直接保存至本地仓库依赖浏览器的 File System Access API（`showDirectoryPicker`），目前仅桌面端 Chromium 内核浏览器（如 Chrome、Edge、Arc 等）支持。Firefox、Safari、部分禁用该接口的隐私浏览器或移动端浏览器无法直接写入本地目录。'
+              ],
+              bullets: [
+                '**选择 A — 使用 Obsidian ZIP**：在提示条中点击**本次下载 ZIP**或**以后默认用 ZIP**，将下载的不套外层目录 `<Note>.zip` 解压拖入目标笔记文件夹，笔记与附件结构与直接保存完全一致。',
+                '**选择 B — 更换桌面端 Chromium 浏览器**：如需一键直接写入仓库并使用**在 Obsidian 中打开**，建议在桌面端 Chrome 或 Edge 中使用。'
+              ]
+            },
+            {
               id: 'faq-open',
               q: '点击「在 Obsidian 中打开」无响应，或遇到其他写入失败怎么办？',
               bullets: [
@@ -548,7 +573,7 @@
       themeToDarkAria: '切換至深色模式',
       themeToLightAria: '切換至淺色模式',
       copyEmailAria: '複製電子郵件地址',
-      copyToastText: '已複製：cx2dev@outlook.com',
+      copyToastText: '已複製到剪貼簿',
       feedbackLabel: '問題未解決？聯繫',
       bannerJumpLabel: '定位到排查項目',
       bannerCloseAria: '關閉提示',
@@ -557,6 +582,7 @@
         abort: '未選擇保管庫資料夾（如使用 iCloud 等受限目錄可能無法直接選取）。',
         not_found: '先前綁定的 Obsidian 保管庫資料夾已被移動或刪除。',
         not_allowed: '瀏覽器未授予此保管庫資料夾的寫入權限。',
+        unsupported: '目前瀏覽器不支援直接寫入本機 Obsidian 保管庫資料夾。',
         unknown: '直接寫入 Obsidian 保管庫時發生異常，可改用 Obsidian ZIP 完成匯出。'
       },
       heroTitle: 'Obsidian 匯出指南',
@@ -699,6 +725,17 @@
               ]
             },
             {
+              id: 'faq-unsupported',
+              q: '為什麼目前瀏覽器不支援直接寫入 Obsidian 保管庫？',
+              paragraphs: [
+                '直接儲存至本機保管庫依賴瀏覽器的 File System Access API（`showDirectoryPicker`），目前僅桌面端 Chromium 核心瀏覽器（如 Chrome、Edge、Arc 等）支援。Firefox、Safari、部分停用此介面的隱私瀏覽器或行動裝置瀏覽器無法直接寫入本機資料夾。'
+              ],
+              bullets: [
+                '**選擇 A — 使用 Obsidian ZIP**：在提示條中點擊**本次下載 ZIP**或**以後預設用 ZIP**，將下載的不含外層資料夾 `<Note>.zip` 解壓拖入目標筆記資料夾，筆記與附件結構與直接儲存完全一致。',
+                '**選擇 B — 改用桌面端 Chromium 瀏覽器**：如需一鍵直接寫入保管庫並使用**在 Obsidian 中開啟**，建議於桌面端 Chrome 或 Edge 使用。'
+              ]
+            },
+            {
               id: 'faq-open',
               q: '點擊「在 Obsidian 中開啟」沒反應，或遇到其他寫入錯誤怎麼辦？',
               bullets: [
@@ -719,7 +756,7 @@
       themeToDarkAria: 'ダークテーマに切り替え',
       themeToLightAria: 'ライトテーマに切り替え',
       copyEmailAria: 'メールアドレスをコピー',
-      copyToastText: 'コピーしました: cx2dev@outlook.com',
+      copyToastText: 'クリップボードにコピーしました',
       feedbackLabel: '解決しない場合はお問い合わせ',
       bannerJumpLabel: '対処法へ移動',
       bannerCloseAria: '通知を閉じる',
@@ -728,6 +765,7 @@
         abort: '保管庫フォルダが選択されませんでした（iCloud などの制限領域は選択できない場合があります）。',
         not_found: '紐付け済みの Obsidian 保管庫フォルダが移動または削除されました。',
         not_allowed: '保管庫フォルダへの書き込み権限が拒否されました。',
+        unsupported: '現在のブラウザはローカルの Obsidian 保管庫フォルダへの直接書き込みに対応していません。',
         unknown: 'Obsidian 保管庫への直接保存中に予期しないエラーが発生しました。'
       },
       heroTitle: 'Obsidian エクスポートガイド',
@@ -870,6 +908,17 @@
               ]
             },
             {
+              id: 'faq-unsupported',
+              q: '現在のブラウザが Obsidian 保管庫への直接保存に対応していないのはなぜですか？',
+              paragraphs: [
+                'ローカル保管庫への直接保存はブラウザの File System Access API（`showDirectoryPicker`）を利用しており、現在デスクトップ版 Chromium 系ブラウザ（Chrome、Edge、Arc など）でのみ利用可能です。Firefox、Safari、一部プライバシー強化版やモバイルブラウザではこの API が提供されていません。'
+              ],
+              bullets: [
+                '**方法 A — Obsidian ZIP を使用**：通知カードの**今回のみ ZIP で保存**または**今後は常に ZIP を使用**をクリックし、ダウンロードした `<Note>.zip` をそのままノートフォルダに展開すると、直接保存と同じ構成になります。',
+                '**方法 B — Chromium 系ブラウザを使用**：ワンクリック直接保存や**Obsidian で開く**を使いたい場合は、デスクトップ版 Chrome または Edge をご利用ください。'
+              ]
+            },
+            {
               id: 'faq-open',
               q: '「Obsidian で開く」が反応しない場合や、その他の書き込みエラーが出た場合は？',
               bullets: [
@@ -890,7 +939,7 @@
       themeToDarkAria: '다크 테마로 전환',
       themeToLightAria: '라이트 테마로 전환',
       copyEmailAria: '이메일 주소 복사',
-      copyToastText: '복사됨: cx2dev@outlook.com',
+      copyToastText: '클립보드에 복사되었습니다',
       feedbackLabel: '해결되지 않았나요? 문의',
       bannerJumpLabel: '해결 방법으로 이동',
       bannerCloseAria: '알림 닫기',
@@ -899,6 +948,7 @@
         abort: '보관함 폴더를 선택하지 않았습니다(iCloud 등 제한된 폴더는 선택할 수 없을 수 있습니다).',
         not_found: '이전에 연결된 Obsidian 보관함 폴더가 이동되었거나 삭제되었습니다.',
         not_allowed: '연결된 보관함 폴더에 대한 쓰기 권한이 거부되었습니다.',
+        unsupported: '현재 브라우저는 로컬 Obsidian 보관함 폴더에 직접 쓰는 기능을 지원하지 않습니다.',
         unknown: 'Obsidian 보관함에 직접 저장하는 중 예기치 않은 오류가 발생했습니다.'
       },
       heroTitle: 'Obsidian 내보내기 가이드',
@@ -1041,6 +1091,17 @@
               ]
             },
             {
+              id: 'faq-unsupported',
+              q: '현재 브라우저에서 Obsidian 보관함에 직접 저장할 수 없는 이유는 무엇인가요?',
+              paragraphs: [
+                '로컬 보관함 직접 저장은 브라우저의 File System Access API(`showDirectoryPicker`)를 사용하며, 현재 데스크톱 Chromium 기반 브라우저(Chrome, Edge, Arc 등)에서만 지원됩니다. Firefox, Safari, 일부 개인정보 강화 브라우저 및 모바일 브라우저에서는 이 API를 지원하지 않습니다.'
+              ],
+              bullets: [
+                '**방법 A — Obsidian ZIP 사용**: 알림 카드에서 **이번만 ZIP 다운로드** 또는 **앞으로 항상 ZIP 사용**을 클릭한 뒤, 다운로드된 `<Note>.zip`을 노트 폴더에 그대로 압축 해제하면 직접 저장과 동일한 구조로 저장됩니다.',
+                '**방법 B — 데스크톱 Chromium 브라우저 사용**: 원클릭 직접 저장과 **Obsidian에서 열기**를 사용하려면 데스크톱 Chrome 또는 Edge를 이용해 주세요.'
+              ]
+            },
+            {
               id: 'faq-open',
               q: '"Obsidian에서 열기"가 반응하지 않거나 기타 쓰기 오류가 발생하면 어떻게 하나요?',
               bullets: [
@@ -1134,7 +1195,15 @@
   function showToast(text) {
     const toast = document.getElementById('guideToast');
     if (!toast || !text) return;
-    toast.textContent = text;
+    const icon = createEl(
+      'span',
+      { className: 'guide-toast-icon', attrs: { 'aria-hidden': 'true' } },
+      createSvg(
+        { viewBox: '0 0 24 24', width: '16', height: '16', fill: 'currentColor', 'aria-hidden': 'true' },
+        [{ d: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z' }]
+      )
+    );
+    toast.replaceChildren(icon, createEl('span', { text }));
     toast.hidden = false;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {

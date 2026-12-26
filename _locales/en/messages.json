@@ -421,29 +421,13 @@
     "message": "Save copy",
     "description": "Action button label to save a new numbered copy of the note."
   },
-  "obsidianDirectWriteUnsupportedToast": {
-    "message": "Direct folder save isn't supported in this browser — exported as Obsidian ZIP.",
-    "description": "Toast notice shown when File System Access API is unavailable and export exports as Obsidian ZIP."
+  "obsidianSavedTitle": {
+    "message": "Note saved",
+    "description": "Title of the saved toast after directly saving a note to the Obsidian vault."
   },
-  "obsidianSavedToVault": {
-    "message": "Saved to $PATH$",
-    "description": "Toast title shown after directly saving note and attachments to the bound Obsidian vault.",
-    "placeholders": {
-      "path": {
-        "content": "$1",
-        "example": "MyKnowledge/Gemini"
-      }
-    }
-  },
-  "obsidianUpdatedInVault": {
-    "message": "Updated in $PATH$",
-    "description": "Toast title shown after updating an existing note in place in the bound Obsidian vault.",
-    "placeholders": {
-      "path": {
-        "content": "$1",
-        "example": "MyKnowledge/Gemini"
-      }
-    }
+  "obsidianUpdatedTitle": {
+    "message": "Note updated",
+    "description": "Title of the saved toast after updating an existing note in place in the Obsidian vault."
   },
   "obsidianOpenInApp": {
     "message": "Open in Obsidian",
@@ -464,6 +448,10 @@
   "obsidianFallbackReasonAbort": {
     "message": "No Vault selected (restricted folders like iCloud may be unavailable)",
     "description": "Warning card title when directory picking is cancelled without selection on macOS."
+  },
+  "obsidianFallbackReasonUnsupported": {
+    "message": "Your browser doesn't support saving directly to an Obsidian Vault",
+    "description": "Warning card title when the browser does not support the File System Access API for direct vault writes."
   },
   "obsidianFallbackReasonUnknown": {
     "message": "Couldn't save to your Obsidian Vault",
