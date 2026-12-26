@@ -443,13 +443,8 @@ GemiBoost.UI = {
       obsidianModalChangeFolder: t('obsidianModalChangeFolder', null, 'Change'),
       obsidianModalZipStatus: t('obsidianModalZipStatus', null, 'Obsidian ZIP package'),
       obsidianModalExportZip: t('obsidianModalExportZip', null, 'Export ZIP'),
-      obsidianDirectWriteUnsupportedToast: t(
-        'obsidianDirectWriteUnsupportedToast',
-        null,
-        "Direct folder save isn't supported in this browser — exported as Obsidian ZIP."
-      ),
-      obsidianSavedToVault: (path) => t('obsidianSavedToVault', [String(path || '')], `Saved to ${path}`),
-      obsidianUpdatedInVault: (path) => t('obsidianUpdatedInVault', [String(path || '')], `Updated in ${path}`),
+      obsidianSavedTitle: t('obsidianSavedTitle', null, 'Note saved'),
+      obsidianUpdatedTitle: t('obsidianUpdatedTitle', null, 'Note updated'),
       obsidianConflictSameChatHint: t(
         'obsidianConflictSameChatHint',
         null,
@@ -483,6 +478,11 @@ GemiBoost.UI = {
         'obsidianFallbackReasonAbort',
         null,
         'No Vault selected (restricted folders like iCloud may be unavailable)'
+      ),
+      obsidianFallbackReasonUnsupported: t(
+        'obsidianFallbackReasonUnsupported',
+        null,
+        "Your browser doesn't support saving directly to an Obsidian Vault"
       ),
       obsidianFallbackReasonUnknown: t(
         'obsidianFallbackReasonUnknown',
@@ -1625,6 +1625,7 @@ GemiBoost.UI = {
       linkHref = '',
       onLinkClick = null,
       actions = [],
+      compactCard = false,
       durationMs = 0
     } = options;
     if (!document.body || !message) return null;
@@ -1642,7 +1643,8 @@ GemiBoost.UI = {
     const normalizedActions = Array.isArray(actions) ? actions : [];
     const hasLinkClick = typeof onLinkClick === 'function';
     const hasValidLink = Boolean(linkText && (hasLinkClick || (linkHref && /^https?:\/\//i.test(linkHref))));
-    const isCapsule = !subMessage && !hasValidLink && normalizedActions.length <= 1;
+    const isCompactCard = Boolean(compactCard && !hasValidLink && normalizedActions.length <= 1);
+    const isCapsule = !isCompactCard && !subMessage && !hasValidLink && normalizedActions.length <= 1;
 
     const iconEl = iconName
       ? createEl(
@@ -1669,7 +1671,47 @@ GemiBoost.UI = {
     const toastClasses = ['gb-action-toast', `is-tone-${tone}`];
     const rootChildren = [];
 
-    if (isCapsule) {
+    if (isCompactCard) {
+      toastClasses.push('is-compact-card');
+      const bodyChildren = [
+        createEl('div', { className: 'gb-action-toast-title', text: message })
+      ];
+      if (subMessage) {
+        bodyChildren.push(
+          createEl('div', {
+            className: 'gb-action-toast-sub',
+            text: subMessage,
+            attrs: { title: subMessage }
+          })
+        );
+      }
+      const rightChildren = [];
+      if (normalizedActions.length === 1) {
+        const act = normalizedActions[0];
+        const btnClass =
+          act.variant === 'primary'
+            ? 'gb-action-toast-btn is-primary'
+            : 'gb-action-toast-btn is-secondary';
+        const actBtn = createEl('button', {
+          className: btnClass,
+          text: act.label || '',
+          attrs: { type: 'button' }
+        });
+        actBtn.addEventListener('click', () => {
+          if (typeof act.onClick === 'function') {
+            act.onClick(() => this.hideActionToast(id));
+          } else {
+            this.hideActionToast(id);
+          }
+        });
+        rightChildren.push(actBtn);
+      }
+      rightChildren.push(closeBtn);
+
+      if (iconEl) rootChildren.push(iconEl);
+      rootChildren.push(createEl('div', { className: 'gb-action-toast-body' }, bodyChildren));
+      rootChildren.push(createEl('div', { className: 'gb-action-toast-right' }, rightChildren));
+    } else if (isCapsule) {
       toastClasses.push('is-capsule');
       if (normalizedActions.length === 1) {
         toastClasses.push('has-action');
@@ -1835,15 +1877,14 @@ GemiBoost.UI = {
 
   showObsidianSavedToast: function ({ pathLabel = '', isUpdate = false, onOpen } = {}) {
     this.hideActionToast('gemiboost-obsidian-fallback-toast', true);
-    this.hideActionToast('gemiboost-obsidian-unsupported-toast', true);
     const strings = this.getStrings();
     return this.showActionToast({
       id: 'gemiboost-obsidian-saved-toast',
       tone: 'success',
       iconName: 'check',
-      message: isUpdate
-        ? strings.obsidianUpdatedInVault(pathLabel)
-        : strings.obsidianSavedToVault(pathLabel),
+      compactCard: true,
+      message: isUpdate ? strings.obsidianUpdatedTitle : strings.obsidianSavedTitle,
+      subMessage: pathLabel || '',
       durationMs: 6000,
       actions: typeof onOpen === 'function'
         ? [
@@ -1862,13 +1903,13 @@ GemiBoost.UI = {
 
   showObsidianFallbackToast: function ({ reason = 'unknown', onZipOnce, onAlwaysZip } = {}) {
     this.hideActionToast('gemiboost-obsidian-saved-toast', true);
-    this.hideActionToast('gemiboost-obsidian-unsupported-toast', true);
     const strings = this.getStrings();
     const reasonMap = {
       security: strings.obsidianFallbackReasonSecurity,
       not_found: strings.obsidianFallbackReasonNotFound,
       not_allowed: strings.obsidianFallbackReasonNotAllowed,
       abort: strings.obsidianFallbackReasonAbort,
+      unsupported: strings.obsidianFallbackReasonUnsupported,
       unknown: strings.obsidianFallbackReasonUnknown
     };
     const titleMessage = reasonMap[reason] || strings.obsidianFallbackReasonUnknown;
@@ -1916,19 +1957,6 @@ GemiBoost.UI = {
             ]
           : [])
       ]
-    });
-  },
-
-  showObsidianUnsupportedZipToast: function () {
-    this.hideActionToast('gemiboost-obsidian-saved-toast', true);
-    this.hideActionToast('gemiboost-obsidian-fallback-toast', true);
-    const strings = this.getStrings();
-    return this.showActionToast({
-      id: 'gemiboost-obsidian-unsupported-toast',
-      tone: 'neutral',
-      iconName: 'vaultDoor',
-      message: strings.obsidianDirectWriteUnsupportedToast,
-      durationMs: 7000
     });
   },
 

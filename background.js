@@ -246,13 +246,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
 
   if (request && request.type === 'OPEN_OBSIDIAN_GUIDE') {
-    const allowedReasons = new Set(['security', 'not_found', 'not_allowed', 'abort', 'unknown']);
+    const allowedReasons = new Set(['security', 'not_found', 'not_allowed', 'abort', 'unsupported', 'unknown']);
     const reason = allowedReasons.has(request.reason) ? request.reason : '';
     const hashMap = {
       security: '#faq-icloud',
       abort: '#faq-icloud',
       not_found: '#faq-moved',
       not_allowed: '#faq-permissions',
+      unsupported: '#faq-unsupported',
       unknown: '#faq-open'
     };
     const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';

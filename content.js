@@ -642,12 +642,10 @@ GemiBoost.App = {
         const historyFolders = activeSettings.obsidianFolderHistory || [];
 
         if (activeSettings.obsidianBundleAssets && !activeSettings.obsidianZipFallback && !isDirectSupported) {
-          GemiBoost.Exporter.exportToObsidian({
-            title,
-            folder: defaultFolder,
-            bundleAssets: true,
-            zipFallback: true,
-            unsupportedDirectWrite: true
+          GemiBoost.UI.showObsidianFallbackToast?.({
+            reason: 'unsupported',
+            onZipOnce: () => handleSwitchToZipOnce({ title, folder: defaultFolder }),
+            onAlwaysZip: () => handleSwitchToAlwaysZip({ title, folder: defaultFolder })
           });
           return;
         }
@@ -698,10 +696,11 @@ GemiBoost.App = {
       }
 
       if (!isDirectSupported) {
-        GemiBoost.Exporter.exportToObsidian({
-          bundleAssets: true,
-          zipFallback: true,
-          unsupportedDirectWrite: true
+        const fallbackFolder = activeSettings.obsidianFolder || 'Gemini';
+        GemiBoost.UI?.showObsidianFallbackToast?.({
+          reason: 'unsupported',
+          onZipOnce: () => handleSwitchToZipOnce({ title, folder: fallbackFolder }),
+          onAlwaysZip: () => handleSwitchToAlwaysZip({ title, folder: fallbackFolder })
         });
         return;
       }
