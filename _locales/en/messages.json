@@ -287,16 +287,6 @@
       }
     }
   },
-  "exportImagePermissionNotice": {
-    "message": "$COUNT$ image(s) kept as external links. Open GemiBoost settings and click Allow under \"Attachments (ZIP)\".",
-    "description": "Banner notice shown when generated Google images were skipped due to missing optional permission.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "4"
-      }
-    }
-  },
   "imageFallbackPermissionNotice": {
     "message": "Not downloaded — allow image access in GemiBoost to bundle",
     "description": "Inline note appended to skipped Google image fallback link when optional host permission is missing."

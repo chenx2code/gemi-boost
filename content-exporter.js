@@ -108,7 +108,6 @@ GemiBoost.Exporter = {
     this._activeAbortController = abortCtrl;
     this._activeTarget = 'markdown';
     if (GemiBoost.UI) {
-      GemiBoost.UI.hideImagePermissionNotice?.();
       GemiBoost.UI.setToggleExportingState?.(true);
       const preparingTip = GemiBoost.I18n?.t('exportPreparing', null, 'Preparing Markdown download...') || 'Preparing Markdown download...';
       GemiBoost.UI.setExportButtonState('exporting', preparingTip);
@@ -252,10 +251,6 @@ GemiBoost.Exporter = {
 
         markdown = bundleRes.markdown;
         timings = bundleRes.timings || timings;
-
-        if (bundleRes.permissionSkippedCount > 0 && GemiBoost.UI?.showImagePermissionNotice) {
-          GemiBoost.UI.showImagePermissionNotice(bundleRes.permissionSkippedCount);
-        }
 
         if (bundleRes.zipEntries.length > 0) {
           if (isAborted()) return;
@@ -1151,7 +1146,6 @@ GemiBoost.Exporter = {
       ? uiStrings.obsidianLoading
       : (GemiBoost.I18n?.t('obsidianLoading', null, 'Exporting to Obsidian...') || 'Exporting to Obsidian...');
     if (GemiBoost.UI) {
-      GemiBoost.UI.hideImagePermissionNotice?.();
       GemiBoost.UI.setToggleExportingState?.(true);
       if (GemiBoost.UI.setObsidianButtonState) {
         GemiBoost.UI.setObsidianButtonState('loading', loadingMsg);
@@ -1388,10 +1382,6 @@ GemiBoost.Exporter = {
 
         markdown = bundleRes.markdown;
         zipEntries = Array.isArray(bundleRes.zipEntries) ? bundleRes.zipEntries : [];
-
-        if (bundleRes.permissionSkippedCount > 0 && GemiBoost.UI?.showImagePermissionNotice) {
-          GemiBoost.UI.showImagePermissionNotice(bundleRes.permissionSkippedCount);
-        }
       }
 
       if (isAborted()) {

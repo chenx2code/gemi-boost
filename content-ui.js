@@ -617,41 +617,9 @@ GemiBoost.UI = {
       createEl('div', { className: 'gemiboost-toc-header-actions' }, headerActions)
     ]);
 
-    const permNotice = createEl(
-      'div',
-      {
-        id: 'gemiboost-toc-perm-notice',
-        className: 'gemiboost-toc-perm-notice is-hidden',
-        attrs: { role: 'status' }
-      },
-      [
-        createEl('span', {
-          id: 'gemiboost-toc-perm-notice-text',
-          className: 'gemiboost-toc-perm-notice-text'
-        }),
-        (() => {
-          const closeBtn = createEl(
-            'button',
-            {
-              className: 'gemiboost-toc-perm-notice-close',
-              attrs: {
-                type: 'button',
-                title: strings.closeTitle,
-                'aria-label': strings.closeTitle
-              }
-            },
-            createSvgIcon('close', { width: '14', height: '14' })
-          );
-          closeBtn.addEventListener('click', () => this.hideImagePermissionNotice());
-          return closeBtn;
-        })()
-      ]
-    );
-
     const list = createEl('ul', { id: GemiBoost.Config.DOM_IDS.LIST });
 
     innerWrapper.appendChild(header);
-    innerWrapper.appendChild(permNotice);
     innerWrapper.appendChild(list);
     container.appendChild(innerWrapper);
 
@@ -3395,28 +3363,6 @@ GemiBoost.UI = {
         searchRafId = null;
       }
     };
-  },
-
-  // Show dismissible notice banner between drawer header and list when images were skipped for permission
-  showImagePermissionNotice: function (skippedCount = 1) {
-    const notice = document.getElementById('gemiboost-toc-perm-notice');
-    const textEl = document.getElementById('gemiboost-toc-perm-notice-text');
-    if (!notice || !textEl) return;
-    const msg =
-      this.t(
-        'exportImagePermissionNotice',
-        [String(skippedCount)],
-        '$1 image(s) kept as external links. Open GemiBoost settings and click Allow under "Attachments (ZIP)".'
-      ) || `${skippedCount} image(s) kept as external links. Open GemiBoost settings and click Allow under "Attachments (ZIP)".`;
-    textEl.textContent = msg;
-    notice.classList.remove('is-hidden');
-  },
-
-  hideImagePermissionNotice: function () {
-    const notice = document.getElementById('gemiboost-toc-perm-notice');
-    if (notice) {
-      notice.classList.add('is-hidden');
-    }
   },
 
   isImagePermissionGuideWaiting: function () {

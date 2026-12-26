@@ -287,16 +287,6 @@
       }
     }
   },
-  "exportImagePermissionNotice": {
-    "message": "$COUNT$ 件の画像は外部リンクのまま出力されました。拡張機能の設定を開き、「添付ファイル (ZIP)」の下にある「許可」をクリックすると画像を保存できます。",
-    "description": "オプションホスト権限がないため生成画像をスキップした際の通知バー文言。",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "4"
-      }
-    }
-  },
   "imageFallbackPermissionNotice": {
     "message": "未ダウンロード（GemiBoost で画像アクセスを許可すると同梱されます）",
     "description": "オプションホスト権限未付与のため画像をスキップした際のフォールバックリンク注記。"
