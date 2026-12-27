@@ -4,7 +4,7 @@
   <p><b>Google Gemini 对话目录、Markdown / ZIP 下载与 Obsidian 导出</b></p>
   <p><a href="README.md">English</a> · 简体中文 · <a href="README_zh-TW.md">繁體中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a></p>
   <p>
-    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
+    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke?utm_source=github&utm_medium=readme&utm_campaign=zh_cn"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
     <a href="https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp"><img src="https://badgen.net/edge-addons/v/mbkfokmdjdchlhfdlflkhljlocdidahp?icon=https%3A%2F%2Fapi.iconify.design%2Fbi%2Fbrowser-edge.svg%3Fcolor%3Dwhite" alt="Microsoft Edge Add-ons Version" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
     <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Local--Only-green.svg" alt="Privacy Policy" /></a>
@@ -83,7 +83,7 @@
 
 最便捷的安装方式，无需开启开发者模式，且后续支持跟随商店**自动静默更新**：
 
-* **Google Chrome：** 前往 [Chrome 网上应用店](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke)，点击 **“添加至 Chrome”** (Add to Chrome)。
+* **Google Chrome：** 前往 [Chrome 网上应用店](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke?utm_source=github&utm_medium=readme&utm_campaign=zh_cn)，点击 **“添加至 Chrome”** (Add to Chrome)。
 * **Microsoft Edge：** 前往 [Microsoft Edge 外接程序商店](https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp)，点击 **“获取”** (Get)。
 
 安装完成后，在浏览器工具栏中点击拼图图标（扩展程序），找到 **Google Gemini 对话目录...** 并点击图钉固定，方便随时查看状态与配置。

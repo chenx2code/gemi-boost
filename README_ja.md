@@ -4,7 +4,7 @@
   <p><b>Google Gemini の会話目次・Markdown / ZIP ダウンロード・Obsidian エクスポート</b></p>
   <p><a href="README.md">English</a> · <a href="README_zh.md">简体中文</a> · <a href="README_zh-TW.md">繁體中文</a> · 日本語 · <a href="README_ko.md">한국어</a></p>
   <p>
-    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
+    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke?utm_source=github&utm_medium=readme&utm_campaign=ja"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
     <a href="https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp"><img src="https://badgen.net/edge-addons/v/mbkfokmdjdchlhfdlflkhljlocdidahp?icon=https%3A%2F%2Fapi.iconify.design%2Fbi%2Fbrowser-edge.svg%3Fcolor%3Dwhite" alt="Microsoft Edge Add-ons Version" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
     <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Local--Only-green.svg" alt="Privacy Policy" /></a>
@@ -84,7 +84,7 @@
 
 デベロッパーモードを有効にする必要がなく、ストア経由の**自動アップデート**にも対応する最も簡単な方法です。
 
-* **Google Chrome：** [Chrome ウェブストア](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke) にアクセスし、「**Chrome に追加**」をクリックします。
+* **Google Chrome：** [Chrome ウェブストア](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke?utm_source=github&utm_medium=readme&utm_campaign=ja) にアクセスし、「**Chrome に追加**」をクリックします。
 * **Microsoft Edge：** [Microsoft Edge アドオン](https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp) にアクセスし、「**入手**」をクリックします。
 
 インストール後、ブラウザのツールバーにある拡張機能アイコン（パズルピース）をクリックし、**Google Gemini サイドバー目次...** をピン留めしておくと、いつでも素早く設定を開けます。
