@@ -133,7 +133,11 @@ jobs:
 
                                 ### Installation
 
-                                **For Chrome/Edge/Chromium browsers:**
+                                **Official Extension Stores (Recommended, auto-updates):**
+                                - [Chrome Web Store](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke?utm_source=github&utm_medium=release&utm_campaign=release_notes)
+                                - [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp)
+
+                                **Manual installation (for Chrome/Edge/Chromium browsers):**
                                 1. Download `gemi-boost-v${{ env.VERSION }}.zip` below
                                 2. Extract the zip file to a folder
                                 3. Open Chrome and navigate to `chrome://extensions/`

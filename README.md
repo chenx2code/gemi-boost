@@ -4,7 +4,7 @@
   <p><b>Chat outline, Markdown / ZIP download, and Obsidian export for Google Gemini</b></p>
   <p>English · <a href="README_zh.md">简体中文</a> · <a href="README_zh-TW.md">繁體中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a></p>
   <p>
-    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
+    <a href="https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke?utm_source=github&utm_medium=readme&utm_campaign=en"><img src="https://badgen.net/chrome-web-store/v/apnjhdjmlcocophebheeobmbccblnmke?icon=chrome" alt="Chrome Web Store Version" /></a>
     <a href="https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp"><img src="https://badgen.net/edge-addons/v/mbkfokmdjdchlhfdlflkhljlocdidahp?icon=https%3A%2F%2Fapi.iconify.design%2Fbi%2Fbrowser-edge.svg%3Fcolor%3Dwhite" alt="Microsoft Edge Add-ons Version" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
     <a href="PRIVACY.md"><img src="https://img.shields.io/badge/Privacy-Local--Only-green.svg" alt="Privacy Policy" /></a>
@@ -84,7 +84,7 @@ This extension officially supports **Google Chrome** and **Microsoft Edge**, and
 
 The easiest way to install, offering **automatic background updates** without needing Developer Mode:
 
-* **Google Chrome:** Visit the [Chrome Web Store](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke) and click **"Add to Chrome"**.
+* **Google Chrome:** Visit the [Chrome Web Store](https://chromewebstore.google.com/detail/apnjhdjmlcocophebheeobmbccblnmke?utm_source=github&utm_medium=readme&utm_campaign=en) and click **"Add to Chrome"**.
 * **Microsoft Edge:** Visit [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/mbkfokmdjdchlhfdlflkhljlocdidahp) and click **"Get"**.
 
 After installing, click the Extensions (puzzle piece) icon in your browser toolbar and pin **Chat Outline for Google Gemini...** for quick access.
