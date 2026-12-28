@@ -7,6 +7,8 @@ window.GemiBoost = window.GemiBoost || {};
   'use strict';
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const FALLBACK_STYLE_ID = 'gemiboost-fallback-styles';
+  const MAX_FALLBACK_STYLE_RETRIES = 3;
 
   const ATTACHMENT_ICON_CATEGORIES = new Set([
     'folder',
@@ -398,6 +400,7 @@ GemiBoost.UI = {
   _hoveredProgressBtnId: null,
   _isExportActive: false,
   _isSyncActive: false,
+  _fallbackStyleRetryCount: 0,
   _actionToasts: new Map(),
 
   // Resolve localized UI string via centralized _locales helper
@@ -531,8 +534,84 @@ GemiBoost.UI = {
     };
   },
 
+  // Check whether styles.css custom properties are active on :root
+  hasStylesLoaded: function () {
+    if (typeof window === 'undefined' || !document.documentElement) return false;
+    try {
+      return Boolean(
+        window.getComputedStyle(document.documentElement).getPropertyValue('--gb-container-bg').trim()
+      );
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // Self-heal missing content_scripts CSS (e.g. Chromium/Edge cold-start session restore race).
+  // Returns true only when styles.css custom properties are confirmed active; returns false while
+  // the fallback stylesheet is still loading or if injection cannot proceed.
+  ensureStylesLoaded: function () {
+    if (this.hasStylesLoaded()) {
+      this._fallbackStyleRetryCount = 0;
+      return true;
+    }
+    if (document.getElementById(FALLBACK_STYLE_ID)) {
+      return false;
+    }
+    if (this._fallbackStyleRetryCount >= MAX_FALLBACK_STYLE_RETRIES) {
+      return false;
+    }
+    if (
+      typeof chrome === 'undefined' ||
+      !chrome.runtime?.id ||
+      typeof chrome.runtime.getURL !== 'function'
+    ) {
+      return false;
+    }
+    const target = document.head || document.documentElement;
+    if (!target) return false;
+    let href;
+    try {
+      href = chrome.runtime.getURL('styles.css');
+    } catch (e) {
+      console.warn('GemiBoost: Unable to resolve fallback styles.css URL:', e);
+      return false;
+    }
+    const link = document.createElement('link');
+    link.id = FALLBACK_STYLE_ID;
+    link.rel = 'stylesheet';
+    link.type = 'text/css';
+    link.href = href;
+    link.addEventListener(
+      'load',
+      () => {
+        if (this.hasStylesLoaded()) {
+          this._fallbackStyleRetryCount = 0;
+        }
+        this.syncLayoutState?.();
+        if (document.body?.classList?.contains('gemiboost-toc-open')) {
+          this.updateActiveItem?.();
+        }
+      },
+      { once: true }
+    );
+    link.addEventListener(
+      'error',
+      () => {
+        link.remove();
+        this._fallbackStyleRetryCount += 1;
+        console.warn(
+          `GemiBoost: Failed to load fallback styles.css (${this._fallbackStyleRetryCount}/${MAX_FALLBACK_STYLE_RETRIES}).`
+        );
+      },
+      { once: true }
+    );
+    target.appendChild(link);
+    return false;
+  },
+
   // Ensure the main TOC sidebar drawer is injected into bard-sidenav-container
   ensureDrawerUI: function (callbacks = {}) {
+    this.ensureStylesLoaded();
     const { onClose, onSync, onExport, onObsidian } = callbacks;
     const containerId = GemiBoost.Config.DOM_IDS.CONTAINER;
     let container = document.getElementById(containerId);
@@ -630,6 +709,7 @@ GemiBoost.UI = {
 
   // Mount the toggle button into Gemini's top action toolbar
   mountToggleButton: function (callbacks = {}) {
+    this.ensureStylesLoaded();
     const { onClick } = callbacks;
     const isChatPage = GemiBoost.Utils.isChatPage();
     const toggleBtnId = GemiBoost.Config.DOM_IDS.TOGGLE_BTN;

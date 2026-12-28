@@ -1365,6 +1365,14 @@ GemiBoost.App = {
         window.navigation.addEventListener('currententrychange', onRouteEvent);
       }
       window.addEventListener('popstate', onRouteEvent);
+      window.addEventListener('pageshow', () => {
+        GemiBoost.UI?.ensureStylesLoaded?.();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          GemiBoost.UI?.ensureStylesLoaded?.();
+        }
+      });
     }
 
     const debouncedCheckNotification = GemiBoost.Utils.debounce(() => {
