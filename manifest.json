@@ -65,6 +65,11 @@
     {
       "resources": ["icons/icon48.png"],
       "matches": ["https://gemini.google.com/*"]
+    },
+    {
+      "resources": ["styles.css"],
+      "matches": ["https://gemini.google.com/*"],
+      "use_dynamic_url": true
     }
   ]
 }
