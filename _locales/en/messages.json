@@ -630,5 +630,25 @@
   "feedbackCopiedBtn": {
     "message": "Copied",
     "description": "Temporary confirmation label shown after copying the feedback email address."
+  },
+  "quoteJumpTooltip": {
+    "message": "Click to jump to original text",
+    "description": "Tooltip on a submitted quote card indicating click-to-jump to source."
+  },
+  "quoteJumpBackBtn": {
+    "message": "Back to quote",
+    "description": "Button label on the floating pill to scroll back to the clicked quote."
+  },
+  "quoteJumpPrevMatch": {
+    "message": "Earlier match",
+    "description": "Button label to cycle to the previous matching occurrence."
+  },
+  "quoteJumpNotFound": {
+    "message": "Original quoted passage not found in this conversation",
+    "description": "Toast shown when the quoted text cannot be located."
+  },
+  "quoteJumpSyncBusy": {
+    "message": "History sync in progress, please try again shortly",
+    "description": "Toast shown when clicking a quote while history sync is active."
   }
 }

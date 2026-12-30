@@ -630,5 +630,25 @@
   "feedbackCopiedBtn": {
     "message": "已複製",
     "description": "複製意見回饋電子郵件成功後的暫時確認文字。"
+  },
+  "quoteJumpTooltip": {
+    "message": "點擊跳轉至原文位置",
+    "description": "已送出引用卡片的懸停提示文案。"
+  },
+  "quoteJumpBackBtn": {
+    "message": "返回原提問",
+    "description": "跳轉後懸浮列上的返回原提問按鈕文案。"
+  },
+  "quoteJumpPrevMatch": {
+    "message": "上一處",
+    "description": "存在多處相符時切換至更早一處的按鈕文案。"
+  },
+  "quoteJumpNotFound": {
+    "message": "未在目前對話中找到引用的原文",
+    "description": "無法在歷史回覆中定位引用原文時的提示文案。"
+  },
+  "quoteJumpSyncBusy": {
+    "message": "正在同步歷史記錄，請稍後再試",
+    "description": "歷史同步進行中點擊引用卡片時的提示文案。"
   }
 }

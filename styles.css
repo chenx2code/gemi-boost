@@ -50,6 +50,9 @@
   --gb-icon-archive-color: #92400e;
   --gb-icon-quote-bg: #e8f0fe;
   --gb-icon-quote-color: #1a73e8;
+  --gb-quote-highlight-bg: rgba(251, 188, 4, 0.34);
+  --gb-quote-hover-bg: rgba(26, 115, 232, 0.08);
+  --gb-quote-hover-border: rgba(26, 115, 232, 0.32);
   --gb-icon-file-bg: #f1f3f4;
   --gb-icon-file-color: #444746;
   --gb-success-color: #137333;
@@ -228,6 +231,9 @@
     --gb-icon-archive-color: #fbbf24;
     --gb-icon-quote-bg: rgba(168, 199, 250, 0.15);
     --gb-icon-quote-color: #a8c7fa;
+    --gb-quote-highlight-bg: rgba(253, 214, 99, 0.28);
+    --gb-quote-hover-bg: rgba(168, 199, 250, 0.12);
+    --gb-quote-hover-border: rgba(168, 199, 250, 0.35);
     --gb-icon-file-bg: #2d2f31;
     --gb-icon-file-color: #c4c7c5;
     --gb-success-color: #81c995;
@@ -317,6 +323,9 @@ body[data-theme="dark"],
   --gb-icon-github-color: #e6edf3;
   --gb-icon-quote-bg: rgba(168, 199, 250, 0.15);
   --gb-icon-quote-color: #a8c7fa;
+  --gb-quote-highlight-bg: rgba(253, 214, 99, 0.28);
+  --gb-quote-hover-bg: rgba(168, 199, 250, 0.12);
+  --gb-quote-hover-border: rgba(168, 199, 250, 0.35);
   --gb-icon-file-bg: rgba(186, 230, 253, 0.15);
   --gb-icon-file-color: #7dd3fc;
   --gb-success-color: #81c995;
@@ -2700,4 +2709,137 @@ body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
   .gb-anim-pop {
     transform: scale(0.56);
   }
+}
+
+/* ==========================================================================
+   Quote Jump: Clickable submitted quote affordance, highlight, and return pill
+   ========================================================================== */
+
+user-query blockquote.submitted-quote-container,
+user-query .submitted-quote-container {
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+user-query blockquote.submitted-quote-container:hover,
+user-query .submitted-quote-container:hover,
+user-query blockquote.submitted-quote-container:focus-visible,
+user-query .submitted-quote-container:focus-visible {
+  background-color: var(--gb-quote-hover-bg, rgba(26, 115, 232, 0.08));
+  box-shadow: inset 0 0 0 1px var(--gb-quote-hover-border, rgba(26, 115, 232, 0.32));
+  outline: none;
+}
+
+::highlight(gemiboost-quote-origin) {
+  background-color: var(--gb-quote-highlight-bg, rgba(251, 188, 4, 0.34));
+}
+
+.gemiboost-quote-highlight-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+.gemiboost-quote-highlight-rect {
+  position: fixed;
+  border-radius: 4px;
+  background-color: var(--gb-quote-highlight-bg, rgba(251, 188, 4, 0.34));
+  pointer-events: none;
+  animation: gbQuoteHighlightFade 2.6s ease-out forwards;
+}
+
+@keyframes gbQuoteHighlightFade {
+  0% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.gemiboost-quote-jump-pill {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%) translateY(8px);
+  opacity: 0;
+  z-index: 10020;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--gb-toast-bg);
+  border: 1px solid var(--gb-toast-border);
+  box-shadow: var(--gb-toast-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-family: var(--gb-font-family);
+  font-size: 12.5px;
+  color: var(--gb-text-primary);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.gemiboost-quote-jump-pill.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.gemiboost-quote-pill-btn {
+  border: none;
+  background: transparent;
+  color: var(--gb-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.gemiboost-quote-pill-btn:hover {
+  background-color: var(--gb-btn-hover-bg);
+  color: var(--gb-primary);
+}
+
+.gemiboost-quote-pill-btn.is-primary {
+  background-color: var(--gb-icon-quote-bg);
+  color: var(--gb-icon-quote-color);
+}
+
+.gemiboost-quote-pill-btn.is-primary:hover {
+  filter: brightness(0.96);
+}
+
+.gemiboost-quote-pill-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--gb-toast-sep);
+}
+
+.gemiboost-quote-pill-count {
+  font-size: 12px;
+  color: var(--gb-text-secondary);
+  padding: 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gemiboost-quote-pill-close {
+  border: none;
+  background: transparent;
+  color: var(--gb-text-tertiary);
+  font-size: 15px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gemiboost-quote-pill-close:hover {
+  background-color: var(--gb-btn-hover-bg);
+  color: var(--gb-text-primary);
 }
