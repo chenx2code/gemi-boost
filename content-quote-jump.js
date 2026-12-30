@@ -119,6 +119,158 @@ window.GemiBoost = window.GemiBoost || {};
     return false;
   }
 
+  // Stable cross-turn ranking: main body > thinking, lower tier > higher tier, higher context/tier score > lower; ties preserve nearest-first order
+  function rankMatches(matches) {
+    if (!Array.isArray(matches) || matches.length <= 1) return matches || [];
+    return matches.slice().sort((a, b) => {
+      const thinkDiff = (a.includeThinking ? 1 : 0) - (b.includeThinking ? 1 : 0);
+      if (thinkDiff !== 0) return thinkDiff;
+      const tierDiff = (a.tier || 99) - (b.tier || 99);
+      if (tierDiff !== 0) return tierDiff;
+      const ctxDiff = (b.contextScore || 0) - (a.contextScore || 0);
+      if (ctxDiff !== 0) return ctxDiff;
+      return (b.tierScore || 0) - (a.tierScore || 0);
+    });
+  }
+
+  // Extract high-signal prose anchor clauses from a quote that may contain duplicated/distorted KaTeX or rich formatting
+  function extractAnchorChunks(strippedQuote) {
+    if (!strippedQuote || strippedQuote.length < 10) return [];
+
+    // Split on CJK & Latin clause punctuation (preserving decimal numbers like 1.96)
+    const rawClauses = strippedQuote
+      .split(/[。！？；，、：,;:\n\r\(\)（）\[\]【】“”"‘’]+|(?<!\d)\.(?!\d)/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const chunks = [];
+    const seenLoose = new Set();
+    const pushIfHighSignal = (raw) => {
+      const { looseText } = buildLooseWithMap(raw);
+      if (looseText.length < 5 || seenLoose.has(looseText)) return;
+
+      // Reject pure numeric / single-letter math-variable noise (e.g. "15 p 15p", "15 p 1 p 15p 1 p")
+      const cjkCount = (looseText.match(/[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g) || []).length;
+      const latinWords = (looseText.match(/[a-z]{3,}/g) || []).length;
+      if (cjkCount >= 4 || latinWords >= 2) {
+        seenLoose.add(looseText);
+        chunks.push({ raw, loose: looseText, len: looseText.length });
+      }
+    };
+
+    const trimEdgeWords = (slice, trimStart, trimEnd) => {
+      let s = slice.trim();
+      if (trimStart && /^[a-zA-Z0-9]/.test(s) && s.includes(' ')) {
+        s = s.replace(/^\S+\s+/, '');
+      }
+      if (trimEnd && /[a-zA-Z0-9]$/.test(s) && s.includes(' ')) {
+        s = s.replace(/\s+\S+$/, '');
+      }
+      return s.trim();
+    };
+
+    // Pattern for short space-separated math/formula runs embedded inside a prose clause (e.g. "p p", "15 p 15p", "x t + 1")
+    const embeddedFormulaRunRe = /(?:^|\s)[a-zA-Z0-9+\-−×÷=<>^_{}\\/]{1,4}(?:\s+[a-zA-Z0-9+\-−×÷=<>^_{}\\/]{1,4})+(?=\s|$)/g;
+
+    for (const clause of rawClauses) {
+      pushIfHighSignal(clause);
+
+      // For 12+ char clauses with an embedded duplicated formula in the middle, extract clean prose pieces around the formula
+      if (clause.length >= 12 && embeddedFormulaRunRe.test(clause)) {
+        embeddedFormulaRunRe.lastIndex = 0;
+        const pieces = clause.split(embeddedFormulaRunRe).map((p) => p.trim()).filter(Boolean);
+        for (const piece of pieces) {
+          pushIfHighSignal(piece);
+        }
+      }
+
+      // For long clauses (28+ chars), also extract word-boundary head/tail windows
+      if (clause.length >= 28) {
+        const win = 24;
+        pushIfHighSignal(trimEdgeWords(clause.slice(0, win), false, true));
+        pushIfHighSignal(trimEdgeWords(clause.slice(-win), true, false));
+      }
+    }
+
+    return chunks;
+  }
+
+  // Tier 4: Bridge multiple ordered prose anchors across formula/symbol/truncation gaps
+  function findTier4BridgedSpans(flatText, strippedQuote, precomputedLoose) {
+    const chunks = extractAnchorChunks(strippedQuote);
+    if (chunks.length === 0) return [];
+
+    const { looseText: looseFlat, looseToFlatIdx } = precomputedLoose || buildLooseWithMap(flatText);
+    if (!looseFlat || looseToFlatIdx.length === 0) return [];
+
+    const perChunkHits = [];
+    for (let ci = 0; ci < chunks.length; ci++) {
+      const c = chunks[ci];
+      const hits = [];
+      let pos = 0;
+      while ((pos = looseFlat.indexOf(c.loose, pos)) !== -1 && hits.length < 12) {
+        const endLoose = pos + c.loose.length - 1;
+        if (pos < looseToFlatIdx.length && endLoose < looseToFlatIdx.length) {
+          const fStart = looseToFlatIdx[pos];
+          const fEnd = looseToFlatIdx[endLoose] + 1;
+          if (fEnd > fStart) {
+            hits.push({ chunkIdx: ci, flatStart: fStart, flatEnd: fEnd, looseLen: c.len });
+          }
+        }
+        pos += Math.max(1, c.loose.length);
+      }
+      if (hits.length > 0) {
+        perChunkHits.push(hits);
+      }
+    }
+
+    if (perChunkHits.length === 0) return [];
+
+    const maxSpan = Math.max(Math.round(strippedQuote.length * 2.8), 420);
+    let bestChain = null;
+
+    for (let g = 0; g < perChunkHits.length; g++) {
+      for (const seed of perChunkHits[g]) {
+        let curEnd = seed.flatEnd;
+        let matchedCount = 1;
+        let matchedChars = seed.looseLen;
+        let lastHit = seed;
+
+        for (let ng = g + 1; ng < perChunkHits.length; ng++) {
+          const nextHit = perChunkHits[ng].find(
+            (h) => h.flatStart >= curEnd && h.flatEnd - seed.flatStart <= maxSpan
+          );
+          if (nextHit) {
+            curEnd = nextHit.flatEnd;
+            matchedCount++;
+            matchedChars += nextHit.looseLen;
+            lastHit = nextHit;
+          }
+        }
+
+        const qualifies =
+          (matchedCount >= 2 && matchedChars >= 12) ||
+          (matchedCount === 1 && matchedChars >= 16);
+        if (!qualifies) continue;
+
+        const spanLen = lastHit.flatEnd - seed.flatStart;
+        const score = matchedChars * 10 + matchedCount * 40 - Math.round(spanLen * 0.05);
+        if (!bestChain || score > bestChain.score) {
+          bestChain = {
+            start: seed.flatStart,
+            end: lastHit.flatEnd,
+            tier: 4,
+            tierScore: score
+          };
+        }
+      }
+    }
+
+    return bestChain
+      ? [{ start: bestChain.start, end: bestChain.end, tier: 4, tierScore: bestChain.tierScore }]
+      : [];
+  }
+
   GemiBoost.QuoteJump = {
     _initialized: false,
     _routeEpoch: 0,
@@ -148,7 +300,10 @@ window.GemiBoost = window.GemiBoost || {};
       normalizeText,
       buildLooseWithMap,
       isQuoteTextMatch,
-      hashString
+      hashString,
+      rankMatches,
+      extractAnchorChunks,
+      findTier4BridgedSpans
     },
 
     // Initialize event delegation, selection capture, and filtered DOM observer
@@ -363,9 +518,9 @@ window.GemiBoost = window.GemiBoost || {};
       if (exact.length < 2) return;
 
       const turnId = this._getTurnContainerId(startModel);
-      const { prefix, suffix } = this._extractSelectionContext(startModel, range);
+      const { prefix, suffix, cleanExact } = this._extractSelectionContext(startModel, range);
 
-      const entry = { turnId, exact, prefix, suffix, ts: Date.now() };
+      const entry = { turnId, exact, cleanExact: cleanExact || '', prefix, suffix, ts: Date.now() };
       const prev = this._selectionBuffer[this._selectionBuffer.length - 1];
       if (prev && prev.turnId === entry.turnId && prev.exact === entry.exact && prev.prefix === entry.prefix) {
         prev.ts = entry.ts;
@@ -394,7 +549,8 @@ window.GemiBoost = window.GemiBoost || {};
 
         const prefix = flatText.slice(Math.max(0, startFlat - CONTEXT_WINDOW_CHARS), startFlat).trim();
         const suffix = flatText.slice(endFlat, Math.min(flatText.length, endFlat + CONTEXT_WINDOW_CHARS)).trim();
-        return { prefix, suffix };
+        const cleanExact = flatText.slice(startFlat, endFlat).trim();
+        return { prefix, suffix, cleanExact };
       } catch (e) {
         return { prefix: '', suffix: '' };
       }
@@ -403,7 +559,7 @@ window.GemiBoost = window.GemiBoost || {};
     _findNewestBufferMatch: function (quoteText) {
       for (let i = this._selectionBuffer.length - 1; i >= 0; i--) {
         const item = this._selectionBuffer[i];
-        if (isQuoteTextMatch(item.exact, quoteText)) {
+        if (isQuoteTextMatch(item.exact, quoteText) || (item.cleanExact && isQuoteTextMatch(item.cleanExact, quoteText))) {
           return item;
         }
       }
@@ -420,12 +576,26 @@ window.GemiBoost = window.GemiBoost || {};
       return null;
     },
 
+    _stripHiddenMathFromClone: function (el) {
+      if (!el || !el.querySelector?.('.katex-mathml, .cdk-visually-hidden, [class*="visually-hidden"]')) {
+        return el;
+      }
+      try {
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll('.katex-mathml, .cdk-visually-hidden, [class*="visually-hidden"]').forEach((n) => n.remove());
+        return clone;
+      } catch (e) {
+        return el;
+      }
+    },
+
     _extractPreviewText: function (previewEl) {
       if (!previewEl) return '';
+      const cleanedEl = this._stripHiddenMathFromClone(previewEl);
       if (GemiBoost.Extractor?.extractCleanQuoteText) {
-        return normalizeText(GemiBoost.Extractor.extractCleanQuoteText(previewEl));
+        return normalizeText(GemiBoost.Extractor.extractCleanQuoteText(cleanedEl));
       }
-      return normalizeText(previewEl.textContent);
+      return normalizeText(cleanedEl.textContent);
     },
 
     // Lightweight mutation filter: skip high-frequency AI streaming mutations inside <model-response>
@@ -611,7 +781,7 @@ window.GemiBoost = window.GemiBoost || {};
           if (!quoteText) continue;
 
           let chosen = null;
-          if (this._pendingAnchor && isQuoteTextMatch(this._pendingAnchor.exact, quoteText)) {
+          if (this._pendingAnchor && (isQuoteTextMatch(this._pendingAnchor.exact, quoteText) || (this._pendingAnchor.cleanExact && isQuoteTextMatch(this._pendingAnchor.cleanExact, quoteText)))) {
             chosen = this._pendingAnchor;
           } else {
             chosen = this._findNewestBufferMatch(quoteText);
@@ -749,7 +919,7 @@ window.GemiBoost = window.GemiBoost || {};
             const previewEl = this._getActivePreviewElement();
             if (!previewEl) return;
             const previewText = this._extractPreviewText(previewEl);
-            if (previewText && isQuoteTextMatch(candidate.exact, previewText)) {
+            if (previewText && (isQuoteTextMatch(candidate.exact, previewText) || (candidate.cleanExact && isQuoteTextMatch(candidate.cleanExact, previewText)))) {
               if (this._pendingAnchorExpiryTimer) {
                 clearTimeout(this._pendingAnchorExpiryTimer);
                 this._pendingAnchorExpiryTimer = null;
@@ -791,7 +961,8 @@ window.GemiBoost = window.GemiBoost || {};
       if (!cardEl) return '';
       const explicitTextEl = cardEl.querySelector?.('p.submitted-quote-text, .submitted-quote-text');
       if (explicitTextEl && explicitTextEl.textContent) {
-        const clean = normalizeText(explicitTextEl.textContent);
+        const cleanedEl = this._stripHiddenMathFromClone(explicitTextEl);
+        const clean = normalizeText(cleanedEl.textContent);
         if (clean) return clean;
       }
       if (GemiBoost.Extractor && typeof GemiBoost.Extractor.extractCleanQuoteText === 'function') {
@@ -815,7 +986,11 @@ window.GemiBoost = window.GemiBoost || {};
       if (!el || typeof el.closest !== 'function') return true;
       const tag = el.tagName ? el.tagName.toLowerCase() : '';
       if (tag === 'script' || tag === 'style' || tag === 'svg' || tag === 'noscript') return true;
-      if (el.closest('.katex-mathml, .code-block-decoration, .cdk-visually-hidden, [class*="visually-hidden"], [aria-hidden="true"]')) {
+      if (el.closest('.katex-mathml, .code-block-decoration, .cdk-visually-hidden, [class*="visually-hidden"]')) {
+        return true;
+      }
+      const ariaHiddenAncestor = el.closest('[aria-hidden="true"]');
+      if (ariaHiddenAncestor && !ariaHiddenAncestor.matches?.('.katex-html') && !ariaHiddenAncestor.closest?.('.katex-html')) {
         return true;
       }
       if (!includeThinking) {
@@ -836,7 +1011,7 @@ window.GemiBoost = window.GemiBoost || {};
       }
 
       const thinkingSel = !includeThinking ? GemiBoost.Config?.SELECTORS?.THINKING_CONTAINER : '';
-      const skipSel = '.katex-mathml, .code-block-decoration, .cdk-visually-hidden, [class*="visually-hidden"], [aria-hidden="true"]';
+      const skipSel = '.katex-mathml, .code-block-decoration, .cdk-visually-hidden, [class*="visually-hidden"]';
       const walker = document.createTreeWalker(
         rootEl,
         NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
@@ -848,6 +1023,14 @@ window.GemiBoost = window.GemiBoost || {};
                 return NodeFilter.FILTER_REJECT;
               }
               if (n.matches?.(skipSel) || (thinkingSel && n.matches?.(thinkingSel))) {
+                return NodeFilter.FILTER_REJECT;
+              }
+              // Keep visible KaTeX (.katex-html carries aria-hidden="true" by design) while rejecting other hidden icons/labels
+              if (
+                n.getAttribute?.('aria-hidden') === 'true' &&
+                !n.matches?.('.katex-html') &&
+                !n.closest?.('.katex-html')
+              ) {
                 return NodeFilter.FILTER_REJECT;
               }
               return tag === 'br' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
@@ -1049,10 +1232,12 @@ window.GemiBoost = window.GemiBoost || {};
         }
 
         // Tier 3: Character-mapped loose match (works identically for CJK and Latin)
+        let looseFlatCache = null;
         if (spans.length === 0 && normQuote.length >= 4) {
           const { looseText: looseQuote } = buildLooseWithMap(normQuote);
           if (looseQuote.length >= 4) {
-            const { looseText: looseFlat, looseToFlatIdx } = buildLooseWithMap(flatText);
+            looseFlatCache = buildLooseWithMap(flatText);
+            const { looseText: looseFlat, looseToFlatIdx } = looseFlatCache;
             let lPos = 0;
             while ((lPos = looseFlat.indexOf(looseQuote, lPos)) !== -1) {
               const lEnd = lPos + looseQuote.length - 1;
@@ -1060,10 +1245,21 @@ window.GemiBoost = window.GemiBoost || {};
                 const fStart = looseToFlatIdx[lPos];
                 const fEnd = looseToFlatIdx[lEnd] + 1;
                 if (fEnd > fStart) {
-                  spans.push({ start: fStart, end: fEnd, tier: 3 });
+                  spans.push({ start: fStart, end: fEnd, tier: 3, tierScore: 0 });
                 }
               }
               lPos += Math.max(1, looseQuote.length);
+            }
+          }
+        }
+
+        // Tier 4: Multi-anchor clause bridging (reuses looseFlatCache; handles duplicated KaTeX, dropped radicals/fractions)
+        if (spans.length === 0) {
+          const strippedForBridge = normQuote.replace(/(?:\.{3}|…)+$/, '').trim();
+          if (strippedForBridge.length >= 12) {
+            const bridged = findTier4BridgedSpans(flatText, strippedForBridge, looseFlatCache);
+            if (bridged.length > 0) {
+              spans.push(...bridged);
             }
           }
         }
@@ -1077,6 +1273,7 @@ window.GemiBoost = window.GemiBoost || {};
             modelEl,
             range,
             tier: sp.tier,
+            tierScore: sp.tierScore || 0,
             contextScore,
             includeThinking
           });
@@ -1186,8 +1383,9 @@ window.GemiBoost = window.GemiBoost || {};
         }
       }
 
-      // 3. Found in mounted DOM -> two-stage landing
+      // 3. Found in mounted DOM -> rank by tier/contextScore/tierScore (ties preserve nearest-first)
       if (matches.length > 0) {
+        matches = rankMatches(matches);
         this._jumpState = {
           originQuoteEl: quoteEl,
           originTurnId,
@@ -1310,16 +1508,17 @@ window.GemiBoost = window.GemiBoost || {};
         }
 
         if (newHits.length > 0) {
+          const rankedHits = rankMatches(newHits);
           cancel();
           this._jumpState = {
             originQuoteEl: quoteEl,
             originTurnId,
             originScrollTop,
             originScrollHeight,
-            matches: newHits,
+            matches: rankedHits,
             currentIndex: 0
           };
-          this._landOnMatch(newHits[0], scroller, epoch);
+          this._landOnMatch(rankedHits[0], scroller, epoch);
           return;
         }
 
