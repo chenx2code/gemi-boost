@@ -671,9 +671,7 @@ window.GemiBoost = window.GemiBoost || {};
     _enhanceQuoteCard: function (cardEl) {
       if (!cardEl || cardEl.dataset.gbQuoteJumpReady === '1') return;
       cardEl.dataset.gbQuoteJumpReady = '1';
-      if (!cardEl.getAttribute('title')) {
-        cardEl.setAttribute('title', t('quoteJumpTooltip', null, 'Click to jump to original text'));
-      }
+      cardEl.setAttribute('aria-label', t('quoteJumpTooltip', null, 'Click to jump to original text'));
       if (!cardEl.getAttribute('role')) {
         cardEl.setAttribute('role', 'button');
       }

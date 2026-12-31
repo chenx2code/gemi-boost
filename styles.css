@@ -50,9 +50,9 @@
   --gb-icon-archive-color: #92400e;
   --gb-icon-quote-bg: #e8f0fe;
   --gb-icon-quote-color: #1a73e8;
-  --gb-quote-highlight-bg: rgba(251, 188, 4, 0.34);
-  --gb-quote-hover-bg: rgba(26, 115, 232, 0.08);
-  --gb-quote-hover-border: rgba(26, 115, 232, 0.32);
+  --gb-quote-highlight-bg: rgba(26, 115, 232, 0.17);
+  --gb-quote-highlight-text: #041e49;
+  --gb-quote-hover-bg: rgba(31, 31, 31, 0.052);
   --gb-icon-file-bg: #f1f3f4;
   --gb-icon-file-color: #444746;
   --gb-success-color: #137333;
@@ -231,9 +231,9 @@
     --gb-icon-archive-color: #fbbf24;
     --gb-icon-quote-bg: rgba(168, 199, 250, 0.15);
     --gb-icon-quote-color: #a8c7fa;
-    --gb-quote-highlight-bg: rgba(253, 214, 99, 0.28);
-    --gb-quote-hover-bg: rgba(168, 199, 250, 0.12);
-    --gb-quote-hover-border: rgba(168, 199, 250, 0.35);
+    --gb-quote-highlight-bg: rgba(102, 157, 246, 0.36);
+    --gb-quote-highlight-text: #ffffff;
+    --gb-quote-hover-bg: rgba(255, 255, 255, 0.068);
     --gb-icon-file-bg: #2d2f31;
     --gb-icon-file-color: #c4c7c5;
     --gb-success-color: #81c995;
@@ -323,9 +323,9 @@ body[data-theme="dark"],
   --gb-icon-github-color: #e6edf3;
   --gb-icon-quote-bg: rgba(168, 199, 250, 0.15);
   --gb-icon-quote-color: #a8c7fa;
-  --gb-quote-highlight-bg: rgba(253, 214, 99, 0.28);
-  --gb-quote-hover-bg: rgba(168, 199, 250, 0.12);
-  --gb-quote-hover-border: rgba(168, 199, 250, 0.35);
+  --gb-quote-highlight-bg: rgba(102, 157, 246, 0.36);
+  --gb-quote-highlight-text: #ffffff;
+  --gb-quote-hover-bg: rgba(255, 255, 255, 0.068);
   --gb-icon-file-bg: rgba(186, 230, 253, 0.15);
   --gb-icon-file-color: #7dd3fc;
   --gb-success-color: #81c995;
@@ -2718,21 +2718,47 @@ body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
 user-query blockquote.submitted-quote-container,
 user-query .submitted-quote-container {
   cursor: pointer;
-  border-radius: 10px;
-  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+  border-radius: 20px;
+  transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), color 0.2s ease;
 }
 
 user-query blockquote.submitted-quote-container:hover,
-user-query .submitted-quote-container:hover,
+user-query .submitted-quote-container:hover {
+  background-color: var(--gb-quote-hover-bg, rgba(31, 31, 31, 0.052));
+}
+
 user-query blockquote.submitted-quote-container:focus-visible,
 user-query .submitted-quote-container:focus-visible {
-  background-color: var(--gb-quote-hover-bg, rgba(26, 115, 232, 0.08));
-  box-shadow: inset 0 0 0 1px var(--gb-quote-hover-border, rgba(26, 115, 232, 0.32));
+  background-color: var(--gb-quote-hover-bg, rgba(31, 31, 31, 0.052));
+  box-shadow: inset 0 0 0 2px var(--gb-primary);
   outline: none;
 }
 
+user-query blockquote.submitted-quote-container gem-icon.submitted-quote-icon,
+user-query .submitted-quote-container gem-icon.submitted-quote-icon {
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), color 0.2s ease;
+}
+
+user-query blockquote.submitted-quote-container:hover gem-icon.submitted-quote-icon,
+user-query .submitted-quote-container:hover gem-icon.submitted-quote-icon,
+user-query blockquote.submitted-quote-container:focus-visible gem-icon.submitted-quote-icon,
+user-query .submitted-quote-container:focus-visible gem-icon.submitted-quote-icon {
+  color: var(--gb-primary);
+  transform: translate(-1.5px, -1.5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  user-query blockquote.submitted-quote-container:hover gem-icon.submitted-quote-icon,
+  user-query .submitted-quote-container:hover gem-icon.submitted-quote-icon,
+  user-query blockquote.submitted-quote-container:focus-visible gem-icon.submitted-quote-icon,
+  user-query .submitted-quote-container:focus-visible gem-icon.submitted-quote-icon {
+    transform: none;
+  }
+}
+
 ::highlight(gemiboost-quote-origin) {
-  background-color: var(--gb-quote-highlight-bg, rgba(251, 188, 4, 0.34));
+  background-color: var(--gb-quote-highlight-bg, rgba(26, 115, 232, 0.17));
+  color: var(--gb-quote-highlight-text, #041e49);
 }
 
 .gemiboost-quote-highlight-overlay {
@@ -2745,7 +2771,7 @@ user-query .submitted-quote-container:focus-visible {
 .gemiboost-quote-highlight-rect {
   position: fixed;
   border-radius: 4px;
-  background-color: var(--gb-quote-highlight-bg, rgba(251, 188, 4, 0.34));
+  background-color: var(--gb-quote-highlight-bg, rgba(26, 115, 232, 0.17));
   pointer-events: none;
   animation: gbQuoteHighlightFade 2.6s ease-out forwards;
 }
