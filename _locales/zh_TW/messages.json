@@ -632,7 +632,7 @@
     "description": "複製意見回饋電子郵件成功後的暫時確認文字。"
   },
   "quoteJumpTooltip": {
-    "message": "點擊跳轉至原文位置",
+    "message": "點選前往原文位置",
     "description": "已送出引用卡片的懸停提示文案。"
   },
   "quoteJumpNotFound": {
@@ -640,7 +640,7 @@
     "description": "無法在歷史回覆中定位引用原文時的提示文案。"
   },
   "quoteJumpSyncBusy": {
-    "message": "正在同步歷史記錄，請稍後再試",
+    "message": "正在同步歷史紀錄，請稍後再試",
     "description": "歷史同步進行中點擊引用卡片時的提示文案。"
   }
 }

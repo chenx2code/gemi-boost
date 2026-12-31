@@ -33,14 +33,14 @@ The extension requests only the minimum set of permissions necessary to function
   - You can revoke or clear this binding at any time by clicking `×` next to the Vault name in GemiBoost settings or revoking **File editing** permission for `gemini.google.com` in your browser's site settings.
 
 - **`storage` Permission**:
-  - Used solely with `chrome.storage.local` (with a bounded browser `localStorage` fallback if the extension storage context is unavailable, plus `localStorage` in the built-in offline Obsidian guide page for your display language and light/dark theme preference) to store your extension preferences (such as notification toggles, Markdown/ZIP download options, Obsidian export preferences, duplicate policy, and up to 5 recently used Obsidian folders) and locally cached per-account conversation outlines (including user prompt previews/text and attachment labels) directly on your device for faster restoration.
+  - Used solely with `chrome.storage.local` (with a bounded browser `localStorage` fallback if the extension storage context is unavailable, plus `localStorage` in the built-in offline Obsidian guide page for your display language and light/dark theme preference) to store your extension preferences (such as notification toggles, Markdown/ZIP download options, Obsidian export preferences, duplicate policy, and up to 5 recently used Obsidian folders), locally cached per-account conversation outlines (including user prompt previews/text and attachment labels), and bounded per-account quote-origin anchors (source turn IDs and short surrounding context snippets, capped at 40 chats via on-device LRU) directly on your device for faster restoration and click-to-origin quote navigation.
   - No data is synchronized across devices via cloud accounts (`chrome.storage.sync` is not used) or sent to any external server.
 
 - **`notifications` Permission**:
   - Used to display a native desktop notification when a background prompt generation completes in Google Gemini, alerting you that your response is ready and focusing the corresponding browser window and tab when clicked.
 
 ## 4. Data Retention and Deletion
-All preferences, cached conversation outlines, and any optional Obsidian folder handle are stored exclusively on your device. Outline caches are automatically bounded and rotated by an on-device LRU storage limit. You can clear your bound Obsidian folder anytime from GemiBoost settings (`×`), or delete all stored preferences, folder handles, and cached outlines by clearing extension storage and `gemini.google.com` site data in your browser or uninstalling the extension.
+All preferences, cached conversation outlines, quote-origin anchors, and any optional Obsidian folder handle are stored exclusively on your device. Outline and quote-anchor caches are automatically bounded and rotated by on-device LRU storage limits. You can clear your bound Obsidian folder anytime from GemiBoost settings (`×`), or delete all stored preferences, folder handles, cached outlines, and quote anchors by clearing extension storage and `gemini.google.com` site data in your browser or uninstalling the extension.
 
 ## 5. Third-Party Sharing
 We do not sell, trade, license, or share any user data with third parties.

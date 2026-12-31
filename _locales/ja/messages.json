@@ -632,7 +632,7 @@
     "description": "メールアドレスのコピー完了後に一時表示する確認ラベル。"
   },
   "quoteJumpTooltip": {
-    "message": "クリックして元のテキストへ移動",
+    "message": "クリックして引用元へ移動",
     "description": "送信済み引用カードのホバーヒント。"
   },
   "quoteJumpNotFound": {
