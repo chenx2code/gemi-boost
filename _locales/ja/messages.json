@@ -635,14 +635,6 @@
     "message": "クリックして元のテキストへ移動",
     "description": "送信済み引用カードのホバーヒント。"
   },
-  "quoteJumpBackBtn": {
-    "message": "元の質問に戻る",
-    "description": "ジャンプ後のフローティングバーの戻るボタン。"
-  },
-  "quoteJumpPrevMatch": {
-    "message": "前の一致",
-    "description": "複数一致時に前の一致箇所へ切り替えるボタン。"
-  },
   "quoteJumpNotFound": {
     "message": "この会話内で引用元のテキストが見つかりませんでした",
     "description": "引用元が見つからない場合の通知メッセージ。"

@@ -2712,7 +2712,7 @@ body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
 }
 
 /* ==========================================================================
-   Quote Jump: Clickable submitted quote affordance, highlight, and return pill
+   Quote Jump: Clickable submitted quote affordance and origin highlight
    ========================================================================== */
 
 user-query blockquote.submitted-quote-container,
@@ -2756,90 +2756,3 @@ user-query .submitted-quote-container:focus-visible {
   100% { opacity: 0; }
 }
 
-.gemiboost-quote-jump-pill {
-  position: fixed;
-  left: 50%;
-  bottom: 96px;
-  transform: translateX(-50%) translateY(8px);
-  opacity: 0;
-  z-index: 10020;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--gb-toast-bg);
-  border: 1px solid var(--gb-toast-border);
-  box-shadow: var(--gb-toast-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font-family: var(--gb-font-family);
-  font-size: 12.5px;
-  color: var(--gb-text-primary);
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-
-.gemiboost-quote-jump-pill.is-visible {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-.gemiboost-quote-pill-btn {
-  border: none;
-  background: transparent;
-  color: var(--gb-text-primary);
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease;
-}
-
-.gemiboost-quote-pill-btn:hover {
-  background-color: var(--gb-btn-hover-bg);
-  color: var(--gb-primary);
-}
-
-.gemiboost-quote-pill-btn.is-primary {
-  background-color: var(--gb-icon-quote-bg);
-  color: var(--gb-icon-quote-color);
-}
-
-.gemiboost-quote-pill-btn.is-primary:hover {
-  filter: brightness(0.96);
-}
-
-.gemiboost-quote-pill-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--gb-toast-sep);
-}
-
-.gemiboost-quote-pill-count {
-  font-size: 12px;
-  color: var(--gb-text-secondary);
-  padding: 0 2px;
-  font-variant-numeric: tabular-nums;
-}
-
-.gemiboost-quote-pill-close {
-  border: none;
-  background: transparent;
-  color: var(--gb-text-tertiary);
-  font-size: 15px;
-  line-height: 1;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.gemiboost-quote-pill-close:hover {
-  background-color: var(--gb-btn-hover-bg);
-  color: var(--gb-text-primary);
-}

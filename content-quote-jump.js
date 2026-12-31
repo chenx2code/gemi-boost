@@ -7,7 +7,6 @@ window.GemiBoost = window.GemiBoost || {};
   'use strict';
 
   const HIGHLIGHT_NAME = 'gemiboost-quote-origin';
-  const PILL_ID = 'gemiboost-quote-jump-pill';
   const TOAST_ID = 'gemiboost-quote-jump-toast';
   const OVERLAY_CONTAINER_ID = 'gemiboost-quote-highlight-overlay';
   const ANCHOR_INDEX_KEY = 'gemiboost_quote_anchors_index';
@@ -17,8 +16,13 @@ window.GemiBoost = window.GemiBoost || {};
   const MAX_ANCHOR_CHATS = 40;
   const CONTEXT_WINDOW_CHARS = 25;
   const HIGHLIGHT_DURATION_MS = 2600;
-  const PILL_AUTO_HIDE_MS = 8500;
   const DRAG_THRESHOLD_PX = 5;
+  const MAX_SPANS_PER_TURN_BLIND = 5;
+  const MAX_SPANS_PER_TURN_ANCHORED = 40;
+  const MAX_HYDRATE_STEPS = 60;
+  const MAX_HYDRATE_DURATION_MS = 15000;
+  const HYDRATE_MIN_QUIET_PROBES = 4;
+  const HYDRATE_MAX_NUDGES = 2;
   const PREVIEW_COMMIT_WINDOW_MS = 6000;
   const COMMIT_ID_RETRY_MS = 250;
   const COMMIT_ID_MAX_ATTEMPTS = 8;
@@ -48,7 +52,6 @@ window.GemiBoost = window.GemiBoost || {};
     'button[aria-label*="送信" i]',
     'button[aria-label*="보내기" i]',
     '.send-button',
-    `#${PILL_ID}`,
     '#gemiboost-toc-container'
   ].join(', ');
 
@@ -116,6 +119,15 @@ window.GemiBoost = window.GemiBoost || {};
         return true;
       }
     }
+    return false;
+  }
+
+  // Detect ultra-short quotes (e.g. single CJK char "的" or 1-2 ASCII chars "p"/"is") that should not blind-search full history
+  function isUltraShortQuote(str) {
+    if (!str) return true;
+    const trimmed = String(str).trim();
+    if (trimmed.length <= 1) return true;
+    if (/^[a-zA-Z0-9]+$/.test(trimmed) && trimmed.length < 3) return true;
     return false;
   }
 
@@ -290,16 +302,14 @@ window.GemiBoost = window.GemiBoost || {};
     _previewObserver: null,
     _pointerDownPos: null,
     _highlightTimer: null,
-    _pillTimer: null,
-    _pillHovering: false,
     _cancelActiveJump: null,
-    _jumpState: null,
 
     // Exported pure helpers for unit verification
     _helpers: {
       normalizeText,
       buildLooseWithMap,
       isQuoteTextMatch,
+      isUltraShortQuote,
       hashString,
       rankMatches,
       extractAnchorChunks,
@@ -332,7 +342,6 @@ window.GemiBoost = window.GemiBoost || {};
       this._routeEpoch++;
       this._abortActiveJump();
       this._clearHighlight();
-      this._hidePill();
       this._selectionBuffer = [];
       this._pendingAnchor = null;
       this._lastPreviewText = '';
@@ -341,7 +350,6 @@ window.GemiBoost = window.GemiBoost || {};
       this._pendingCommits = [];
       this._anchorCacheChatKey = null;
       this._anchorCache = {};
-      this._jumpState = null;
 
       if (this._selectionDebounceTimer) {
         clearTimeout(this._selectionDebounceTimer);
@@ -515,7 +523,7 @@ window.GemiBoost = window.GemiBoost || {};
       if (!startModel || startModel !== endModel) return;
 
       const exact = normalizeText(sel.toString());
-      if (exact.length < 2) return;
+      if (exact.length < 1) return;
 
       const turnId = this._getTurnContainerId(startModel);
       const { prefix, suffix, cleanExact } = this._extractSelectionContext(startModel, range);
@@ -1200,9 +1208,11 @@ window.GemiBoost = window.GemiBoost || {};
 
         const spans = [];
 
-        // Tier 1: Exact normalized match (all occurrences)
+        const maxSpans = anchorHint ? MAX_SPANS_PER_TURN_ANCHORED : MAX_SPANS_PER_TURN_BLIND;
+
+        // Tier 1: Exact normalized match (capped to prevent high-frequency word explosion)
         let pos = 0;
-        while ((pos = flatText.indexOf(normQuote, pos)) !== -1) {
+        while ((pos = flatText.indexOf(normQuote, pos)) !== -1 && spans.length < maxSpans) {
           spans.push({ start: pos, end: pos + normQuote.length, tier: 1 });
           pos += Math.max(1, normQuote.length);
         }
@@ -1239,7 +1249,7 @@ window.GemiBoost = window.GemiBoost || {};
             looseFlatCache = buildLooseWithMap(flatText);
             const { looseText: looseFlat, looseToFlatIdx } = looseFlatCache;
             let lPos = 0;
-            while ((lPos = looseFlat.indexOf(looseQuote, lPos)) !== -1) {
+            while ((lPos = looseFlat.indexOf(looseQuote, lPos)) !== -1 && spans.length < maxSpans) {
               const lEnd = lPos + looseQuote.length - 1;
               if (lPos < looseToFlatIdx.length && lEnd < looseToFlatIdx.length) {
                 const fStart = looseToFlatIdx[lPos];
@@ -1357,60 +1367,89 @@ window.GemiBoost = window.GemiBoost || {};
       const compositeKey = this._buildQuoteCompositeKey(quoteEl, normQuote);
       const savedAnchor = compositeKey ? anchors[compositeKey] || null : null;
 
+      const originCtx = {
+        originQuoteEl: quoteEl,
+        originTurnId,
+        originScrollTop,
+        originScrollHeight
+      };
+
       let matches = [];
       const scannedModels = new WeakSet();
       const { earlierNewestFirst, excludedModels, excludedTurnIds } = this._partitionModelsAroundPrompt(promptEl);
+      const modelSel = GemiBoost.Config?.SELECTORS?.MODEL_RESPONSE || 'model-response';
 
+      let unmountedAnchorTurnId = '';
       if (savedAnchor && savedAnchor.sourceTurnId) {
         const anchorTurnEl = document.getElementById(savedAnchor.sourceTurnId);
-        const modelSel = GemiBoost.Config?.SELECTORS?.MODEL_RESPONSE || 'model-response';
         const anchorModel = anchorTurnEl?.querySelector?.(modelSel) || null;
         if (anchorModel && !excludedModels.has(anchorModel)) {
           scannedModels.add(anchorModel);
           matches = this._findMatchesInModel(anchorModel, normQuote, savedAnchor);
+          if (matches.length > 0) {
+            this._landOnMatch(matches[0], scroller, epoch);
+            return;
+          }
+        } else if (!anchorTurnEl && scroller.scrollTop > 50) {
+          // Track A target turn is not mounted yet -> hydrate upward for it first before falling back to nearby turns
+          unmountedAnchorTurnId = savedAnchor.sourceTurnId;
         }
       }
 
-      // 2. Fallback: reverse-scan all currently mounted earlier <model-response> elements
-      if (matches.length === 0) {
-        for (const mEl of earlierNewestFirst) {
-          if (scannedModels.has(mEl)) continue;
-          scannedModels.add(mEl);
-          const mHits = this._findMatchesInModel(mEl, normQuote, savedAnchor);
-          if (mHits.length > 0) {
-            matches.push(...mHits);
+      // 2. Scan currently mounted earlier <model-response> elements
+      // Blind ultra-short quotes (no Track A anchor) only inspect the immediately preceding reply
+      const ultraShortBlind = !savedAnchor && isUltraShortQuote(normQuote);
+      const mountedCandidates = ultraShortBlind ? earlierNewestFirst.slice(0, 1) : earlierNewestFirst;
+
+      for (const mEl of mountedCandidates) {
+        if (scannedModels.has(mEl)) continue;
+        scannedModels.add(mEl);
+        const mHits = this._findMatchesInModel(mEl, normQuote, savedAnchor);
+        if (mHits.length > 0) {
+          matches.push(...mHits);
+          // Fast early-exit when no unmounted Track A turn is pending and we hit a main-body Tier 1 exact match
+          if (!unmountedAnchorTurnId && !mHits[0].includeThinking && mHits[0].tier === 1) {
+            break;
           }
         }
       }
 
-      // 3. Found in mounted DOM -> rank by tier/contextScore/tierScore (ties preserve nearest-first)
-      if (matches.length > 0) {
-        matches = rankMatches(matches);
-        this._jumpState = {
-          originQuoteEl: quoteEl,
-          originTurnId,
-          originScrollTop,
-          originScrollHeight,
-          matches,
-          currentIndex: 0
-        };
-        this._landOnMatch(matches[0], scroller, epoch);
-        return;
-      }
-
-      // 4. Not found yet -> incrementally hydrate older history upward
-      if (scroller.scrollTop > 50) {
+      // 3. If Track A turn is unmounted, hydrate upward to locate it first (keeping mounted matches as fallback)
+      if (unmountedAnchorTurnId) {
         this._hydrateAndFindOrigin({
-          quoteEl,
           normQuote,
           savedAnchor,
+          preferAnchorTurnId: unmountedAnchorTurnId,
+          fallbackHits: matches,
           scannedModels,
           excludedModels,
           excludedTurnIds,
           scroller,
-          originTurnId,
-          originScrollTop,
-          originScrollHeight,
+          originCtx,
+          epoch
+        });
+        return;
+      }
+
+      // 4. Found in mounted DOM -> land on single best ranked match
+      if (matches.length > 0) {
+        const best = rankMatches(matches)[0];
+        this._landOnMatch(best, scroller, epoch);
+        return;
+      }
+
+      // 5. Not found in mounted DOM -> hydrate older history upward (skipped for blind ultra-short quotes)
+      if (!ultraShortBlind && scroller.scrollTop > 50) {
+        this._hydrateAndFindOrigin({
+          normQuote,
+          savedAnchor,
+          preferAnchorTurnId: '',
+          fallbackHits: [],
+          scannedModels,
+          excludedModels,
+          excludedTurnIds,
+          scroller,
+          originCtx,
           epoch
         });
         return;
@@ -1419,28 +1458,45 @@ window.GemiBoost = window.GemiBoost || {};
       this._notifyNotFound();
     },
 
+    _getTopQuerySignature: function () {
+      const queries = GemiBoost.Utils?.getUserQueryElements
+        ? GemiBoost.Utils.getUserQueryElements()
+        : Array.from(document.querySelectorAll('user-query'));
+      const first = queries[0] || null;
+      if (!first) return '';
+      if (GemiBoost.Utils && typeof GemiBoost.Utils.getFirstQuerySignature === 'function') {
+        return GemiBoost.Utils.getFirstQuerySignature(first);
+      }
+      return (first.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    },
+
+    // Upward lazy-load hydration with RPC + spinner + quiet-probe + scroll-nudge true-top verification
     _hydrateAndFindOrigin: function (ctx) {
       const {
-        quoteEl,
         normQuote,
         savedAnchor,
+        preferAnchorTurnId,
+        fallbackHits,
         scannedModels,
         excludedModels,
         excludedTurnIds,
         scroller,
-        originTurnId,
-        originScrollTop,
-        originScrollHeight,
+        originCtx,
         epoch
       } = ctx;
 
       let aborted = false;
       let stepTimer = null;
       let attempts = 0;
-      const maxAttempts = 20;
+      let quietProbes = 0;
+      let nudges = 0;
+      let lastTopSig = this._getTopQuerySignature();
+      let lastScrollHeight = scroller.scrollHeight;
+      const startedAt = Date.now();
+      const collectedFallback = Array.isArray(fallbackHits) ? fallbackHits.slice() : [];
 
       const onUserInterrupt = (e) => {
-        if (e.target?.closest?.(`#${PILL_ID}`) || e.target?.closest?.('#gemiboost-toc-container')) return;
+        if (e.target?.closest?.('#gemiboost-toc-container')) return;
         cancel();
       };
 
@@ -1460,6 +1516,17 @@ window.GemiBoost = window.GemiBoost || {};
       window.addEventListener('keydown', onUserInterrupt, { capture: true, passive: true });
       this._cancelActiveJump = cancel;
 
+      const finishNotFoundOrFallback = () => {
+        cancel();
+        if (collectedFallback.length > 0) {
+          const bestFallback = rankMatches(collectedFallback)[0];
+          this._landOnMatch(bestFallback, scroller, epoch);
+          return;
+        }
+        this._restoreOriginPosition(originCtx, scroller);
+        this._notifyNotFound();
+      };
+
       const step = () => {
         if (aborted || epoch !== this._routeEpoch || !scroller.isConnected) {
           cancel();
@@ -1469,7 +1536,7 @@ window.GemiBoost = window.GemiBoost || {};
 
         const modelSel = GemiBoost.Config?.SELECTORS?.MODEL_RESPONSE || 'model-response';
 
-        // Check Track A turn ID if just hydrated
+        // 1. Check Track A target turn ID if it has now hydrated
         if (savedAnchor?.sourceTurnId) {
           const anchorTurnEl = document.getElementById(savedAnchor.sourceTurnId);
           const anchorModel = anchorTurnEl?.querySelector?.(modelSel) || null;
@@ -1478,21 +1545,13 @@ window.GemiBoost = window.GemiBoost || {};
             const hits = this._findMatchesInModel(anchorModel, normQuote, savedAnchor);
             if (hits.length > 0) {
               cancel();
-              this._jumpState = {
-                originQuoteEl: quoteEl,
-                originTurnId,
-                originScrollTop,
-                originScrollHeight,
-                matches: hits,
-                currentIndex: 0
-              };
               this._landOnMatch(hits[0], scroller, epoch);
               return;
             }
           }
         }
 
-        // Scan newly hydrated earlier turns safely even if original promptEl was virtualized out of DOM
+        // 2. Incrementally scan newly hydrated earlier turns safely even if original promptEl was virtualized out
         const allModels = Array.from(document.querySelectorAll(modelSel)).reverse();
         const newHits = [];
         for (const mEl of allModels) {
@@ -1508,38 +1567,61 @@ window.GemiBoost = window.GemiBoost || {};
         }
 
         if (newHits.length > 0) {
-          const rankedHits = rankMatches(newHits);
-          cancel();
-          this._jumpState = {
-            originQuoteEl: quoteEl,
-            originTurnId,
-            originScrollTop,
-            originScrollHeight,
-            matches: rankedHits,
-            currentIndex: 0
-          };
-          this._landOnMatch(rankedHits[0], scroller, epoch);
+          if (preferAnchorTurnId) {
+            // Keep searching upward for Track A's exact turn while remembering fallback matches
+            collectedFallback.push(...newHits);
+          } else {
+            const best = rankMatches(newHits)[0];
+            cancel();
+            this._landOnMatch(best, scroller, epoch);
+            return;
+          }
+        }
+
+        // 3. Check budget / timeout
+        if (attempts >= MAX_HYDRATE_STEPS || Date.now() - startedAt >= MAX_HYDRATE_DURATION_MS) {
+          finishNotFoundOrFallback();
           return;
         }
 
-        if (attempts >= maxAttempts || (scroller.scrollTop <= 5 && !GemiBoost.Sync?.hasTopLoadingIndicator?.(scroller))) {
-          cancel();
-          // Restore user's original position instead of stranding them at the top
-          this._jumpState = {
-            originQuoteEl: quoteEl,
-            originTurnId,
-            originScrollTop,
-            originScrollHeight,
-            matches: [],
-            currentIndex: 0
-          };
-          this._returnToOriginQuote();
-          this._notifyNotFound();
+        // 4. Verify true top of conversation (RPC + spinner + top signature/height stability + gentle nudge)
+        const curTopSig = this._getTopQuerySignature();
+        const curScrollHeight = scroller.scrollHeight;
+        const domProgressed = curTopSig !== lastTopSig || curScrollHeight !== lastScrollHeight;
+        if (domProgressed) {
+          lastTopSig = curTopSig;
+          lastScrollHeight = curScrollHeight;
+          quietProbes = 0;
+          nudges = 0;
+        }
+
+        const rpc = GemiBoost.Extractor?.getRpcActivity ? GemiBoost.Extractor.getRpcActivity() : null;
+        const rpcBusy = Boolean(rpc && rpc.inFlightCount > 0);
+        const spinnerBusy = Boolean(GemiBoost.Sync?.hasTopLoadingIndicator?.(scroller));
+
+        if (scroller.scrollTop <= 5) {
+          if (rpcBusy || spinnerBusy || domProgressed) {
+            quietProbes = 0;
+            stepTimer = setTimeout(step, 260);
+            return;
+          }
+          quietProbes++;
+          if (quietProbes >= HYDRATE_MIN_QUIET_PROBES) {
+            finishNotFoundOrFallback();
+            return;
+          }
+          if (nudges < HYDRATE_MAX_NUDGES) {
+            nudges++;
+            scroller.scrollTop = 2;
+            scroller.scrollTop = 0;
+          }
+          stepTimer = setTimeout(step, 320);
           return;
         }
 
+        quietProbes = 0;
         scroller.scrollTop = Math.max(0, scroller.scrollTop - Math.max(scroller.clientHeight * 1.2, 900));
-        stepTimer = setTimeout(step, 280);
+        stepTimer = setTimeout(step, 260);
       };
 
       step();
@@ -1555,7 +1637,7 @@ window.GemiBoost = window.GemiBoost || {};
       let rafId = null;
 
       const onUserInterrupt = (e) => {
-        if (e.target?.closest?.(`#${PILL_ID}`) || e.target?.closest?.('#gemiboost-toc-container')) return;
+        if (e.target?.closest?.('#gemiboost-toc-container')) return;
         cleanup();
       };
 
@@ -1621,7 +1703,6 @@ window.GemiBoost = window.GemiBoost || {};
         cleanup();
         this._cancelActiveJump = null;
         this._applyHighlight(match.range);
-        this._showPill();
       };
 
       animate(targetScrollTop1, duration1, () => {
@@ -1712,127 +1793,16 @@ window.GemiBoost = window.GemiBoost || {};
     },
 
     // -------------------------------------------------------------------------
-    // Floating Return Pill + Multi-Match Switcher
+    // Internal Not-Found Rollback & Toast Notification
     // -------------------------------------------------------------------------
 
-    _computePillBottomOffset: function () {
-      try {
-        const composer = document.querySelector('.input-area-container, [class*="input-area"], rich-textarea');
-        if (composer) {
-          const rect = composer.getBoundingClientRect();
-          if (rect.height > 0 && rect.top > 0) {
-            const composerSpace = Math.max(0, window.innerHeight - rect.top);
-            return Math.min(240, Math.max(92, Math.round(composerSpace + 16)));
-          }
-        }
-      } catch (e) {}
-      return 96;
-    },
+    _restoreOriginPosition: function (originCtx, scroller) {
+      if (!originCtx || !scroller) return;
 
-    _showPill: function () {
-      const state = this._jumpState;
-      if (!state) return;
-
-      let pill = document.getElementById(PILL_ID);
-      if (!pill) {
-        pill = document.createElement('div');
-        pill.id = PILL_ID;
-        pill.className = 'gemiboost-quote-jump-pill';
-        pill.setAttribute('role', 'status');
-        pill.addEventListener('mouseenter', () => {
-          this._pillHovering = true;
-          if (this._pillTimer) {
-            clearTimeout(this._pillTimer);
-            this._pillTimer = null;
-          }
-        });
-        pill.addEventListener('mouseleave', () => {
-          this._pillHovering = false;
-          this._schedulePillAutoHide();
-        });
-        document.body.appendChild(pill);
-      }
-
-      pill.style.bottom = `${this._computePillBottomOffset()}px`;
-      pill.innerHTML = '';
-
-      // 1. Return to original quote button
-      const backBtn = document.createElement('button');
-      backBtn.type = 'button';
-      backBtn.className = 'gemiboost-quote-pill-btn is-primary';
-      backBtn.textContent = `↩ ${t('quoteJumpBackBtn', null, 'Back to quote')}`;
-      backBtn.addEventListener('click', () => this._returnToOriginQuote());
-      pill.appendChild(backBtn);
-
-      // 2. Multi-match switcher (only when >= 2 occurrences exist)
-      if (state.matches.length > 1) {
-        const sep = document.createElement('span');
-        sep.className = 'gemiboost-quote-pill-sep';
-        pill.appendChild(sep);
-
-        const countSpan = document.createElement('span');
-        countSpan.className = 'gemiboost-quote-pill-count';
-        countSpan.textContent = `${state.currentIndex + 1}/${state.matches.length}`;
-        pill.appendChild(countSpan);
-
-        const nextBtn = document.createElement('button');
-        nextBtn.type = 'button';
-        nextBtn.className = 'gemiboost-quote-pill-btn';
-        nextBtn.textContent = t('quoteJumpPrevMatch', null, 'Earlier match');
-        nextBtn.addEventListener('click', () => {
-          const scroller = GemiBoost.Utils?.getChatScrollContainer?.();
-          if (!scroller || !this._jumpState) return;
-          this._abortActiveJump();
-          this._jumpState.currentIndex = (this._jumpState.currentIndex + 1) % this._jumpState.matches.length;
-          this._landOnMatch(this._jumpState.matches[this._jumpState.currentIndex], scroller, this._routeEpoch);
-        });
-        pill.appendChild(nextBtn);
-      }
-
-      // 3. Dismiss button (localized via existing closeTitle key)
-      const closeLabel = t('closeTitle', null, 'Close');
-      const closeBtn = document.createElement('button');
-      closeBtn.type = 'button';
-      closeBtn.className = 'gemiboost-quote-pill-close';
-      closeBtn.setAttribute('aria-label', closeLabel);
-      closeBtn.setAttribute('title', closeLabel);
-      closeBtn.textContent = '×';
-      closeBtn.addEventListener('click', () => this._hidePill());
-      pill.appendChild(closeBtn);
-
-      requestAnimationFrame(() => pill.classList.add('is-visible'));
-      this._schedulePillAutoHide();
-    },
-
-    _schedulePillAutoHide: function () {
-      if (this._pillTimer) {
-        clearTimeout(this._pillTimer);
-        this._pillTimer = null;
-      }
-      if (this._pillHovering) return;
-      this._pillTimer = setTimeout(() => {
-        this._hidePill();
-      }, PILL_AUTO_HIDE_MS);
-    },
-
-    _hidePill: function () {
-      if (this._pillTimer) {
-        clearTimeout(this._pillTimer);
-        this._pillTimer = null;
-      }
-      const pill = document.getElementById(PILL_ID);
-      if (pill) pill.remove();
-    },
-
-    _returnToOriginQuote: function () {
-      const state = this._jumpState;
-      const scroller = GemiBoost.Utils?.getChatScrollContainer?.();
-      this._hidePill();
-      if (!state || !scroller) return;
-
-      let targetEl = state.originQuoteEl && state.originQuoteEl.isConnected ? state.originQuoteEl : null;
-      if (!targetEl && state.originTurnId) {
-        const turnEl = document.getElementById(state.originTurnId);
+      let targetEl =
+        originCtx.originQuoteEl && originCtx.originQuoteEl.isConnected ? originCtx.originQuoteEl : null;
+      if (!targetEl && originCtx.originTurnId) {
+        const turnEl = document.getElementById(originCtx.originTurnId);
         targetEl = turnEl?.querySelector?.(QUOTE_CARD_SELECTOR) || turnEl;
       }
 
@@ -1849,13 +1819,12 @@ window.GemiBoost = window.GemiBoost || {};
         } else {
           scroller.scrollTop = targetTop;
         }
-      } else if (typeof state.originScrollTop === 'number') {
-        // Adjust for any newly prepended history height during upward hydration
+      } else if (typeof originCtx.originScrollTop === 'number') {
         const heightDelta =
-          typeof state.originScrollHeight === 'number'
-            ? Math.max(0, scroller.scrollHeight - state.originScrollHeight)
+          typeof originCtx.originScrollHeight === 'number'
+            ? Math.max(0, scroller.scrollHeight - originCtx.originScrollHeight)
             : 0;
-        const adjustedTop = state.originScrollTop + heightDelta;
+        const adjustedTop = originCtx.originScrollTop + heightDelta;
         if (GemiBoost.UI?.animateScrollTo) {
           this._cancelActiveJump = GemiBoost.UI.animateScrollTo(scroller, adjustedTop, 380);
         } else {
