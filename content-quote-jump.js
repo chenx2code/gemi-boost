@@ -31,6 +31,11 @@ window.GemiBoost = window.GemiBoost || {};
     'blockquote.submitted-quote-container, .submitted-quote-container, .submitted-quote-in-query';
   const QUOTE_PREVIEW_SELECTOR = '.quote-preview-container, [class*="quote-preview"]';
   const TURN_CONTAINER_SELECTOR = '.conversation-container';
+  const PROMPT_BUBBLE_SELECTORS = [
+    '.user-query-bubble-with-background',
+    '[class*="query-bubble-with-background"]',
+    '.query-content'
+  ];
   const BLOCK_BOUNDARY_SELECTOR =
     'p, li, div, h1, h2, h3, h4, h5, h6, pre, blockquote, tr, td, th, dt, dd, section, article';
   const NON_FLOATING_BUTTON_EXCLUDE_SELECTOR = [
@@ -302,6 +307,7 @@ window.GemiBoost = window.GemiBoost || {};
     _previewObserver: null,
     _pointerDownPos: null,
     _highlightTimer: null,
+    _lastAlignedCard: null,
     _cancelActiveJump: null,
 
     // Exported pure helpers for unit verification
@@ -327,6 +333,9 @@ window.GemiBoost = window.GemiBoost || {};
       this._onSelectionChange = this._handleSelectionChange.bind(this);
       this._onMouseUp = this._handleMouseUp.bind(this);
 
+      this._onHoverAlign = this._handleHoverAlign.bind(this);
+      document.addEventListener('pointerover', this._onHoverAlign, { capture: true, passive: true });
+      document.addEventListener('focusin', this._onHoverAlign, { capture: true, passive: true });
       document.addEventListener('pointerdown', this._onPointerDown, { capture: true, passive: true });
       document.addEventListener('click', this._onClick, { capture: true });
       document.addEventListener('keydown', this._onKeyDown, { capture: true });
@@ -350,6 +359,7 @@ window.GemiBoost = window.GemiBoost || {};
       this._pendingCommits = [];
       this._anchorCacheChatKey = null;
       this._anchorCache = {};
+      this._lastAlignedCard = null;
 
       if (this._selectionDebounceTimer) {
         clearTimeout(this._selectionDebounceTimer);
@@ -849,6 +859,61 @@ window.GemiBoost = window.GemiBoost || {};
     // -------------------------------------------------------------------------
     // Click & Keyboard Delegation + Identical-Text Replacement Guard
     // -------------------------------------------------------------------------
+
+    _handleHoverAlign: function (e) {
+      const target = e.target;
+      if (!target || typeof target.closest !== 'function') return;
+      const rawQuote = target.closest(QUOTE_CARD_SELECTOR);
+      if (!rawQuote || !rawQuote.closest('user-query')) return;
+      const card = this._resolveCanonicalQuoteCard(rawQuote);
+      if (!card || card === this._lastAlignedCard) return;
+      this._lastAlignedCard = card;
+      this._alignQuotePillToBubble(card);
+    },
+
+    // Measure live right-edge overhang between quote blockquote and prompt bubble to align ::before pill to 0px error
+    _alignQuotePillToBubble: function (cardEl) {
+      if (!cardEl || !cardEl.style) return;
+      try {
+        const promptEl = cardEl.closest('user-query');
+        let bubbleEl = null;
+        if (promptEl && typeof promptEl.querySelectorAll === 'function') {
+          for (const sel of PROMPT_BUBBLE_SELECTORS) {
+            const candidates = promptEl.querySelectorAll(sel);
+            for (const cand of candidates) {
+              if (cand && !cand.matches?.('.query-bubble-anchor')) {
+                bubbleEl = cand;
+                break;
+              }
+            }
+            if (bubbleEl) break;
+          }
+        }
+        if (!bubbleEl) {
+          if (cardEl.style.getPropertyValue('--gb-quote-pill-inset-right') !== '0px') {
+            cardEl.style.setProperty('--gb-quote-pill-inset-right', '0px');
+          }
+          return;
+        }
+        const cardRect = cardEl.getBoundingClientRect();
+        const bubbleRect = bubbleEl.getBoundingClientRect();
+        if (cardRect.width <= 0 || bubbleRect.width <= 0) return;
+
+        const rightOverhang = Math.round(cardRect.right - bubbleRect.right);
+        const clampedRight = rightOverhang > 0 && rightOverhang <= 36 ? `${rightOverhang}px` : '0px';
+        if (cardEl.style.getPropertyValue('--gb-quote-pill-inset-right') !== clampedRight) {
+          cardEl.style.setProperty('--gb-quote-pill-inset-right', clampedRight);
+        }
+
+        // Tighten vertical inset proportionally when blockquote has generous native vertical padding
+        const cs = getComputedStyle(cardEl);
+        const padTop = parseFloat(cs.paddingTop) || 0;
+        const insetY = padTop >= 12 ? `${Math.min(8, Math.round(padTop * 0.45))}px` : '2px';
+        if (cardEl.style.getPropertyValue('--gb-quote-pill-inset-y') !== insetY) {
+          cardEl.style.setProperty('--gb-quote-pill-inset-y', insetY);
+        }
+      } catch (e) {}
+    },
 
     _handlePointerDown: function (e) {
       if (e.button !== 0) return;

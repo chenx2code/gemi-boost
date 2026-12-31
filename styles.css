@@ -2717,21 +2717,42 @@ body.gemiboost-canvas-fullscreen.gemiboost-toc-open top-bar-actions {
 
 user-query blockquote.submitted-quote-container,
 user-query .submitted-quote-container {
+  position: relative;
+  isolation: isolate;
   cursor: pointer;
-  border-radius: 20px;
-  transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), color 0.2s ease;
+  border-radius: 28px;
+  outline: none;
+  transition: color 0.2s ease;
+}
+
+user-query blockquote.submitted-quote-container::before,
+user-query .submitted-quote-container::before {
+  content: '';
+  position: absolute;
+  inset: var(--gb-quote-pill-inset-y, 6px) var(--gb-quote-pill-inset-right, 0px) var(--gb-quote-pill-inset-y, 6px) var(--gb-quote-pill-inset-left, 0px);
+  border-radius: 28px;
+  background-color: transparent;
+  z-index: -1;
+  pointer-events: none;
+  transition: background-color 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 
 user-query blockquote.submitted-quote-container:hover,
-user-query .submitted-quote-container:hover {
+user-query .submitted-quote-container:hover,
+user-query blockquote.submitted-quote-container:focus-visible,
+user-query .submitted-quote-container:focus-visible {
+  color: var(--gb-text-primary);
+}
+
+user-query blockquote.submitted-quote-container:hover::before,
+user-query .submitted-quote-container:hover::before {
   background-color: var(--gb-quote-hover-bg, rgba(31, 31, 31, 0.052));
 }
 
-user-query blockquote.submitted-quote-container:focus-visible,
-user-query .submitted-quote-container:focus-visible {
+user-query blockquote.submitted-quote-container:focus-visible::before,
+user-query .submitted-quote-container:focus-visible::before {
   background-color: var(--gb-quote-hover-bg, rgba(31, 31, 31, 0.052));
   box-shadow: inset 0 0 0 2px var(--gb-primary);
-  outline: none;
 }
 
 user-query blockquote.submitted-quote-container gem-icon.submitted-quote-icon,
