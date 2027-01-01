@@ -212,6 +212,41 @@ window.GemiBoost = window.GemiBoost || {};
     return chunks;
   }
 
+  // Extend a matched prefix span greedily along flatText while characters agree with strippedQuote
+  function extendPrefixEnd(flatText, startIdx, strippedQuote) {
+    if (!flatText || !strippedQuote || startIdx < 0 || startIdx >= flatText.length) {
+      return startIdx;
+    }
+    let fi = startIdx;
+    let qi = 0;
+    const fLen = flatText.length;
+    const qLen = strippedQuote.length;
+    while (fi < fLen && qi < qLen) {
+      if (flatText[fi] === strippedQuote[qi]) {
+        fi++;
+        qi++;
+      } else {
+        break;
+      }
+    }
+    // Avoid ending in the middle of an ASCII word if we stopped early due to mismatch
+    let endIdx = fi;
+    if (qi < qLen && endIdx > startIdx && endIdx < fLen &&
+        /[a-zA-Z0-9]/.test(flatText[endIdx - 1]) && /[a-zA-Z0-9]/.test(flatText[endIdx])) {
+      let trimmed = endIdx;
+      while (trimmed > startIdx && /[a-zA-Z0-9]/.test(flatText[trimmed - 1])) {
+        trimmed--;
+      }
+      if (trimmed > startIdx + 24) {
+        endIdx = trimmed;
+      }
+    }
+    while (endIdx > startIdx && /\s/.test(flatText[endIdx - 1])) {
+      endIdx--;
+    }
+    return endIdx;
+  }
+
   // Tier 4: Bridge multiple ordered prose anchors across formula/symbol/truncation gaps
   function findTier4BridgedSpans(flatText, strippedQuote, precomputedLoose) {
     const chunks = extractAnchorChunks(strippedQuote);
@@ -319,6 +354,7 @@ window.GemiBoost = window.GemiBoost || {};
       hashString,
       rankMatches,
       extractAnchorChunks,
+      extendPrefixEnd,
       findTier4BridgedSpans
     },
 
@@ -1280,7 +1316,8 @@ window.GemiBoost = window.GemiBoost || {};
           pos += Math.max(1, normQuote.length);
         }
 
-        // Tier 2: Truncated quote (ellipsis or very long quote) -> head + tail match
+        // Tier 2: Truncated quote (ellipsis or very long quote) -> full stripped or head + tail match
+        let tier2PrefixFallback = null;
         if (spans.length === 0) {
           const stripped = normQuote.replace(/(?:\.{3}|…)+$/, '').trim();
           if (stripped.length >= 16 && stripped !== normQuote) {
@@ -1298,7 +1335,15 @@ window.GemiBoost = window.GemiBoost || {};
               if (tIdx !== -1 && tIdx - hIdx < stripped.length * 2.5) {
                 spans.push({ start: hIdx, end: tIdx + tail.length, tier: 2 });
               } else {
-                spans.push({ start: hIdx, end: hIdx + head.length, tier: 2 });
+                // Defer head-only match instead of blocking Tier 3 / Tier 4, and greedily extend prefix
+                const extEnd = extendPrefixEnd(flatText, hIdx, stripped);
+                const end = Math.max(hIdx + head.length, extEnd);
+                tier2PrefixFallback = {
+                  start: hIdx,
+                  end,
+                  tier: 4,
+                  tierScore: (end - hIdx) * 10
+                };
               }
             }
           }
@@ -1329,11 +1374,31 @@ window.GemiBoost = window.GemiBoost || {};
         // Tier 4: Multi-anchor clause bridging (reuses looseFlatCache; handles duplicated KaTeX, dropped radicals/fractions)
         if (spans.length === 0) {
           const strippedForBridge = normQuote.replace(/(?:\.{3}|…)+$/, '').trim();
+          let bridged = [];
           if (strippedForBridge.length >= 12) {
-            const bridged = findTier4BridgedSpans(flatText, strippedForBridge, looseFlatCache);
-            if (bridged.length > 0) {
+            bridged = findTier4BridgedSpans(flatText, strippedForBridge, looseFlatCache);
+          }
+          if (bridged.length > 0 && tier2PrefixFallback) {
+            const best = bridged[0];
+            // If both anchor the same passage, take the union so trailing KaTeX variables or bridged tails are both covered
+            if (best.start <= tier2PrefixFallback.end && tier2PrefixFallback.start <= best.end) {
+              const mergedStart = Math.min(best.start, tier2PrefixFallback.start);
+              const mergedEnd = Math.max(best.end, tier2PrefixFallback.end);
+              spans.push({
+                start: mergedStart,
+                end: mergedEnd,
+                tier: 4,
+                tierScore: Math.max(best.tierScore || 0, (mergedEnd - mergedStart) * 10)
+              });
+            } else if ((tier2PrefixFallback.end - tier2PrefixFallback.start) > (best.end - best.start)) {
+              spans.push(tier2PrefixFallback);
+            } else {
               spans.push(...bridged);
             }
+          } else if (bridged.length > 0) {
+            spans.push(...bridged);
+          } else if (tier2PrefixFallback) {
+            spans.push(tier2PrefixFallback);
           }
         }
 
