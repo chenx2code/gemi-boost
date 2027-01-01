@@ -642,5 +642,29 @@
   "quoteJumpSyncBusy": {
     "message": "History sync in progress, please try again shortly",
     "description": "Toast shown when clicking a quote while history sync is active."
+  },
+  "whatsNewVersionTooltip": {
+    "message": "View v1.1.31 release highlights",
+    "description": "Tooltip on the popup version chip indicating it toggles release highlights."
+  },
+  "whatsNewTitle": {
+    "message": "What's new in v1.1.31",
+    "description": "Header title of the popup What's New card."
+  },
+  "whatsNewItem1Title": {
+    "message": "Quote Jump: ",
+    "description": "Bold feature lead-in for the v1.1.31 popup highlight."
+  },
+  "whatsNewItem1Desc": {
+    "message": "Click any quoted passage in your prompts to jump right back to its original spot in the conversation.",
+    "description": "Concise description of Quote Jump in the popup What's New card."
+  },
+  "whatsNewChangelogLink": {
+    "message": "Full changelog ↗",
+    "description": "Link button opening the built-in changelog page."
+  },
+  "whatsNewAckBtn": {
+    "message": "Got it",
+    "description": "Dismiss button on the unread popup What's New card."
   }
 }

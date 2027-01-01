@@ -63,6 +63,72 @@ function concatUint8Chunks(chunks, totalLength) {
 
 const notificationTabs = new Map();
 const WAITERS_STORAGE_KEY = 'imagePermWaiters';
+const WHATS_NEW_VERSION = '1.1.31';
+const WHATS_NEW_UNSEEN_KEY = 'gemiboost_unseen_whats_new_version';
+const WHATS_NEW_SEEN_KEY = 'gemiboost_seen_whats_new_version';
+const WHATS_NEW_BADGE_BG = '#EA580C';
+const WHATS_NEW_BADGE_TEXT = '#FFFFFF';
+
+function compareSemver(a, b) {
+  const pa = String(a || '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '').split('.').map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va !== vb) return va < vb ? -1 : 1;
+  }
+  return 0;
+}
+
+function getWhatsNewState() {
+  return new Promise((resolve) => {
+    try {
+      if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) {
+        resolve({ unseen: '', seen: '' });
+        return;
+      }
+      const handle = (res) => {
+        if (chrome.runtime?.lastError) {
+          resolve({ unseen: '', seen: '' });
+          return;
+        }
+        resolve({
+          unseen: typeof res?.[WHATS_NEW_UNSEEN_KEY] === 'string' ? res[WHATS_NEW_UNSEEN_KEY] : '',
+          seen: typeof res?.[WHATS_NEW_SEEN_KEY] === 'string' ? res[WHATS_NEW_SEEN_KEY] : ''
+        });
+      };
+      const maybePromise = chrome.storage.local.get([WHATS_NEW_UNSEEN_KEY, WHATS_NEW_SEEN_KEY], handle);
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(handle, () => resolve({ unseen: '', seen: '' }));
+      }
+    } catch (e) {
+      resolve({ unseen: '', seen: '' });
+    }
+  });
+}
+
+function setWhatsNewState(patch) {
+  return new Promise((resolve) => {
+    try {
+      if (typeof chrome === 'undefined' || !chrome.storage?.local?.set) {
+        resolve();
+        return;
+      }
+      const maybePromise = chrome.storage.local.set(patch, () => resolve());
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(() => resolve(), () => resolve());
+      }
+    } catch (e) {
+      resolve();
+    }
+  });
+}
+
+async function hasUnseenWhatsNew() {
+  const { unseen, seen } = await getWhatsNewState();
+  return unseen === WHATS_NEW_VERSION && seen !== WHATS_NEW_VERSION;
+}
 
 let fallbackWaiters = [];
 let waiterQueue = Promise.resolve();
@@ -141,6 +207,14 @@ async function syncImagePermBadge(active) {
       }
       if (typeof chrome.action.setBadgeTextColor === 'function') {
         await Promise.resolve(chrome.action.setBadgeTextColor({ color: '#FFFFFF' }));
+      }
+    } else if (await hasUnseenWhatsNew()) {
+      await Promise.resolve(chrome.action.setBadgeText({ text: 'NEW' }));
+      if (typeof chrome.action.setBadgeBackgroundColor === 'function') {
+        await Promise.resolve(chrome.action.setBadgeBackgroundColor({ color: WHATS_NEW_BADGE_BG }));
+      }
+      if (typeof chrome.action.setBadgeTextColor === 'function') {
+        await Promise.resolve(chrome.action.setBadgeTextColor({ color: WHATS_NEW_BADGE_TEXT }));
       }
     } else {
       await Promise.resolve(chrome.action.setBadgeText({ text: '' }));
@@ -243,6 +317,20 @@ function handlePermissionsAdded() {
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (sender && chrome.runtime?.id && sender.id && sender.id !== chrome.runtime.id) {
     return;
+  }
+
+  if (request && request.type === 'DISMISS_WHATS_NEW') {
+    runWaiterTask(async () => {
+      await setWhatsNewState({
+        [WHATS_NEW_UNSEEN_KEY]: '',
+        [WHATS_NEW_SEEN_KEY]: WHATS_NEW_VERSION
+      });
+      const waiters = await getImagePermWaiters();
+      await syncImagePermBadge(waiters.length > 0);
+    })
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
   }
 
   if (request && request.type === 'OPEN_OBSIDIAN_GUIDE') {
@@ -574,6 +662,29 @@ if (chrome.runtime?.onStartup?.addListener) {
       if (granted) {
         await setImagePermWaiters([]);
         return;
+      }
+      const waiters = await getImagePermWaiters();
+      await syncImagePermBadge(waiters.length > 0);
+    });
+  });
+}
+
+// Track What's New badge strictly on feature updates for existing users (never on fresh install)
+if (chrome.runtime?.onInstalled?.addListener) {
+  chrome.runtime.onInstalled.addListener((details) => {
+    runWaiterTask(async () => {
+      const reason = details?.reason;
+      if (reason === 'install') {
+        await setWhatsNewState({
+          [WHATS_NEW_UNSEEN_KEY]: '',
+          [WHATS_NEW_SEEN_KEY]: WHATS_NEW_VERSION
+        });
+      } else if (reason === 'update') {
+        const prev = details?.previousVersion || '';
+        const { seen } = await getWhatsNewState();
+        if (prev && compareSemver(prev, WHATS_NEW_VERSION) < 0 && seen !== WHATS_NEW_VERSION) {
+          await setWhatsNewState({ [WHATS_NEW_UNSEEN_KEY]: WHATS_NEW_VERSION });
+        }
       }
       const waiters = await getImagePermWaiters();
       await syncImagePermBadge(waiters.length > 0);

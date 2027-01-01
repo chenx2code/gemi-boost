@@ -642,5 +642,29 @@
   "quoteJumpSyncBusy": {
     "message": "대화 기록을 동기화하는 중입니다. 잠시 후 다시 시도해 주세요",
     "description": "기록 동기화 중 인용 카드를 클릭했을 때의 알림."
+  },
+  "whatsNewVersionTooltip": {
+    "message": "v1.1.31 주요 변경 사항 보기",
+    "description": "Tooltip on the popup version chip indicating it toggles release highlights."
+  },
+  "whatsNewTitle": {
+    "message": "v1.1.31 새로운 기능",
+    "description": "Header title of the popup What's New card."
+  },
+  "whatsNewItem1Title": {
+    "message": "인용 원문 바로가기: ",
+    "description": "Bold feature lead-in for the v1.1.31 popup highlight."
+  },
+  "whatsNewItem1Desc": {
+    "message": "프롬프트의 인용 내용을 클릭하면 이전 답변의 원래 위치로 부드럽게 이동해 강조 표시합니다.",
+    "description": "Concise description of Quote Jump in the popup What's New card."
+  },
+  "whatsNewChangelogLink": {
+    "message": "전체 업데이트 기록 ↗",
+    "description": "Link button opening the built-in changelog page."
+  },
+  "whatsNewAckBtn": {
+    "message": "확인",
+    "description": "Dismiss button on the unread popup What's New card."
   }
 }

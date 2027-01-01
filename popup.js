@@ -706,6 +706,132 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // What's New Release Highlights Card (unread auto-open + clickable version chip review toggle)
+  const WHATS_NEW_VERSION = '1.1.31';
+  const WHATS_NEW_UNSEEN_KEY = 'gemiboost_unseen_whats_new_version';
+  const WHATS_NEW_SEEN_KEY = 'gemiboost_seen_whats_new_version';
+  const whatsNewSlot = document.getElementById('whatsNewSlot');
+  const whatsNewCloseBtn = document.getElementById('whatsNewCloseBtn');
+  const whatsNewAckBtn = document.getElementById('whatsNewAckBtn');
+  const whatsNewChangelogBtn = document.getElementById('whatsNewChangelogBtn');
+  let whatsNewUnread = false;
+  let whatsNewOpen = false;
+
+  const renderWhatsNewUI = () => {
+    if (!whatsNewSlot) return;
+    whatsNewSlot.hidden = !whatsNewOpen;
+    whatsNewSlot.setAttribute('data-wn-mode', whatsNewUnread ? 'unread' : 'review');
+    if (versionChip) {
+      versionChip.classList.toggle('is-expanded', whatsNewOpen);
+      versionChip.setAttribute('aria-expanded', whatsNewOpen ? 'true' : 'false');
+    }
+  };
+
+  const dismissWhatsNew = (onDone) => {
+    const callback = typeof onDone === 'function' ? onDone : null;
+    let settled = false;
+    let fallbackTimer = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (callback) callback();
+    };
+
+    const wasUnread = whatsNewUnread;
+    whatsNewUnread = false;
+    whatsNewOpen = false;
+    renderWhatsNewUI();
+    if (!wasUnread) {
+      finish();
+      return;
+    }
+
+    if (callback) {
+      fallbackTimer = setTimeout(finish, 150);
+    }
+
+    try {
+      if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+        const maybePromise = chrome.runtime.sendMessage({ type: 'DISMISS_WHATS_NEW' }, () => {
+          void chrome.runtime?.lastError;
+          finish();
+        });
+        if (maybePromise && typeof maybePromise.catch === 'function') {
+          maybePromise.catch(finish);
+        }
+      } else if (typeof chrome !== 'undefined' && chrome.storage?.local?.set) {
+        chrome.storage.local.set(
+          {
+            [WHATS_NEW_UNSEEN_KEY]: '',
+            [WHATS_NEW_SEEN_KEY]: WHATS_NEW_VERSION
+          },
+          finish
+        );
+      } else {
+        finish();
+      }
+    } catch (e) {
+      finish();
+    }
+  };
+
+  if (whatsNewSlot) {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
+        chrome.storage.local.get([WHATS_NEW_UNSEEN_KEY, WHATS_NEW_SEEN_KEY], (res) => {
+          if (chrome.runtime?.lastError) return;
+          const unseen = typeof res?.[WHATS_NEW_UNSEEN_KEY] === 'string' ? res[WHATS_NEW_UNSEEN_KEY] : '';
+          const seen = typeof res?.[WHATS_NEW_SEEN_KEY] === 'string' ? res[WHATS_NEW_SEEN_KEY] : '';
+          if (unseen === WHATS_NEW_VERSION && seen !== WHATS_NEW_VERSION) {
+            whatsNewUnread = true;
+            whatsNewOpen = true;
+            renderWhatsNewUI();
+          }
+        });
+      }
+    } catch (e) {}
+
+    if (versionChip) {
+      versionChip.addEventListener('click', () => {
+        if (whatsNewOpen && whatsNewUnread) {
+          dismissWhatsNew();
+          return;
+        }
+        whatsNewOpen = !whatsNewOpen;
+        renderWhatsNewUI();
+      });
+    }
+
+    if (whatsNewCloseBtn) {
+      whatsNewCloseBtn.addEventListener('click', () => dismissWhatsNew());
+    }
+
+    if (whatsNewAckBtn) {
+      whatsNewAckBtn.addEventListener('click', () => dismissWhatsNew());
+    }
+
+    if (whatsNewChangelogBtn) {
+      whatsNewChangelogBtn.addEventListener('click', () => {
+        const openChangelog = () => {
+          try {
+            if (typeof chrome !== 'undefined' && chrome.tabs?.create && chrome.runtime?.getURL) {
+              Promise.resolve(chrome.tabs.create({ url: chrome.runtime.getURL('changelog.html') })).catch(() => {});
+            }
+          } catch (e) {}
+        };
+        if (whatsNewUnread) {
+          dismissWhatsNew(openChangelog);
+        } else {
+          openChangelog();
+        }
+      });
+    }
+  }
+
   // Feedback email popover (anchored above footer; isolated from #statusIndicator)
   const FEEDBACK_EMAIL = 'cx2dev@outlook.com';
   const feedbackBtn = document.getElementById('feedbackBtn');

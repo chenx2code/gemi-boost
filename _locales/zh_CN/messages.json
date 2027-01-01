@@ -642,5 +642,29 @@
   "quoteJumpSyncBusy": {
     "message": "正在同步历史记录，请稍后再试",
     "description": "历史同步进行中点击引用卡片时的提示文案。"
+  },
+  "whatsNewVersionTooltip": {
+    "message": "查看 v1.1.31 更新亮点",
+    "description": "Tooltip on the popup version chip indicating it toggles release highlights."
+  },
+  "whatsNewTitle": {
+    "message": "v1.1.31 更新亮点",
+    "description": "Header title of the popup What's New card."
+  },
+  "whatsNewItem1Title": {
+    "message": "引用直达原文：",
+    "description": "Bold feature lead-in for the v1.1.31 popup highlight."
+  },
+  "whatsNewItem1Desc": {
+    "message": "点击提问中的引用内容，即可直接跳回上文对应位置并高亮显示。",
+    "description": "Concise description of Quote Jump in the popup What's New card."
+  },
+  "whatsNewChangelogLink": {
+    "message": "完整更新日志 ↗",
+    "description": "Link button opening the built-in changelog page."
+  },
+  "whatsNewAckBtn": {
+    "message": "知道了",
+    "description": "Dismiss button on the unread popup What's New card."
   }
 }

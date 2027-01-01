@@ -1,0 +1,178 @@
+/* changelog.css - Route B borderless editorial changelog extending obsidian-guide.css */
+
+.toc-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toc-latest-dot {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.release-block {
+  scroll-margin-top: 74px;
+}
+
+.release-block + .release-block {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.release-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.release-ver {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.release-block:not(.is-latest) .release-ver {
+  font-size: 17.5px;
+}
+
+.release-latest-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  line-height: 1.4;
+}
+
+/* Frameless rounded video container with bottom-left 32x32 frosted pause/play toggle */
+.release-media {
+  position: relative;
+  margin: 16px 0 22px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-subtle);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  line-height: 0;
+  cursor: pointer;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .release-media {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root[data-theme="dark"] .release-media {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.release-media video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background-color: var(--bg-subtle);
+}
+
+.release-media-toggle {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #1f1f1f;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.18s ease, transform 0.18s ease, background-color 0.15s ease;
+}
+
+.release-media:hover .release-media-toggle,
+.release-media-toggle:focus-visible,
+.release-media.is-paused .release-media-toggle {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.release-media-toggle:hover {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.release-media-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.release-media-toggle svg {
+  display: block;
+}
+
+/* Unified 4px solid primary-color bullet dots matching Popup What's New card */
+.change-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.change-item {
+  position: relative;
+  padding-left: 16px;
+}
+
+.change-item::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--text-primary);
+}
+
+.change-body {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.change-body strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .release-media-toggle {
+    transition: none;
+  }
+}
