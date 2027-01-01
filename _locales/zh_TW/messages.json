@@ -630,5 +630,41 @@
   "feedbackCopiedBtn": {
     "message": "已複製",
     "description": "複製意見回饋電子郵件成功後的暫時確認文字。"
+  },
+  "quoteJumpTooltip": {
+    "message": "點選前往原文位置",
+    "description": "已送出引用卡片的懸停提示文案。"
+  },
+  "quoteJumpNotFound": {
+    "message": "未在目前對話中找到引用的原文",
+    "description": "無法在歷史回覆中定位引用原文時的提示文案。"
+  },
+  "quoteJumpSyncBusy": {
+    "message": "正在同步歷史紀錄，請稍後再試",
+    "description": "歷史同步進行中點擊引用卡片時的提示文案。"
+  },
+  "whatsNewVersionTooltip": {
+    "message": "檢視 v1.1.31 更新亮點",
+    "description": "Tooltip on the popup version chip indicating it toggles release highlights."
+  },
+  "whatsNewTitle": {
+    "message": "v1.1.31 更新亮點",
+    "description": "Header title of the popup What's New card."
+  },
+  "whatsNewItem1Title": {
+    "message": "引用直達原文：",
+    "description": "Bold feature lead-in for the v1.1.31 popup highlight."
+  },
+  "whatsNewItem1Desc": {
+    "message": "點選提問中的引用內容，即可直接跳回上文對應位置並以柔和藍色醒目提示。",
+    "description": "Concise description of Quote Jump in the popup What's New card."
+  },
+  "whatsNewChangelogLink": {
+    "message": "完整更新紀錄 ↗",
+    "description": "Link button opening the built-in changelog page."
+  },
+  "whatsNewAckBtn": {
+    "message": "知道了",
+    "description": "Dismiss button on the unread popup What's New card."
   }
 }

@@ -56,6 +56,7 @@
         "content-exporter.js",
         "content-ui.js",
         "content-notification.js",
+        "content-quote-jump.js",
         "content.js"
       ],
       "run_at": "document_end"

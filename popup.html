@@ -15,11 +15,57 @@
         <img class="brand-icon" src="icons/icon32.png" alt="GemiBoost" width="22" height="22">
         <span class="brand-name">GemiBoost</span>
       </div>
-      <span class="version-chip" id="versionChip">v1.1.30</span>
+      <button
+        type="button"
+        class="version-chip wn-version-btn"
+        id="versionChip"
+        aria-expanded="false"
+        aria-controls="whatsNewCard"
+        title="View release highlights"
+        data-i18n-title="whatsNewVersionTooltip"
+      >v1.1.30</button>
     </header>
 
     <!-- Main Content: Settings options -->
     <main class="popup-main">
+      <!-- Release Highlights Card (Style 1: Pure White Elevated; unread auto-open + review toggle) -->
+      <div class="wn-slot" id="whatsNewSlot" data-wn-mode="review" hidden>
+        <section class="wn-card" id="whatsNewCard" aria-labelledby="whatsNewTitle">
+          <div class="wn-head">
+            <div class="wn-title-wrap">
+              <span class="wn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/>
+                </svg>
+              </span>
+              <span class="wn-title" id="whatsNewTitle" data-i18n="whatsNewTitle">What's new in v1.1.31</span>
+            </div>
+            <button
+              type="button"
+              class="wn-close-btn"
+              id="whatsNewCloseBtn"
+              title="Close"
+              aria-label="Close"
+              data-i18n-title="closeTitle"
+              data-i18n-aria-label="closeTitle"
+            >
+              <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M3 3l6 6M9 3l-6 6"/>
+              </svg>
+            </button>
+          </div>
+          <ul class="wn-list">
+            <li>
+              <strong id="whatsNewItem1Title" data-i18n="whatsNewItem1Title">Quote Jump: </strong><span id="whatsNewItem1Desc" data-i18n="whatsNewItem1Desc">Click any quoted passage in your prompts to jump right back to its original spot in the conversation.</span>
+            </li>
+          </ul>
+          <div class="wn-foot">
+            <button type="button" class="wn-link-btn" id="whatsNewChangelogBtn" data-i18n="whatsNewChangelogLink">Full changelog ↗</button>
+            <button type="button" class="wn-ack-btn" id="whatsNewAckBtn" data-i18n="whatsNewAckBtn">Got it</button>
+          </div>
+        </section>
+      </div>
+
       <div class="section-header">
         <span class="section-title" id="sectionTitle" data-i18n="exportSectionTitle">Export Preferences</span>
       </div>

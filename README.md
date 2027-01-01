@@ -27,6 +27,7 @@ A collapsible Material Design 3 sidebar outline (automatically adapting to Gemin
 * **Smart Attachment Badges:** Distinguishes attachment types with color-coded icons and tags—covering images (with original filename recovery), PDFs, code files and imported GitHub repositories, spreadsheets and documents, folders, audio/video, archives, and quoted text.
 * **Smooth High-Speed Cruise & Stabilization:** Click any outline entry to smoothly scroll to the target turn or attachment—even when earlier turns are not yet loaded in the DOM—with highlight feedback and landing stabilization.
 * **Full Chat History Sync & Caching:** Click the sync icon in the outline header to automatically load all earlier virtualized turns in long conversations (or click again to cancel), with local per-account caching for instant outline restoration on return visits.
+* **Click-to-Origin Quote Jump:** Click any submitted quote card inside a follow-up prompt to smoothly jump back to the exact original passage in an earlier Gemini reply with temporary highlight feedback—supporting LaTeX math, cross-paragraph selections, and automatic upward loading of earlier virtualized turns.
 
 ---
 

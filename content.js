@@ -27,6 +27,9 @@ GemiBoost.App = {
     if (GemiBoost.Notification) {
       GemiBoost.Notification.init();
     }
+    if (GemiBoost.QuoteJump && typeof GemiBoost.QuoteJump.init === 'function') {
+      GemiBoost.QuoteJump.init();
+    }
     if (GemiBoost.Extractor && GemiBoost.Extractor.setOnImageFilenamesUpdated) {
       GemiBoost.Extractor.setOnImageFilenamesUpdated(() => {
         const scheduledUrl = this.currentUrl;
@@ -268,6 +271,9 @@ GemiBoost.App = {
     // Reset notification state so navigation doesn't trigger false alerts
     if (GemiBoost.Notification) {
       GemiBoost.Notification.resetState();
+    }
+    if (GemiBoost.QuoteJump && typeof GemiBoost.QuoteJump.resetState === 'function') {
+      GemiBoost.QuoteJump.resetState();
     }
 
     // Immediately abort any background sync or export from previous chat and detach stale scroll spy listener

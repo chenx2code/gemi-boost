@@ -20,6 +20,7 @@ on:
                   - "content-exporter.js"
                   - "content-ui.js"
                   - "content-notification.js"
+                  - "content-quote-jump.js"
                   - "content.js"
                   - "popup.html"
                   - "popup.css"
@@ -27,6 +28,10 @@ on:
                   - "obsidian-guide.html"
                   - "obsidian-guide.css"
                   - "obsidian-guide.js"
+                  - "changelog.html"
+                  - "changelog.css"
+                  - "changelog.js"
+                  - "assets/**"
                   - "styles.css"
                   - "_locales/**"
                   - "icons/**"
@@ -87,13 +92,18 @@ jobs:
                             content-exporter.js \
                             content-ui.js \
                             content-notification.js \
+                            content-quote-jump.js \
                             content.js \
                             popup.html \
                             popup.css \
                             popup.js \
                             obsidian-guide.html \
                             obsidian-guide.css \
-                            obsidian-guide.js
+                            obsidian-guide.js \
+                            changelog.html \
+                            changelog.css \
+                            changelog.js \
+                            assets
 
                   - name: Generate changelog
                     if: steps.check_tag.outputs.tag_exists == 'false'

@@ -630,5 +630,41 @@
   "feedbackCopiedBtn": {
     "message": "コピー済み",
     "description": "メールアドレスのコピー完了後に一時表示する確認ラベル。"
+  },
+  "quoteJumpTooltip": {
+    "message": "クリックして引用元へ移動",
+    "description": "送信済み引用カードのホバーヒント。"
+  },
+  "quoteJumpNotFound": {
+    "message": "この会話内で引用元のテキストが見つかりませんでした",
+    "description": "引用元が見つからない場合の通知メッセージ。"
+  },
+  "quoteJumpSyncBusy": {
+    "message": "履歴を同期中です。しばらくしてからお試しください",
+    "description": "履歴同期中に引用カードをクリックした際の通知。"
+  },
+  "whatsNewVersionTooltip": {
+    "message": "v1.1.31 の更新ハイライトを見る",
+    "description": "Tooltip on the popup version chip indicating it toggles release highlights."
+  },
+  "whatsNewTitle": {
+    "message": "v1.1.31 の新機能",
+    "description": "Header title of the popup What's New card."
+  },
+  "whatsNewItem1Title": {
+    "message": "引用元へのワンクリック移動：",
+    "description": "Bold feature lead-in for the v1.1.31 popup highlight."
+  },
+  "whatsNewItem1Desc": {
+    "message": "プロンプト内の引用をクリックすると、過去の回答にある該当箇所へ滑らかに移動してハイライト表示します。",
+    "description": "Concise description of Quote Jump in the popup What's New card."
+  },
+  "whatsNewChangelogLink": {
+    "message": "更新履歴を見る ↗",
+    "description": "Link button opening the built-in changelog page."
+  },
+  "whatsNewAckBtn": {
+    "message": "了解",
+    "description": "Dismiss button on the unread popup What's New card."
   }
 }
